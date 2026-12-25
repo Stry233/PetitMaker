@@ -1,7 +1,7 @@
 import { type CSSProperties, useId, useLayoutEffect, useRef, useState, type RefObject } from 'react';
 import { flushSync } from 'react-dom';
 import { cancelFrame, frame } from 'framer-motion';
-import { viewportSize } from '../../../platform/device/viewport-space';
+import { viewportSize } from '../../../platform/device/viewport/viewport-space';
 import { scaleMovingNow } from '../../design/scale';
 import { effectiveZoom, visualRect } from '../../design/visual-rect';
 import { placeFloating, type FloatingPlacement } from './floating-position';

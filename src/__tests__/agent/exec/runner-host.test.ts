@@ -15,7 +15,15 @@ import { baseUrlFor } from '../../../agent/providers/defaults';
 import { createRunner, type RunnerConfig } from '../../../agent/exec/runner';
 import { createRunnerHost } from '../../../agent/exec/runner-host';
 import { useEditorStore } from '../../../state/store';
+import { saveBeforeLettingGo } from '../../../editor/live/leave-map';
+import { __setLiveMaps, liveTabMap } from '../../../editor/live/tab-map';
+import { createMapLibrary } from '../../../io/storage/maps/map-library';
+import { memoryMapBackend } from '../../../io/storage/maps/map-backend';
+import { mapFacts } from '../../../io/storage/maps/map-facts';
+import { createTabMap, TAKE_OVER_WAIT_MS } from '../../../io/storage/maps/tab-map';
 import { makeState } from '../../_support/map-state';
+import { storedSave, workingMap } from '../../_support/stored-maps';
+import { takeMap, tabWorld } from '../../_support/tab-world';
 
 const executor = { getRegistry: () => createDefaultRegistry() };
 
@@ -66,6 +74,65 @@ describe('the runner host', () => {
     useAgentConnection.getState().connectKey('claude', 'sk-ant-test');
     useAgentConnection.getState().forgetKey('claude');
     expect(stop).toHaveBeenCalledTimes(1);
+  });
+
+  it('[ASST-125] stops the runner as another tab takes the map, before the tab lets it go, and holds the map taken while that tab has it', async () => {
+    const backend = memoryMapBackend();
+    const world = tabWorld();
+    const state = workingMap('Harbour');
+    const { id } = await createMapLibrary(backend).create(storedSave(state), mapFacts(state));
+    __setLiveMaps(createMapLibrary(backend), world.open().ports);
+    const offLetGo = saveBeforeLettingGo();
+    const other = createTabMap(createMapLibrary(backend), world.open().ports);
+    try {
+      await liveTabMap().bind(id);
+      const { host, runner, cfg } = hosted(armed);
+      const stops: string[] = [];
+      vi.spyOn(runner!, 'stop').mockImplementation((by) => { stops.push(`${by} while ${liveTabMap().state().status}`); });
+      const detach = host.attach();
+      expect(cfg().mapTaken?.()).toBe(false);
+      await takeMap(other, id);
+      expect(stops[0], 'the job stops while the tab still saves').toBe('map-taken while own');
+      expect(liveTabMap().state().status).toBe('paused');
+      expect(cfg().mapTaken?.()).toBe(true);
+      detach();
+    } finally {
+      other.dispose();
+      offLetGo();
+      __setLiveMaps();
+    }
+  });
+
+  it('[ASST-125] stops the runner in a tab that finds itself paused with no word from the tab that took its map', async () => {
+    const backend = memoryMapBackend();
+    const world = tabWorld();
+    const state = workingMap('Harbour');
+    const { id } = await createMapLibrary(backend).create(storedSave(state), mapFacts(state));
+    const mine = world.open();
+    __setLiveMaps(createMapLibrary(backend), mine.ports);
+    const other = createTabMap(createMapLibrary(backend), world.open().ports);
+    vi.useFakeTimers();
+    try {
+      await liveTabMap().bind(id);
+      const { host, runner } = hosted(armed);
+      const stop = vi.spyOn(runner!, 'stop').mockImplementation(() => {});
+      const detach = host.attach();
+      // A frozen tab hears nothing: its lock is taken once the wait runs out.
+      mine.freeze();
+      const taking = takeMap(other, id);
+      await vi.advanceTimersByTimeAsync(TAKE_OVER_WAIT_MS);
+      await taking;
+      expect(stop).not.toHaveBeenCalled();
+      mine.thaw();
+      await vi.advanceTimersByTimeAsync(0);
+      expect(liveTabMap().state().status).toBe('paused');
+      expect(stop).toHaveBeenLastCalledWith('map-taken');
+      detach();
+    } finally {
+      vi.useRealTimers();
+      other.dispose();
+      __setLiveMaps();
+    }
   });
 
   it('[ASST-26] tells the runner when another map opens, so a held job is settled without waiting for a press, until detached', () => {

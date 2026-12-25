@@ -6,8 +6,16 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { request } from 'node:http';
 
-import { listenLive, SITE_ORIGINS } from '../../../scripts/mcp/live.mts';
-import { STATELESS_VERSION } from '../../../scripts/mcp/server-core.mts';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import type { Server } from 'node:http';
+import { createFileSession } from '../../../scripts/mcp/file.mts';
+import { liveDirs } from '../../../scripts/mcp/live-files.mts';
+import { createLiveSession, listenLive, SITE_ORIGINS } from '../../../scripts/mcp/live.mts';
+import { createMcpServer, PROTOCOL_VERSIONS, STATELESS_VERSION } from '../../../scripts/mcp/server-core.mts';
+import { launchOptions, linkedServed } from '../../../scripts/mcp/stdio.mts';
+import { DEFAULT_FILE_PLANET } from '../../agent/exec/file-host';
 import { CONNECT_TOOL, LIVE_PATHS, LIVE_WIRE, PAGE_AWAY_MS, POLL_HOLD_MS, pairingCode, pairingLink, readPairingCode, readPairingFragment, secretFrom, type LiveResult } from '../../agent/exec/live-wire';
 import type { PageOffer } from '../../agent/exec/tool-host';
 import { DEPLOY_TARGETS } from '../../platform/build/deploy-targets';
@@ -22,7 +30,9 @@ const TOOL = { name: 'place_object', description: 'Places one object.', paramete
 const READING = { uri: 'petitmaker://guide/rules', name: 'Building rules', description: 'Every rule.', mimeType: 'text/markdown' as const };
 /** What a page offers, as the program is handed it: one tool beside one the scripted tab does not list, and one reading. */
 const OFFER = { tools: [TOOL, { ...TOOL, name: 'view_map', readOnly: true }], resources: [READING] };
-const OFFERED = ['live_connect', 'place_object', 'view_map'];
+/** The program's own tools that move files between the tab and the agent, listed after the connect tool. */
+const FILE_TOOLS = ['export_map', 'import_map', 'export_share_image', 'import_share_image', 'export_blueprints', 'import_blueprints'];
+const OFFERED = ['live_connect', ...FILE_TOOLS, 'place_object', 'view_map'];
 
 /** A live session with its protocol side, after the handshake as the agent host `Test Host`. */
 const program = (dev = false, handshake = true, offer: PageOffer = OFFER) => liveProgram({ dev, handshake, offer });
@@ -86,7 +96,7 @@ describe('the live mode of the MCP program', () => {
 
   spec('ASST-112', 'lists what a page offers from the first answer, and answers a map tool called before a tab is paired with the code and the links', async () => {
     const { session, notices, listed, called, send } = await program();
-    expect(await listed(), 'the connect tool the page\'s prompt names, then the page\'s tools').toEqual([CONNECT_TOOL, ...OFFER.tools.map((tool) => tool.name)]);
+    expect(await listed(), 'the connect tool the page\'s prompt names, then the page\'s tools').toEqual([CONNECT_TOOL, ...FILE_TOOLS, ...OFFER.tools.map((tool) => tool.name)]);
     expect(await listed()).toEqual(OFFERED);
     const how = await called(CONNECT_TOOL);
     expect(how).toMatchObject({ isError: false, text: expect.stringContaining(session.code()) });
@@ -133,7 +143,7 @@ describe('the live mode of the MCP program', () => {
     const asked = await tab.poll();
     expect(asked.asks).toEqual([{ id: expect.any(Number) as number, op: 'tools' }]);
     await tab.answer(asked.asks[0]!.id, { tools: [TOOL] });
-    expect(await listing).toEqual(['live_connect', 'place_object']);
+    expect(await listing).toEqual(['live_connect', ...FILE_TOOLS, 'place_object']);
     const reading = send('resources/list');
     await tab.answer((await tab.poll()).asks[0]!.id, { resources: [{ uri: 'petitmaker://map', name: 'Map', description: 'The open map.', mimeType: 'text/plain' }] });
     expect(((await reading).result!.resources as { uri: string }[]).map((resource) => resource.uri)).toEqual(['petitmaker://map']);
@@ -149,6 +159,163 @@ describe('the live mode of the MCP program', () => {
     const held = tab.poll();
     await vi.advanceTimersByTimeAsync(POLL_HOLD_MS);
     expect((await held).status, 'the paired tab is untouched').toBe(200);
+  });
+
+  spec('ASST-137', 'moves a map file through the tab\'s file command beside the call, as text or a file inside its directories alone', async () => {
+    const root = mkdtempSync(join(tmpdir(), 'petit-live-files-'));
+    try {
+      const dir = mkdirSync(join(root, 'maps'), { recursive: true }) ?? join(root, 'maps');
+      writeFileSync(join(root, 'outside.json'), '{"x":1}');
+      writeFileSync(join(dir, 'in.json'), '{"map":1}');
+      const { session, secret, send, called } = await liveProgram({ offer: OFFER, dirs: liveDirs([dir]) });
+      const tab = await page(session, secret);
+      const real = realpathSync(dir);
+
+      // Imported from a file inside the directory: the file's text goes beside the call, never inside its arguments.
+      const importing = called('import_map', { path: 'in.json' });
+      const asked = (await tab.poll()).asks[0]!;
+      expect(asked).toEqual({ id: asked.id, op: 'call', name: 'run_app_action', input: { id: 'files.import_map', name: 'in.json' }, file: { text: '{"map":1}' } });
+      await tab.answer(asked.id, { answer: { content: 'Stored as map m1.', isError: false } });
+      expect(await importing).toEqual({ text: 'Stored as map m1.', isError: false });
+
+      // A path outside the directories, by a link or plainly, asks nothing of the tab.
+      symlinkSync(join(root, 'outside.json'), join(dir, 'link.json'));
+      for (const path of ['../outside.json', 'link.json', join(root, 'outside.json')]) {
+        const refused = await called('import_map', { path });
+        expect(refused.isError, path).toBe(true);
+        expect(refused.text).toContain('outside the directories');
+      }
+      expect((await called('import_map', { path: 'in.json', text: '{}' })).text).toContain('exactly one of path and text');
+
+      // Exported to a new file inside the directory once the tab hands the file out; an existing file is never replaced.
+      const exporting = called('export_map', { path: 'out.json' });
+      const out = (await tab.poll()).asks[0]!;
+      expect(out).toEqual({ id: out.id, op: 'call', name: 'run_app_action', input: { id: 'files.export_map' }, file: 'out' });
+      await tab.answer(out.id, { answer: { content: 'Handed out.', isError: false }, file: '{"version":9}' });
+      expect((await exporting).text).toContain(join(real, 'out.json'));
+      expect(readFileSync(join(real, 'out.json'), 'utf8')).toBe('{"version":9}');
+      expect((await called('export_map', { path: 'out.json' })).text).toContain('already stands');
+
+      // Without a path the file is the answer; a declined notice hands nothing out and writes nothing.
+      const inline = called('export_blueprints', { folder: 'f1' });
+      const blueprints = (await tab.poll()).asks[0]!;
+      expect(blueprints).toMatchObject({ name: 'run_app_action', input: { id: 'files.export_blueprints', folder: 'f1' }, file: 'out' });
+      await tab.answer(blueprints.id, { answer: { content: '2 blueprints handed out.', isError: false }, file: '{"blueprints":2}' });
+      expect(await inline).toEqual({ text: '{"blueprints":2}', isError: false });
+      const declined = called('export_map', { path: 'kept.json' });
+      const asking = (await tab.poll()).asks[0]!;
+      await tab.answer(asking.id, { answer: { content: 'The user did not accept the export notice.', isError: true } });
+      expect((await declined).isError).toBe(true);
+      expect(existsSync(join(real, 'kept.json'))).toBe(false);
+      void send;
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  spec('ASST-137', 'reads and writes no file where it was started with no directory, and passes a file given as text', async () => {
+    const { session, secret, called } = await liveProgram({ offer: OFFER });
+    const tab = await page(session, secret);
+    expect((await called('export_map', { path: 'out.json' })).text).toContain('no --dir');
+    expect((await called('import_blueprints', { path: 'in.json' })).text).toContain('no --dir');
+    const importing = called('import_blueprints', { text: '{"blueprints":[]}' });
+    const asked = (await tab.poll()).asks[0]!;
+    expect(asked).toMatchObject({ name: 'run_app_action', input: { id: 'files.import_blueprints' }, file: { text: '{"blueprints":[]}' } });
+    await tab.answer(asked.id, { answer: { content: 'Added.', isError: false } });
+    expect(await importing).toEqual({ text: 'Added.', isError: false });
+  });
+
+  spec('ASST-139', 'passes a range of load regions to the tab\'s map export and refuses half of one without asking the tab', async () => {
+    const { session, secret, called } = await liveProgram({ offer: OFFER });
+    const tab = await page(session, secret);
+    const half = await called('export_map', { range: { from: 'B2' } });
+    expect(half.isError).toBe(true);
+    expect(half.text).toContain('Nothing was asked of the user.');
+    const exporting = called('export_map', { range: { from: 'B2', to: 'C3' } });
+    const asked = (await tab.poll()).asks[0]!;
+    expect(asked).toMatchObject({ name: 'run_app_action', input: { id: 'files.export_map', from: 'B2', to: 'C3' }, file: 'out' });
+    await tab.answer(asked.id, { answer: { content: 'Handed out.', isError: false }, file: '{"range":1}' });
+    expect(await exporting).toEqual({ text: '{"range":1}', isError: false });
+  });
+
+  spec('ASST-140', 'moves a Share Image beside the call as base64, written as a new .png file inside its directories or answered as an image', async () => {
+    const root = mkdtempSync(join(tmpdir(), 'petit-live-pictures-'));
+    try {
+      const dir = mkdirSync(join(root, 'maps'), { recursive: true }) ?? join(root, 'maps');
+      const bytes = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0, 1, 2, 255]);
+      writeFileSync(join(dir, 'in.png'), bytes);
+      writeFileSync(join(root, 'outside.png'), bytes);
+      const { session, secret, called } = await liveProgram({ offer: OFFER, dirs: liveDirs([dir]) });
+      const tab = await page(session, secret);
+      const real = realpathSync(dir);
+
+      const importing = called('import_share_image', { path: 'in.png' });
+      const asked = (await tab.poll()).asks[0]!;
+      expect(asked).toEqual({ id: asked.id, op: 'call', name: 'run_app_action', input: { id: 'files.import_share_image', name: 'in.png' }, file: { text: bytes.toString('base64') } });
+      await tab.answer(asked.id, { answer: { content: 'Stored as map m2.', isError: false } });
+      expect(await importing).toEqual({ text: 'Stored as map m2.', isError: false });
+      expect((await called('import_share_image', { path: '../outside.png' })).text).toContain('outside the directories');
+      expect((await called('import_share_image', { image: 'not base64!' })).isError).toBe(true);
+
+      const inline = called('import_share_image', { image: `data:image/png;base64,${bytes.toString('base64')}` });
+      const given = (await tab.poll()).asks[0]!;
+      expect(given).toMatchObject({ input: { id: 'files.import_share_image', name: 'map.png' }, file: { text: bytes.toString('base64') } });
+      await tab.answer(given.id, { answer: { content: 'Stored.', isError: false } });
+      await inline;
+
+      expect((await called('export_share_image', { path: 'out.json' })).text).toContain('.png');
+      const exporting = called('export_share_image', { path: 'out.png', range: { from: 'B2', to: 'C3' } });
+      const out = (await tab.poll()).asks[0]!;
+      expect(out).toEqual({ id: out.id, op: 'call', name: 'run_app_action', input: { id: 'files.export_share_image', from: 'B2', to: 'C3' }, file: 'out' });
+      await tab.answer(out.id, { answer: { content: 'Handed out.', isError: false }, file: bytes.toString('base64') });
+      expect((await exporting).text).toContain(join(real, 'out.png'));
+      expect(readFileSync(join(real, 'out.png')).equals(bytes), 'the picture\'s own bytes').toBe(true);
+
+      const answered = called('export_share_image');
+      const plain = (await tab.poll()).asks[0]!;
+      await tab.answer(plain.id, { answer: { content: 'Handed out.', isError: false }, file: bytes.toString('base64') });
+      expect(await answered).toEqual({ text: 'Handed out.', isError: false, image: `data:image/png;base64,${bytes.toString('base64')}` });
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  spec('ASST-141', 'links a file mode session to a tab and stores its map in hand there as the map file it saves, asking nothing of the tab before one is connected', async () => {
+    const root = mkdtempSync(join(tmpdir(), 'petit-linked-'));
+    try {
+      expect(launchOptions(['--dir', root, '--link'])).toEqual({ live: false, dirs: [root], inPlace: false, link: true, dev: false });
+      expect(launchOptions(['--dir', root, '--dev']), 'a file start names a page only with its link').toBeNull();
+      expect(launchOptions(['--live', '--link'])).toBeNull();
+      const file = createFileSession({ dirs: [root], inPlace: false });
+      let link: LiveSession | undefined;
+      const served = await linkedServed({
+        createMcpServer,
+        createLiveSession: (opts) => (link = createLiveSession({ ...opts, random: () => BYTES })),
+        listenLive: async (session) => { session.listening(PORT); return { close() {}, closeAllConnections() {} } as unknown as Server; },
+      }, file, { dev: false, dirs: liveDirs([root]) }, () => {});
+      let id = 0;
+      const send = async (method: string, params?: Record<string, unknown>): Promise<ProgramReply> =>
+        JSON.parse((await served.server.receive(JSON.stringify({ jsonrpc: '2.0', id: ++id, method, ...(params ? { params } : {}) })))!) as ProgramReply;
+      await send('initialize', { protocolVersion: PROTOCOL_VERSIONS[0], capabilities: {}, clientInfo: { name: 'Test Host', version: '1' } });
+      const names = ((await send('tools/list')).result!.tools as { name: string }[]).map((tool) => tool.name);
+      expect(names).toEqual(expect.arrayContaining(['session_save_map', 'live_connect', 'session_send_to_tab', ...FILE_TOOLS]));
+      const call = async (name: string) => (await send('tools/call', { name, arguments: {} })).result as { content: { text: string }[]; isError?: boolean };
+
+      const early = await call('session_send_to_tab');
+      expect(early.isError, 'no tab yet').toBe(true);
+
+      const tab = await page(link!, readPairingCode(link!.code())!.secret);
+      const sending = call('session_send_to_tab');
+      const asked = (await tab.poll()).asks[0]!;
+      expect(asked).toMatchObject({ op: 'call', name: 'run_app_action', input: { id: 'files.import_map', name: 'map.json' } });
+      const sent = (asked as { file: { text: string } }).file.text;
+      expect((JSON.parse(sent) as { templateId: string }).templateId, 'the map in hand, as session_save_map writes it').toBe(DEFAULT_FILE_PLANET);
+      await tab.answer(asked.id, { answer: { content: 'Stored as map m3.', isError: false } });
+      expect((await sending).content[0]!.text).toBe('Stored as map m3.');
+      served.shut?.();
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
   });
 
   spec('ASST-113', 'tells the tab only of a withdrawn call it had heard of, and reads the tab\'s answer as the tab\'s alone', async () => {
@@ -188,10 +355,8 @@ describe('the live mode of the MCP program', () => {
     await tab.poll();
     await vi.advanceTimersByTimeAsync(PAGE_AWAY_MS);
     expect(await calling, 'a tab that stopped polling').toMatchObject({ isError: true, text: expect.stringContaining('stopped answering') });
-    expect(session.handle.current()).toBeUndefined();
-    expect(await listed(), 'what a page offers stands again').toEqual(OFFERED);
-    expect((await tab.poll()), 'the tab is told its session ended').toMatchObject({ status: 410, ended: 'ended' });
-    expect(notices.filter((method) => method.includes('tools'))).toHaveLength(2);
+    expect(await listed(), 'what a page offers stands while the tab is silent').toEqual(OFFERED);
+    expect(notices.filter((method) => method.includes('tools')), 'the lists changed as it paired and as it went silent').toHaveLength(2);
 
     tab = await page(session, secret);
     calling = called('place_object');
@@ -211,6 +376,26 @@ describe('the live mode of the MCP program', () => {
     expect(await calling, 'a call the user never answered').toMatchObject({ isError: true, text: expect.stringContaining('gave no answer') });
     expect(withdrawn, 'the tab is told the call was withdrawn').toHaveLength(1);
     expect(session.handle.current()).toBeDefined();
+  });
+
+  spec('ASST-111', 'keeps the connection of a tab that went silent, answering its calls at once, and goes on when the tab polls again', async () => {
+    const { session, secret, called } = await program();
+    const tab = await page(session, secret);
+    const held = called('place_object');
+    await tab.poll();
+    // The tab is frozen or its computer asleep for ten minutes: no poll reaches the program.
+    await vi.advanceTimersByTimeAsync(10 * 60_000);
+    expect(await held, 'the call it held').toMatchObject({ isError: true, text: expect.stringContaining('stopped answering') });
+    expect(await called('place_object'), 'a call made while it is silent is answered at once').toMatchObject({ isError: true, text: expect.stringContaining('stopped answering') });
+    expect(session.handle.current(), 'the connection stands').toBeDefined();
+
+    const back = tab.poll();
+    await vi.advanceTimersByTimeAsync(POLL_HOLD_MS);
+    expect((await back).status, 'the tab is served on its own session, with no new code').toBe(200);
+    const calling = called('place_object');
+    const ask = (await tab.poll()).asks[0]!;
+    await tab.answer(ask.id, { answer: { content: 'Placed.', isError: false } });
+    expect(await calling).toMatchObject({ isError: false, text: 'Placed.' });
   });
 
   spec('ASST-113', 'withdraws a call its client cancelled and sends no answer for it', async () => {
@@ -259,7 +444,7 @@ describe('the live mode of the MCP program', () => {
     const listing = ask('tools/list');
     await tab.answer((await tab.poll()).asks[0]!.id, { tools: [TOOL] });
     const tools = (await listing).result!.tools as { name: string; inputSchema: { required?: string[] } }[];
-    expect(tools.map((tool) => [tool.name, tool.inputSchema.required?.includes('handle') === true])).toEqual([['live_connect', false], ['place_object', true]]);
+    expect(tools.map((tool) => [tool.name, tool.inputSchema.required?.includes('handle') === true])).toEqual([['live_connect', false], ...FILE_TOOLS.map((name) => [name, false]), ['place_object', true]]);
 
     // A call under the handle reaches the tab without it; one under another handle never leaves the program.
     const calling = ask('tools/call', { name: 'place_object', arguments: { x: 3, handle } });

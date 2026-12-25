@@ -25,7 +25,6 @@ export const PLAN_PAGES: readonly HelpPage[] = [
         { doKey: 'terrain.shapes', tokens: [{ kind: 'cmd', id: 'tool.shape_cycle' }] },
         { doKey: 'annot.size', tokens: [{ kind: 'cmd', id: 'tool.option_cycle' }] },
       ], afterKeys: ['help.notes.tools_b1', 'kbd.toolbar_hint', 'kbd.reverse_hint'] },
-      { kind: 'callout', bodyKey: 'help.notes.co1' },
     ],
     qa: [
       { qKey: 'help.notes.q1', aKey: 'help.notes.a1' },

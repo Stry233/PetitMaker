@@ -6,7 +6,7 @@
  */
 import type { GridState, MacroCoord } from '../../core/model/types';
 import { mapChunkAxes, type MapFrame } from '../../core/grid/map-chunks';
-import { excelMapRange, rangeLabels } from '../../io/export/run/excel-map';
+import { excelMapRange, rangeLabels, wholeMapLabels } from '../../io/export/run/excel-map';
 import { paintsRegion, regionOf } from '../../state/editing/region';
 import type { RegionRequest } from '../../state/editing/vocabulary';
 import { NO_SHARE_RANGE } from '../../state/slices/shell';
@@ -44,13 +44,22 @@ const frameCells = (f: MapFrame): MacroCoord[] => {
   return cells;
 };
 
-/** Choose on map: folds the open window and starts the frame on the range typed, if it names one
- *  short of the whole map; whether the step started. */
+/** Chooses the whole map or a range of it; a range chosen with neither label typed starts as the
+ *  map's first and last load region, and labels typed before are kept either way. */
+export function chooseShareScope(part: boolean): void {
+  const s = store();
+  const { from, to } = s.shareRange;
+  const start = part && !from.trim() && !to.trim() && s.gridState ? wholeMapLabels(s.gridState.template) : { from, to };
+  s.setShareRange({ part, ...start });
+}
+
+/** Choose on map: folds the open window and starts the frame on the range chosen, where the labels
+ *  name one; whether the step started. */
 export function beginShareRange(): boolean {
   const s = store();
   if (!s.gridState || !s.modals.share || s.shareFolded) return false;
-  const { from, to } = s.shareRange;
-  const typed = from || to ? excelMapRange(s.gridState.template, from, to) : null;
+  const { part, from, to } = s.shareRange;
+  const typed = part ? excelMapRange(s.gridState.template, from, to) : null;
   batchStore(() => {
     boundsBefore = store().showChunkBounds;
     store().setShareFolded(true);
@@ -74,13 +83,14 @@ function endShareRange(): void {
   });
 }
 
-/** Done: the framed regions become the range (nothing framed is the whole map); whether a step stood. */
+/** Done: the framed regions become the range chosen, and nothing framed chooses the whole map;
+ *  whether a step stood. */
 export function confirmShareRange(): boolean {
   const s = store();
   if (!s.shareFolded || !s.gridState) return false;
   const frame = cellsFrame(regionOf(s, 'share'));
   const labels = frame ? rangeLabels(s.gridState.template, frame) : null;
-  s.setShareRange(labels ?? NO_SHARE_RANGE);
+  s.setShareRange(labels ? { part: true, ...labels } : NO_SHARE_RANGE);
   endShareRange();
   return true;
 }

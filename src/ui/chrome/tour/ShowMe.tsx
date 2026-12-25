@@ -13,7 +13,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProp
 import { flushSync } from 'react-dom';
 import { motion, useReducedMotionConfig } from 'framer-motion';
 import { useEditorStore } from '../../../state/store';
-import { viewportSize } from '../../../platform/device/viewport-space';
+import { viewportSize } from '../../../platform/device/viewport/viewport-space';
 import { useReadingT } from '../../session/readings/use-reading';
 import { useCurrentInputMode } from '../../design/input-mode';
 import { readTourWatch, useTourWatch, type TourWatch } from '../../session/readings/tour-watch';

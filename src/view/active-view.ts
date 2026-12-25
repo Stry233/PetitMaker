@@ -18,8 +18,8 @@ import type { ActiveView } from '../tools/pointer/runtime';
 import type { ToolManager } from '../tools/pointer/manager';
 import { createSignal } from '../core/base/signal';
 import { anyOverlayOpen } from '../platform/channels/overlay-state';
-import { subscribeViewportSize } from '../platform/device/viewport-space';
-import { pinchZoom } from './interaction/camera-gestures';
+import { subscribeViewportSize } from '../platform/device/viewport/viewport-space';
+import { bindTrackpadTwist, pinchZoom } from './interaction/camera-gestures';
 import { reachesMap } from './interaction/map-wheel';
 
 type ActiveViewListener = (view: ActiveView | null, previous: ActiveView | null) => void;
@@ -38,13 +38,22 @@ function onWindowPinch(e: WheelEvent): void {
   if (camera) pinchZoom(camera, e);
 }
 
+/** The unbind of the trackpad's two-finger rotate, held as the wheel listener is and under its rule. */
+let unbindTwist: (() => void) | null = null;
+
 export function setActiveView(v: ActiveView | null): void {
   toolManager?.setView(v);
   view.emit(v);
   if (typeof window === 'undefined') return; // the registry also runs without a DOM
   // Adding the same listener twice registers it once.
-  if (view.get()) window.addEventListener('wheel', onWindowPinch, { passive: false });
-  else window.removeEventListener('wheel', onWindowPinch);
+  if (view.get()) {
+    window.addEventListener('wheel', onWindowPinch, { passive: false });
+    unbindTwist ??= bindTrackpadTwist(window, () => view.get()?.camera ?? null, (e) => !anyOverlayOpen() && reachesMap(e));
+  } else {
+    window.removeEventListener('wheel', onWindowPinch);
+    unbindTwist?.();
+    unbindTwist = null;
+  }
 }
 
 /** A view going away detaches itself; a view that is not the active one leaves the registry alone.

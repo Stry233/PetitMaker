@@ -2,7 +2,7 @@ import { SUPPORTS_CLIPBOARD } from '../../../../platform/build/edition';
 import { useEffect } from 'react';
 import { useT } from '../../../../i18n/context';
 import { useEditorStore } from '../../../../state/store';
-import { autosaveWorthy } from '../../../../io/storage/facts';
+import { importLeaves } from '../../../../editor/opening/map-library';
 import { IMPORT_ACCEPT } from '../../../../io/import/facts';
 import { ImportConfirm } from './ImportConfirm';
 import { ImportRedirect } from './ImportRedirect';
@@ -72,7 +72,7 @@ function ImportBody({ open, onClose }: { open: boolean; onClose: () => void }) {
         <ImportConfirm
           preview={flow.pending.inspection.preview}
           name={flow.pending.name}
-          replacing={!!gridState && autosaveWorthy(gridState)}
+          leaves={importLeaves(gridState)}
           busy={flow.busy}
           onConfirm={flow.confirm}
           onCancel={flow.dismiss}

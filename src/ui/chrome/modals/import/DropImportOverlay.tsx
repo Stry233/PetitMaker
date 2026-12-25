@@ -3,7 +3,8 @@
  * before the map is replaced, then the decoded map is installed; several dropped at once are taken
  * as blueprints (`editor/opening/import-flow.ts:routeImports`). A planet file or a game video goes
  * straight to Import planet with the file handed to it, since a drop on the page is not a map
- * import of its own. Nested drag targets are tracked with a depth counter. Blur or a hidden tab
+ * import of its own, and a picture that holds no map goes to the assistant's field while that can
+ * take one with an order. Nested drag targets are tracked with a depth counter. Blur or a hidden tab
  * clears only a hover overlay; a pending confirmation and a running import remain intact.
  * `dragover` always prevents browser file navigation.
  */
@@ -12,7 +13,7 @@ import { AnimatePresence } from 'framer-motion';
 import type { CSSProperties } from 'react';
 import { useEditorStore } from '../../../../state/store';
 import { mapHeld } from '../../../../state/session/frame-pose';
-import { autosaveWorthy } from '../../../../io/storage/facts';
+import { importLeaves } from '../../../../editor/opening/map-library';
 import { ImportDropZone, IMPORT_CARD_WIDTH } from './ImportDropZone';
 import { windowColumn, windowFrame } from '../../../primitives/window/Window';
 import { ImportConfirm } from './ImportConfirm';
@@ -26,7 +27,7 @@ import { carriesFiles } from '../../../primitives/controls/use-file-pick';
  *  the file in place of the app. */
 const held = () => mapHeld(useEditorStore.getState());
 
-const ROUTING: ImportRouting = { map: 'read', planet: 'hand', video: 'hand', unknown: 'read' };
+const ROUTING: ImportRouting = { map: 'read', planet: 'hand', video: 'hand', unknown: 'read', plain: 'offer' };
 
 // A content-box card: the padding adds to `IMPORT_CARD_WIDTH` exactly as on the Import window's card.
 // The width goes to `ModalShell`, which replaces it with the upright preset's.
@@ -122,7 +123,7 @@ export function DropImportOverlay() {
               <ImportConfirm
                 preview={flow.pending.inspection.preview}
                 name={flow.pending.name}
-                replacing={!!gridState && autosaveWorthy(gridState)}
+                leaves={importLeaves(gridState)}
                 busy={false}
                 onConfirm={flow.confirm}
                 onCancel={flow.dismiss}

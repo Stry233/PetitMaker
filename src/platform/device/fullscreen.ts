@@ -1,7 +1,10 @@
 /** Page fullscreen through the Fullscreen API: the immersive mode a browser tab offers without installation. */
 
 import { SUPPORTS_FULLSCREEN } from '../build/edition';
+import { isInstalledApp } from './browser-env';
 import { writePref } from '../storage/prefs';
+
+export { isInstalledApp };
 
 /** The `webkit`-prefixed calls Safari and WKWebView expose before 16.4. */
 interface PrefixedDocument {
@@ -26,14 +29,6 @@ export function fullscreenAvailable(): boolean {
 export function isFullscreen(): boolean {
   if (!SUPPORTS_FULLSCREEN || typeof document === 'undefined') return false;
   return (document.fullscreenElement ?? doc().webkitFullscreenElement) != null;
-}
-
-/** Whether the page runs as an installed app (a home-screen or desktop install) rather than in a tab. */
-export function isInstalledApp(): boolean {
-  if (typeof window === 'undefined') return false;
-  const shown = (mode: string) => typeof window.matchMedia === 'function' && window.matchMedia(`(display-mode: ${mode})`).matches;
-  // iOS reports a home-screen app through `navigator.standalone` alone before 16.4.
-  return shown('standalone') || shown('fullscreen') || (navigator as Navigator & { standalone?: boolean }).standalone === true;
 }
 
 /** Enters fullscreen; it needs a user gesture, and a refused request leaves the page as it is. */

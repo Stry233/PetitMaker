@@ -11,20 +11,11 @@ import type { PlacedObject } from '../../../core/model/types';
 export function standingRoadSurfaces(
   region: RoadRegion, carried: (id: string) => boolean, roads: RoadLookup,
 ): RoadRegion[] {
-  const memberIds = new Set(region.members.map((m) => m.id));
-  const tiles = new Map<string, PlacedObject>();
-  for (const member of region.members) if (!carried(member.id)) tiles.set(member.id, member);
-  if (tiles.size === 0) return [];
-  // Foreign cut tiles host the fills the surface feeds into them.
-  for (const cell of region.cells) {
-    const host = roads(cell.x, cell.y);
-    if (host && !memberIds.has(host.id) && !carried(host.id)) tiles.set(host.id, host);
-  }
-  return buildRoadRegions([...tiles.values()], roads).filter((r) => r.material === region.material
-    && r.elevation === region.elevation && r.members.every((m) => memberIds.has(m.id) && !carried(m.id)));
+  const standing = region.members.filter((member) => !carried(member.id));
+  return standing.length > 0 ? buildRoadRegions(standing, roads) : [];
 }
 
-/** The one-tile surfaces a carried member draws: its own body and the fills it hosts. */
-export function carriedRoadSurfaces(member: PlacedObject, roads: RoadLookup): RoadRegion[] {
-  return buildRoadRegions([member], roads);
+/** The one-tile surface a carried member draws. */
+export function carriedRoadSurface(member: PlacedObject, roads: RoadLookup): RoadRegion {
+  return buildRoadRegions([member], roads)[0]!;
 }

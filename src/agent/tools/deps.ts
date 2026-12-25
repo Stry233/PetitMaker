@@ -1,4 +1,5 @@
 /** What every tool handler receives: the map, its executor and the seams the host wires. */
+import type { DesignNotes } from '../../core/model/design-notes';
 import type { GridState, MacroCoord } from '../../core/model/types';
 import type { CustomTag, MapAnnotation } from '../../core/model/annotation/annotations';
 import type { CommandExecutor } from '../../core/commands/command-executor';
@@ -60,6 +61,9 @@ export interface AgentToolDeps {
   catalogName?(id: string): string | undefined;
   /** The interface language as a locale id: preset annotation tags are lettered in it. */
   interfaceLanguage?(): string;
+  /** The design notes the job's map was opened with, once the text check approved them; null while it
+   *  holds none a model may read. Absent where the wiring reads none. */
+  designNotes?(): DesignNotes | null;
   getExecutor(): CommandExecutor;
   /** Applies one reversible edit to the finished notes and custom tags of the job’s captured map. */
   editAnnotations?(edit: (notes: { items: MapAnnotation[]; customTags: CustomTag[] }) => { items: MapAnnotation[]; customTags: CustomTag[] }): boolean;

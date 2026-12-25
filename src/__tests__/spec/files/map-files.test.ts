@@ -152,4 +152,13 @@ describe('a section Import could not restore', () => {
       store.setLocale(was);
     }
   });
+
+  spec('FILE-10', 'opens a map file that writes an object several times over at one place with that object once, setting nothing aside', async () => {
+    const w = builtMap();
+    const file = JSON.parse(exportJson(w.state, [])) as { objects: { id: string }[] };
+    file.objects = file.objects.flatMap((o) => Array.from({ length: 8 }, (_, k) => ({ ...o, id: k === 0 ? o.id : `${o.id}x${k}` })));
+    const { preview: opened } = await preview(JSON.stringify(file));
+    expect(seen(opened.state)).toBe(seen(w.state));
+    expect(opened.report).toBeUndefined();
+  });
 });

@@ -118,6 +118,8 @@ export function previewRoadTrim(
     return synth;
   };
 
+  at.uncut = live.uncut;
+
   const owned = new Set(laid.map((c) => cellKey(c.x, c.y)));
   const cuts = new Map<string, Corners>();
   applyAutoEdgeCut({

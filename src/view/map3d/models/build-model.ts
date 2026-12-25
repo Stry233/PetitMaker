@@ -15,6 +15,7 @@ import { getDeckSpec, getJoinShape, getSpec } from './registry';
 import { LAYER_HEIGHT } from '../geometry/coords';
 import { PERSISTENT_GROUND } from '../draw/proximity-fade';
 import { rankFaces } from '../draw/depth-rank';
+import { releaseOnUpload } from '../draw/upload-release';
 import { getCatalogItem } from '../../../state/catalog/catalog';
 import { ELEVATION_COLORS } from '../../../core/game/palette';
 import type { GlQuality } from '../../../platform/device/device-quality';
@@ -242,6 +243,16 @@ function measured(g: THREE.BufferGeometry): THREE.BufferGeometry {
   return g;
 }
 
+/** What only a shader reads of a model: its baked colours, its fade groups and its faces' ranks.
+ *  Positions and normals stay, which rays, bounds, outlines and the walking world read. */
+const SHADER_ONLY: readonly string[] = ['color', 'aObjFade', 'aDepthRank'];
+
+/** `g` as a cache keeps it, complete: its shader-only arrays are released after each upload. */
+function shared(g: THREE.BufferGeometry): THREE.BufferGeometry {
+  for (const name of SHADER_ONLY) if (g.hasAttribute(name)) releaseOnUpload(g.getAttribute(name) as THREE.BufferAttribute);
+  return g;
+}
+
 /** The height of the tallest model built so far, which no model a scene draws or carries exceeds. */
 export function tallestModel(): number {
   return tallest;
@@ -255,7 +266,7 @@ export function modelGeometry(catalogId: string, quality: GlQuality = 'full', el
   if (hit) return hit;
   const spec = getSpec(catalogId);
   if (!spec) return null;
-  const g = measured(buildModel(spec, getCatalogItem(catalogId), quality, elevation));
+  const g = shared(measured(buildModel(spec, getCatalogItem(catalogId), quality, elevation)));
   cache.set(key, g);
   return g;
 }
@@ -301,7 +312,7 @@ function fenceGeometry(
   if (!spec || !body) return null;
   const g = measured(buildModel(spec, getCatalogItem(catalogId), quality, elevation, body));
   if (pose.mirror) mirrorX(g);
-  cache.set(key, g);
+  cache.set(key, shared(g));
   return g;
 }
 
@@ -314,7 +325,7 @@ export function deckGeometry(catalogId: string, quality: GlQuality = 'full'): TH
   if (hit) return hit;
   const spec = getDeckSpec(catalogId);
   if (!spec) return null;
-  const g = measured(buildModel(spec, undefined, quality));
+  const g = shared(measured(buildModel(spec, undefined, quality)));
   deckCache.set(key, g);
   return g;
 }

@@ -88,12 +88,18 @@ export class TerrainLayer {
     this.drawWaterfallIndicators(state, false);
   }
 
-  drawFull(state: GridState): void {
-    this.requestRender();
+  /** Destroys every chunk's Graphics and empties the arrows; the next `drawFull` draws the map whole. */
+  clear(): void {
     this.chunks.clear(); // destroys the chunk graphics with their buckets
     this.chunkGfx.clear();
     this.dirtyChunks.clear();
     this.container.removeChildren();
+    this.waterfallArrows.clear();
+  }
+
+  drawFull(state: GridState): void {
+    this.requestRender();
+    this.clear();
 
     const { width, height } = state.template;
     const buckets = bucketCounts(width, height);

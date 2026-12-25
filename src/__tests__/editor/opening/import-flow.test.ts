@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 /**
- * An import surface's flow without its surface: one file at a time, the saved-session offer let go as
- * a file is taken, and a decoded map installed only on the visitor's word.
+ * An import surface's flow without its surface: one file at a time, and a decoded map installed
+ * only on the visitor's word.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { getMapTemplate } from '../../../config/maps';
@@ -13,7 +13,7 @@ import { cancelRepair, repairByHand } from '../../../editor/opening/landmark-rep
 import { startPlanetEditing, stopPlanetEditing } from '../../../editor/planet/planet-editing';
 import { templateAnchor } from '../../../core/model/planet/landmarks';
 import { __setRestoreOffer, restoreOffer, whenRestoreDeclined } from '../../../editor/opening/restore';
-import type { RestoredAutosave } from '../../../io/storage/autosave';
+import type { RestoredAutosave } from '../../../io/storage/stored-save';
 import { serialize } from '../../../io/save/json-codec';
 import { useEditorStore } from '../../../state/store';
 

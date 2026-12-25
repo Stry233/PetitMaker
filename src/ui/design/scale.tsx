@@ -1,4 +1,4 @@
-import { subscribeViewportSize, viewportSizeSnapshot } from '../../platform/device/viewport-space';
+import { subscribeViewportSize, viewportSizeSnapshot } from '../../platform/device/viewport/viewport-space';
 /**
  * The interface's scale in React: the view a surface stands in (window, dock strip, input mode,
  * arrangement, UI zoom), handed to the one model in `scale-model.ts`, and the zoom a zoomed surface
@@ -38,7 +38,7 @@ export const ArrangementRoomProvider = ArrangementRoomContext.Provider;
 const SERVER_SIZE = { width: 1280, height: 800 };
 const serverSize = () => SERVER_SIZE;
 
-/** The live window, from the one shared reading (`platform/device/viewport-space.ts:subscribeViewportSize`),
+/** The live window, from the one shared reading (`platform/device/viewport/viewport-space.ts:subscribeViewportSize`),
  *  so a resize re-renders every reader in one commit. Exported for the one question that must not go
  *  through the fit: whether there is room to dock, which is what decides the widening the fit reads. */
 export function useViewportSize(): { w: number; h: number } {

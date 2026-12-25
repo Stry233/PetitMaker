@@ -29,7 +29,11 @@ export function clipMeshToRects(m: MeshData, rects: readonly GroundRect[]): Mesh
   };
   for (let t = 0; t < m.index.length; t += 3) {
     const tri = [vert(m.index[t]!), vert(m.index[t + 1]!), vert(m.index[t + 2]!)];
+    const minX = Math.min(tri[0]![0]!, tri[1]![0]!, tri[2]![0]!), maxX = Math.max(tri[0]![0]!, tri[1]![0]!, tri[2]![0]!);
+    const minZ = Math.min(tri[0]![2]!, tri[1]![2]!, tri[2]![2]!), maxZ = Math.max(tri[0]![2]!, tri[1]![2]!, tri[2]![2]!);
     for (const r of rects) {
+      // Most triangles lie clear of most rectangles; one that only touches a rectangle leaves nothing in it.
+      if (maxX <= r.x0 || minX >= r.x1 || maxZ <= r.z0 || minZ >= r.z1) continue;
       const poly = clipPolygon(tri, r);
       if (poly.length < 3) continue;
       const ids = poly.map(push);

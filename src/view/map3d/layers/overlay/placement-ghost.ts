@@ -219,7 +219,7 @@ export class PlacementGhost3D {
    *  ghost's own, rebuilt per flush. */
   private blockMeshes: (THREE.Mesh | undefined)[] = [];
   /** The road surfaces each road ghost look draws through (`roadSurfaces`), each with its own materials. */
-  private roads: { valid?: RoadSurfaces3D; refused?: RoadSurfaces3D; beside?: RoadSurfaces3D } = {};
+  private roads: { valid?: RoadSurfaces3D; refused?: RoadSurfaces3D } = {};
   /** The outline ribbons, rebuilt per flush. */
   private outline: THREE.Mesh[] = [];
   /** Each road ghost's own object version, so no cache keyed on one mistakes it for another map. */
@@ -229,8 +229,9 @@ export class PlacementGhost3D {
   private readonly roadFrame = new RoadGhostFrame();
   /** Where the last road ghost's frame stands on the map, in cells. */
   private roadOrigin = { x: 0, y: 0 };
-  /** The cells the last road ghost's surfaces are cut to: its own tiles and those it joins. */
-  private roadCells: { own: GroundRect[]; beside: GroundRect[] } = { own: [], beside: [] };
+  /** The cells the last road ghost's surfaces are cut to, its own tiles'; null where no road of the
+   *  map stands round them, so the surfaces hold nothing else. */
+  private roadCells: GroundRect[] | null = null;
 
   /**
    * What a placement lays, as the real thing: its blocks through the terrain mesher over a scratch
@@ -348,17 +349,16 @@ export class PlacementGhost3D {
     this.showLayMesh(GROUND_SLOT, data, this.blockMaterial(valid), DECAL_LIFT);
   }
 
-  /** The road surfaces one look draws through: `refused` cut to the ghost's own cells, `beside` to
-   *  the road tiles it joins, which keep their own colours. */
-  private roadSurfaces(key: 'valid' | 'refused' | 'beside'): RoadSurfaces3D {
-    const tint = ghostTint(key !== 'refused');
+  /** The road surfaces one look draws through, cut to the ghost's own cells (`roadCells`). */
+  private roadSurfaces(key: 'valid' | 'refused'): RoadSurfaces3D {
+    const tint = ghostTint(key === 'valid');
     return this.roads[key] ??= new RoadSurfaces3D({
       scene: this.host.group, state: () => this.host.state(), hiddenLayers: () => NO_LAYERS,
       maxAnisotropy: () => 1, disposed: () => false, requestRender: () => this.host.requestRender(),
       rebuildOwed: () => this.host.requestRender(),
       roads: (state) => this.roadLookup ?? roadLookup(state),
       origin: () => this.roadOrigin,
-      ...(key === 'valid' ? {} : { clip: (mesh: MeshData) => clipMeshToRects(mesh, key === 'refused' ? this.roadCells.own : this.roadCells.beside) }),
+      clip: (mesh: MeshData) => (this.roadCells ? clipMeshToRects(mesh, this.roadCells) : mesh),
       paint: (mat) => {
         mat.opacity = GHOST_LOOK.opacity;
         mat.color.multiply(new THREE.Color().setHex(tint).convertSRGBToLinear());
@@ -366,21 +366,18 @@ export class PlacementGhost3D {
     });
   }
 
-  /** The road tiles through the road surfaces the map draws, joined to the roads beside them; a
-   *  refused ghost tints only its own tiles. */
+  /** The road tiles through the road surfaces the map draws, shaped by the roads round them and
+   *  cut to their own cells: those roads stay as the map draws them. */
   private paintRoads(live: GridState, tiles: readonly PlacedObject[], valid: boolean): void {
     const ghost = this.roadFrame.ghost(live, tiles, --this.roadGhostVersion);
     this.roadLookup = ghost.roads;
     this.roadOrigin = ghost.origin;
-    if (valid) { this.roadSurfaces('valid').rebuild(undefined, ghost.state); return; }
     const { width, height } = live.template;
-    const rect = (o: PlacedObject): GroundRect => {
+    this.roadCells = ghost.beside.length === 0 ? null : tiles.map((o): GroundRect => {
       const { x, z } = cellCornerWorld(o.position.x, o.position.y, width, height, PLACEMENT_GRID);
       return { x0: x, z0: z, x1: x + 1, z1: z + 1 };
-    };
-    this.roadCells = { own: tiles.map(rect), beside: ghost.beside.map(rect) };
-    this.roadSurfaces('refused').rebuild(undefined, ghost.state);
-    if (ghost.beside.length) this.roadSurfaces('beside').rebuild(undefined, ghost.state);
+    });
+    this.roadSurfaces(valid ? 'valid' : 'refused').rebuild(undefined, ghost.state);
   }
 
   /* ── a placement turned a quarter ────────────────────────────────────────── */

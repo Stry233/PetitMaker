@@ -30,6 +30,8 @@ export function parkedFields(source: ParkedFields): ParkedFields {
 export interface ParkedEditor extends ParkedFields {
   gridState: GridState;
   executor: CommandExecutor;
+  /** The parked map's export mark (`engine.ts:exportedAt`), which a map opened in its place clears. */
+  exportedAt?: number | null;
   selection: BlockRef[];
   /** The painted regions, which belong to this map. */
   regions: Regions;

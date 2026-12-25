@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { getMapTemplate, DEFAULT_MAP } from '../../../config/maps';
 import { mapChunkAxes } from '../../../core/grid/map-chunks';
 import { LANDMARKS } from '../../../core/game/profile';
-import { CellZone } from '../../../core/game/zones';
+import { CellZone, isBuildableZone } from '../../../core/game/zones';
 import { deriveBoundary, groundUnderRim } from '../../../core/model/planet/shore';
 import { hasOriginalTerrain, planetTerrain } from '../../../core/model/planet/template';
 import { TerrainType } from '../../../core/model/types';
@@ -101,10 +101,20 @@ const TAFA_CHANGED: Changed = [[109, 2, 4, 1], [110, 2, 4, 0], [111, 2, 4, 1], [
   [3, 131, 1, 0], [47, 136, 1, 0], [48, 136, 1, 0], [49, 136, 1, 0], [33, 137, 1, 0], [48, 137, 1, 0], [49, 137, 1, 0], [51, 137, 1, 0],
   [52, 137, 1, 0], [48, 138, 1, 0], [49, 138, 1, 0], [51, 138, 1, 0], [52, 138, 1, 0]];
 
+// The cells [x, y] beside a step of Tafa's shore that lie past the game's buildable ground: two on the
+// north tongue, one on the west shore, five on the east.
+const TAFA_SHORE_STEPS = [[116, 4], [117, 5], [15, 49], [153, 79], [153, 80], [153, 81], [153, 82], [153, 83]] as const;
+
 describe('the built-in planets against the game', () => {
   it.each([['hexia', HEXIA_CHANGED], ['tafa', TAFA_CHANGED]] as const)('[PLAN-36] %s holds the game\'s ground on the corrected cells', (id, cells) => {
     const t = getMapTemplate(id);
     for (const [x, y, , after] of cells) expect(t.zones[y]![x], `${x},${y}`).toBe(after);
+  });
+
+  it('[PLAN-36] tafa offers no ground past the game\'s where its shore steps', () => {
+    const { zones } = getMapTemplate('tafa');
+    const offered = TAFA_SHORE_STEPS.filter(([x, y]) => isBuildableZone(zones[y]![x]!)).map(([x, y]) => `${x},${y}`);
+    expect(offered).toEqual([]);
   });
 
   it('keeps the signatures their saves and share codes record', () => {

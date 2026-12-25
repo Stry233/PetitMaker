@@ -83,6 +83,8 @@ export interface SaveFile {
   /** Additive sections need no version bump. Their owning codecs validate unknown input. */
   notes?: MapNotes;
   imageAttribution?: ImageAttribution;
+  /** Design notes (`core/model/design-notes.ts`), read through their clamp. */
+  designNotes?: unknown;
   /** Optional annotation data, validated and bounded by json-codec. */
   annotations?: unknown;
   /** Placed blueprints kept as groups (`save/sections/groups-codec.ts`), validated against the decoded map. */
@@ -90,6 +92,8 @@ export interface SaveFile {
   generation?: unknown;
   session?: unknown;
   history?: unknown;
+  /** The assistant's conversation of the map, as its session is stored (`save/sections/conversation.ts`). */
+  conversation?: unknown;
   stats?: unknown;
   catalogInfo?: unknown;
   manifest?: unknown;

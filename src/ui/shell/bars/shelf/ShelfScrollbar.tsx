@@ -4,7 +4,7 @@
  * across; beside an explorer's list or view it runs down. The thumb's length is the share of the content
  * on screen and it reaches both ends; it is placed by percentage so it follows any length.
  */
-import { clientPoint } from '../../../../platform/device/viewport-space';
+import { clientPoint } from '../../../../platform/device/viewport/viewport-space';
 import { useEffect, useRef, useState, type DependencyList, type PointerEvent as ReactPointerEvent, type ReactNode, type RefObject, type UIEvent } from 'react';
 import { AnimatePresence, motion, useReducedMotionConfig } from 'framer-motion';
 import { useT } from '../../../../i18n/context';

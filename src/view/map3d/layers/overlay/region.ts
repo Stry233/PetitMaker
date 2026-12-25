@@ -1,4 +1,4 @@
-import { dimensionDrawing } from '../../../../core/model/annotation/dimensions';
+import { edgeRulers } from '../../../../core/model/annotation/dimensions';
 import type { RegionGuides } from '../../../../tools/pointer/runtime';
 import { AnnotationLayer3D } from '../annotation-layer';
 import * as THREE from 'three';
@@ -13,7 +13,7 @@ import type { OverlayHost3D } from './host';
 import { makeMat } from './paint';
 import { toPlainGeometry } from '../../draw/mesh-upload';
 
-/** The buildable region drape with its dimensions and pulse, and the maze route. */
+/** The buildable region drape with its size rulers and pulse, and the maze route. */
 export class OverlayRegions3D {
   constructor(private readonly host: OverlayHost3D) {}
 
@@ -28,7 +28,7 @@ export class OverlayRegions3D {
     const { grid, cells } = set;
     this.buildableAsk = { cells: cellSet(grid, [...cells]), ...(guides ? { guides } : null) };
     if (guides) {
-      this.regionDimensions.update(this.host.state(), null, { draft: null, tagLabel: () => '', dimensions: dimensionDrawing(guides.edges, guides.scale) });
+      this.regionDimensions.update(this.host.state(), null, { draft: null, tagLabel: () => '', readouts: edgeRulers(guides.edges) });
     } else this.regionDimensions.update(this.host.state(), null, { draft: null, tagLabel: () => '' });
     const data = cellDecals(this.host.state(), cells, grid);
     if (!data.positions.length) return;

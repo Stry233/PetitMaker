@@ -6,7 +6,7 @@
  * same way on each.
  */
 import { cssMotion } from '../../design/motion';
-import { clientPoint } from '../../../platform/device/viewport-space';
+import { clientPoint } from '../../../platform/device/viewport/viewport-space';
 import { useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent, type WheelEvent as ReactWheelEvent } from 'react';
 import { useReducedMotionConfig } from 'framer-motion';
 import { useTransient } from '../motion/use-transient';

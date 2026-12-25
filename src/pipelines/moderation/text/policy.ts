@@ -1,5 +1,7 @@
-export type TextField = 'title' | 'description' | 'footer' | 'planet' | 'stencil' | 'tag' | 'blueprint-name' | 'blueprint-author' | 'blueprint-folder';
-export type TextPart = { field: TextField; text: string; segments?: string[] };
+export type TextField = 'title' | 'description' | 'footer' | 'planet' | 'stencil' | 'tag' | 'blueprint-name' | 'blueprint-author' | 'blueprint-folder' | 'design-notes';
+/** `apart` marks a passage that is read by itself: a review joins its other parts into one text, so that words split
+ *  across two fields are read whole, and leaves such a part out of that join. */
+export type TextPart = { field: TextField; text: string; segments?: string[]; apart?: true };
 export type Restriction = 'content' | 'political' | 'website';
 export type ReviewResult = { allowed: true } | { allowed: false; reason: Restriction; fields: TextField[] };
 export type ReviewProgress = { phase: 'checking' };

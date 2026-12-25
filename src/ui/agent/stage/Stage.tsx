@@ -91,7 +91,13 @@ export function Stage({ job, phase, turn, now, picture, inRegion = false, asking
   const t = useT();
   const words = useStepWords();
   const { form, moving, unreached, stopNote, lapsed, partly, closing, hasProcess } = stageReading(job, phase);
-  const order = <OrderLine order={orderWords(job, t)} inRegion={inRegion} />;
+  const order = (
+    <OrderLine
+      order={orderWords(job, t)} inRegion={inRegion}
+      {...(job.pictures ? { pictures: job.pictures } : {})} {...(job.picturesUnsent ? { unsent: job.picturesUnsent } : {})}
+      {...(job.picturesGiven ? { given: job.picturesGiven } : {})}
+    />
+  );
   const column = { display: 'flex', flexDirection: 'column', gap: PANEL_GAP } as const;
   const proposed = planAsked(job)?.stages;
   const door = hasProcess ? { onOpen: onOpenProcess } : {};

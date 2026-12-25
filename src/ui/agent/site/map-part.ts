@@ -1,5 +1,5 @@
 /* The part of the window the map shows in beside the panel, which the marks on the map keep to. */
-import { viewportSize } from '../../../platform/device/viewport-space';
+import { viewportSize } from '../../../platform/device/viewport/viewport-space';
 import { visualRect } from '../../design/visual-rect';
 import type { DockEdge } from '../../shell/dock/panel-frame';
 

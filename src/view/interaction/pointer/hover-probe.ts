@@ -4,7 +4,7 @@
  * the modifier hint, whether a press selects). The facts rerun only when what the pointer is over
  * or one of their non-positional inputs changes, never per pointer move.
  */
-import { clientPoint } from '../../../platform/device/viewport-space';
+import { clientPoint } from '../../../platform/device/viewport/viewport-space';
 import { useEditorStore, type EditorStore } from '../../../state/store';
 import { getActiveView } from '../../active-view';
 import { toolDeclares } from '../../../tools/pointer/manager';

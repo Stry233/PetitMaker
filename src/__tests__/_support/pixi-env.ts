@@ -5,7 +5,10 @@
  * real context, only the import-time probes and PIXI.Text's measurements do.
  * `measureText` answers a plausible width (PIXI.Text refuses to build without
  * one) and `getImageData` a real-size buffer, since the font-metrics probe
- * scans it pixel by pixel.
+ * scans it pixel by pixel. `createPattern` answers an object: the canvas
+ * renderer keeps a tint id on the pattern of a texture fill (the grid's cells)
+ * whenever a frame is drawn, which a mounted view does once an animation frame
+ * falls inside a test.
  */
 const context2dStub = () =>
   new Proxy(
@@ -16,6 +19,7 @@ const context2dStub = () =>
           ? undefined
           : (...args: unknown[]) => {
             if (key === 'createLinearGradient' || key === 'createRadialGradient') return { addColorStop: () => {} };
+            if (key === 'createPattern') return {};
             if (key === 'measureText') return { width: String(args[0] ?? '').length * 10 };
             if (key === 'getImageData' || key === 'createImageData') {
               const offset = key === 'getImageData' ? 2 : 0;

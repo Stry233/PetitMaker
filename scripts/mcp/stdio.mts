@@ -8,10 +8,12 @@
  */
 import { createInterface } from 'node:readline';
 import type { createMcpServer } from './server-core.mts';
+import type { createFileSession } from './file.mts';
 import type { createLiveSession, listenLive } from './live.mts';
 import type { PageOffer } from '../../src/agent/exec/tool-host';
 
-export type Launch = { live: false; dirs: string[]; inPlace: boolean } | { live: true; dev: boolean };
+/** A file start with `link` also links to a tab (`live.mts`), with `dev` for the app under development. */
+export type Launch = { live: false; dirs: string[]; inPlace: boolean; link: boolean; dev: boolean } | { live: true; dev: boolean; dirs: string[] };
 
 type Server = ReturnType<typeof createMcpServer>;
 
@@ -39,26 +41,27 @@ export function protocolOutput(): (line: string) => void {
  */
 export function launchOptions(argv: readonly string[], bare: 'live' | null = null): Launch | null {
   const dirs: string[] = [];
-  let inPlace = false, live = false, dev = false;
+  let inPlace = false, live = false, dev = false, link = false;
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i]!;
     if (arg === '--in-place') inPlace = true;
     else if (arg === '--live') live = true;
     else if (arg === '--dev') dev = true;
+    else if (arg === '--link') link = true;
     else if (arg === '--dir' && argv[i + 1] !== undefined) dirs.push(argv[++i]!);
     else return null;
   }
   if (bare === 'live' && dirs.length === 0 && !inPlace) live = true;
-  // The modes do not mix: a live start names no directory, and a file start no page.
-  if (live) return dirs.length === 0 && !inPlace ? { live, dev } : null;
-  return dirs.length > 0 && !dev ? { live, dirs, inPlace } : null;
+  // A live start's directories are where its file tools read and write; it replaces no file, and a file start names no page.
+  if (live) return !inPlace && !link ? { live, dev, dirs } : null;
+  return dirs.length > 0 && (link || !dev) ? { live, dirs, inPlace, link, dev } : null;
 }
 
 /** The live mode's server, listening for the tab, from the protocol and the live session a launcher loaded and the
  *  page's offer it read: from the tools' registry where it runs from source, from its own bundle in the package. */
 export async function liveServed(
   modules: { createMcpServer: typeof createMcpServer; createLiveSession: typeof createLiveSession; listenLive: typeof listenLive },
-  start: { dev: boolean; offer: PageOffer }, send: (line: string) => void,
+  start: { dev: boolean; offer: PageOffer; dirs?: readonly string[] }, send: (line: string) => void,
 ): Promise<Served> {
   let agent = '';
   const session = modules.createLiveSession({ ...start, agent: () => agent });
@@ -69,6 +72,28 @@ export async function liveServed(
   });
   console.error(`[mcp] live mode: waiting for a PetitMaker tab. Pairing code: ${session.code()}`);
   return { server, concurrent: true, shut: () => { session.close(); listener.close(); listener.closeAllConnections(); } };
+}
+
+/** The file mode's server with a link to a tab: the file session's map, tools and handle, beside the live session's
+ *  connect tool, its file tools and the tool that hands the map in hand to the tab (`live.mts:SEND_TOOL`). Its calls are
+ *  worked one at a time as the file mode's are, so a call that waits on the user in the tab holds the next. */
+export async function linkedServed(
+  modules: { createMcpServer: typeof createMcpServer; createLiveSession: typeof createLiveSession; listenLive: typeof listenLive },
+  file: Pick<ReturnType<typeof createFileSession>, 'host' | 'tools' | 'instructions' | 'handle' | 'mapFile'>,
+  start: { dev: boolean; dirs: readonly string[] }, send: (line: string) => void,
+): Promise<Served> {
+  let agent = '';
+  const link = modules.createLiveSession({
+    dev: start.dev, offer: { tools: [], resources: [] }, dirs: start.dirs, agent: () => agent, sessionMap: file.mapFile,
+  });
+  const listener = await modules.listenLive(link);
+  const linked = link.tools.map((tool) => tool.name).join(', ');
+  const server = modules.createMcpServer({
+    host: file.host, own: [...file.tools, ...link.tools], instructions: `${file.instructions}\n${link.instructions}`,
+    handle: { ...file.handle, rule: `${file.handle.rule} ${linked} take no handle.` }, notify: send, named: (client) => { agent = client; },
+  });
+  console.error(`[mcp] file mode, linked to a PetitMaker tab once the user connects one. Pairing code: ${link.code()}`);
+  return { server, concurrent: false, shut: () => { link.close(); listener.close(); listener.closeAllConnections(); } };
 }
 
 /**

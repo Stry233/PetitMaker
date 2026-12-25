@@ -257,7 +257,7 @@ export const rotateObjectTool = defineTool({
 });
 
 export const buildRoadTool = defineTool({
-  description: 'Lay a road in one call: places one road tile per cell along a line given as flat x1,y1,x2,y2 (or explicit cells), skipping illegal cells. End-caps and bends are auto-trimmed like the manual road brush (smooth:"off" keeps them square). One undo step. Use instead of placing road cells one by one.',
+  description: 'Lay a road in one call: places one road tile per cell along a line given as flat x1,y1,x2,y2 (or explicit cells), skipping illegal cells. Where the road turns, the outer corner of the tile is trimmed as the manual road brush does under Auto Trim, round or with smooth:"rect" straight; an end tile and a tile standing alone stay whole (trim_corner rounds a far corner of an end), and smooth:"off" keeps every tile whole. One undo step. Use instead of placing road cells one by one.',
   input: obj({
     catalogId: oneOf(() => getPavingMaterials().map((i) => i.id), { description: 'Road material (default: the first listed).' }),
     shape: oneOf(['line', 'cells'], { description: 'Path form: "line" strokes x1,y1..x2,y2 at width (bare corners mean the same); "cells" reads the cells array.' }),
@@ -266,7 +266,7 @@ export const buildRoadTool = defineTool({
     line: obj({ ...corners, width: int({ min: 1 }) }, { description: 'Nested alternative to shape "line".' }),
     cells: list(cellItem),
     ...zoneArg,
-    smooth: oneOf(['round', 'rect', 'off'], { description: "End-cap/bend trim style (default 'round', the manual brush's Auto Trim)." }),
+    smooth: oneOf(['round', 'rect', 'off'], { description: "Trim style where the road turns (default 'round', the manual brush's Auto Trim)." }),
   }),
   access: 'write',
   example: () => `catalogId: "${defaultRoadId()}", x1: 10, y1: 10, x2: 20, y2: 10`,
@@ -296,10 +296,10 @@ export const buildRoadTool = defineTool({
         if ('placed' in landing) ok++;
         else failures.push(formatErrors(landing.refused));
       }
-      // end-cap/bend trim via the non-interactive road cut; the interactive
+      // bend trim via the non-interactive road cut; the interactive
       // applyAutoEdgeCut wants a ToolContext a silent stroke has not got
       if (ok > 0 && smooth !== 'off') {
-        edgeCutGeneratedRoads({ state: deps.getState(), execute: (c: Command) => exec.execute(c) }, cells, smooth);
+        edgeCutGeneratedRoads({ state: deps.getState(), execute: (c: Command) => exec.execute(c) }, cells, smooth, catalogId);
       }
     });
     if ('refusal' in stroke) return stroke.refusal;

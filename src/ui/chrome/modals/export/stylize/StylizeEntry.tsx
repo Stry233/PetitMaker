@@ -9,8 +9,8 @@ import { STYLE_SAMPLE_ASPECT, packSampleUrl } from '../../../../../assets/style-
 import { useStylizeVersions } from './use-stylize-versions';
 import { amplitude, framerMotion } from '../../../../design/motion';
 import type { I18nKey } from '../../../../../i18n/keys';
-import { useHover, useInteractionProfiles } from '../../../../design/input-mode';
 import { ChevronRightIcon } from '../../../../primitives/marks/line-glyphs';
+import { ActionButton, type PressVariants } from '../../../../primitives/controls/ActionButton';
 import { pressCommand } from '../../../../../editor/commands/run';
 import { exportPiece } from '../ExportControls';
 
@@ -43,10 +43,11 @@ function FannedCards() {
         return (
           <motion.span
             key={pack.id}
+            // The fan answers the entry's hover; its press leaves the fan as the hover holds it.
             variants={{
               rest: { rotate: pose.rest, x: 0, y: 0 },
-              spread: { rotate: pose.spreadRotate, x: pose.dx, y: pose.dy },
-            }}
+              hover: { rotate: pose.spreadRotate, x: pose.dx, y: pose.dy },
+            } satisfies PressVariants}
             transition={framerMotion('stylize.entry.fan')}
             style={{
               position: 'absolute', left: pose.left, top: pose.top, width: 40, aspectRatio: STYLE_SAMPLE_ASPECT,
@@ -65,24 +66,17 @@ function FannedCards() {
  *  so an edition without the group leaves no empty piece among them. */
 export function StylizeEntry() {
   const t = useT();
-  const profiles = useInteractionProfiles();
-  const spread = useHover('spread');
   const { selected } = useStylizeVersions();
 
   return (
     <div {...exportPiece('art')} style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
       <div style={capStyle}>{t('stylize.entry')}</div>
-      <motion.button
-        type="button"
+      {/* A full-width row presses as rows do; its hover also fans the cards. */}
+      <ActionButton
+        interaction="row"
+        group
         data-testid="stylize-entry"
         onClick={() => pressCommand('window.open', { window: 'stylize' })}
-        initial="rest"
-        animate="rest"
-        whileHover={spread}
-        // A full-width row presses as rows do; the hover's variant label also fans the cards.
-        variants={{ rest: { scale: 1 }, spread: profiles.row.whileHover ?? {} }}
-        whileTap={profiles.row.whileTap}
-        transition={profiles.row.transition}
         style={{ ...entryBtn, boxShadow: pickedRing(!!selected) }}
       >
         <FannedCards />
@@ -95,7 +89,7 @@ export function StylizeEntry() {
           </span>
         </span>
         <span aria-hidden style={chevStyle}><ChevronRightIcon size={16} /></span>
-      </motion.button>
+      </ActionButton>
     </div>
   );
 }

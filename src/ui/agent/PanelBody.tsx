@@ -16,7 +16,7 @@ import { Stage } from './stage/Stage';
 import { KeylessWelcome } from './welcome/KeylessWelcome';
 
 export function PanelBody({
-  body, helpers, phase, turn, now, running, asking, takeBack, proposals, pastJobs, pictures, setupRef, clearable, liveConnection, outside,
+  body, helpers, phase, turn, now, running, asking, takeBack, proposals, pastJobs, designNotes, pictures, setupRef, clearable, liveConnection, outside,
   dispatch, onSetupFace, onClearJobs, onRewind, onOpenSheet, onCloseSheet,
 }: {
   body: Body;
@@ -33,6 +33,8 @@ export function PanelBody({
   /** The welcome's proposals, where they stand. */
   proposals: ReactNode;
   pastJobs: ReactNode;
+  /** The design notes the open map was opened with, where it holds some: first where no job is staged, and with the past jobs under a settled one. */
+  designNotes: ReactNode;
   pictures: PanelPictureProps;
   setupRef: Ref<SetupHandle>;
   /** The records a clear would remove. */
@@ -64,7 +66,8 @@ export function PanelBody({
         />
       );
     case 'keyless':
-      return <KeylessWelcome />;
+      // What a map brought can be read and removed before any provider is connected.
+      return <>{designNotes}<KeylessWelcome /></>;
     case 'settings':
       return (
         <ManageScreen
@@ -80,6 +83,7 @@ export function PanelBody({
     case 'welcome':
       return (
         <>
+          {designNotes}
           {/* The welcome takes the room the body has, which its list counts its rows against. */}
           {proposals ? (
             <div data-testid="proposal-seat" style={{ flex: '1 1 auto', minHeight: 0, display: 'flex', flexDirection: 'column' }}>
@@ -119,7 +123,7 @@ export function PanelBody({
           inRegion={job.region !== undefined}
           asking={asking && !body.past}
           helpers={helpers}
-          pastJobs={pastJobs}
+          pastJobs={<>{body.past ? null : designNotes}{pastJobs}</>}
           onOpenProcess={() => onOpenSheet(job.orderSeq, { kind: 'process' })}
           onOpenHelper={(callId) => onOpenSheet(job.orderSeq, { kind: 'helper', callId })}
         />

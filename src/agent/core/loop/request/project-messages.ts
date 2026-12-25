@@ -1,6 +1,6 @@
 import {
   compactionSummary, continuation, earlierMapContext, earlierRead, olderResult, gateWords, meterLine, noResultRecorded, orderMessage,
-  planDeclined, playbookStillLoaded, skippedCallResult, type TakenBack,
+  lookWithheld, orderPictures, picturesWithheld, planDeclined, playbookStillLoaded, skippedCallResult, type PictureStanding, type TakenBack,
 } from './nudges';
 import { languageCue } from './language-cue';
 import type { SessionLog } from '../../log';
@@ -23,6 +23,11 @@ interface ProjectOptions {
   beforeSeq?: number;
   /** The job's turn limit; when given, each turn of the latest order ends its results with the meter line. */
   maxTurns?: number;
+  /** What the latest order's map context ends with in this request, read as the request is made and kept in no
+   *  event: an earlier order replays without it, as it replays without its map context. */
+  latestContextEnd?: string;
+  /** False where the model at the job takes no pictures: an order's pictures stay out and are said in words. */
+  readsPictures?: boolean;
 }
 
 
@@ -88,7 +93,7 @@ export function deriveMessages(log: SessionLog, opts: ProjectOptions): ProviderM
 export function projectRequest(log: SessionLog, opts: ProjectOptions): { messages: ProviderMessage[]; total: number } {
   const { beforeSeq } = opts;
   const events = beforeSeq === undefined ? eventsOf(log) : eventsOf(log).filter((e) => e.kind === 'compaction' || e.seq < beforeSeq);
-  const tagged = buildTagged(events, opts.maxTurns);
+  const tagged = buildTagged(events, opts.maxTurns, opts.readsPictures !== false, opts.latestContextEnd);
   const groups = groupBy(tagged);
   const { windowed, total } = applyBudget(groups, opts, measuredTotal(log, tagged, opts));
   const messages = keepRecentPictures(windowed, beforeSeq === undefined ? pictureCaps.get(log) : 0);
@@ -103,7 +108,32 @@ export function rawIsAllFrom(log: SessionLog, model: string): boolean {
   return eventsOf(log).every((e) => e.kind !== 'assistant' || e.raw === undefined || e.rawModel === model);
 }
 
-function buildTagged(events: readonly SessionEvent[], maxTurns?: number): Tagged[] {
+type OrderEvent = Extract<SessionEvent, { kind: 'order' }>;
+
+/** What `order` says of its pictures in a request, and the pictures that request carries with it:
+ *  the latest order's alone, since an earlier one's reference is done with and the prefix already
+ *  changes there, and none once the loop has noted that they are no longer sent (`unsent`). Nothing
+ *  for an order given none. */
+function orderPictureWords(order: OrderEvent, earlier: boolean, readsPictures: boolean, unsent?: 'shed' | 'blocked'): { words: string; images: string[] } {
+  const pictures = order.pictures ?? [];
+  if (pictures.length === 0) return { words: '', images: [] };
+  const held = pictures.flatMap((picture) => (picture.image !== undefined ? [picture.image] : []));
+  const standing: PictureStanding = earlier ? 'earlier' : unsent ?? (held.length < pictures.length ? 'gone' : readsPictures ? 'sent' : 'unread');
+  const views = pictures.filter((picture) => picture.from === 'view').length;
+  return { words: orderPictures(pictures.length - views, views, standing), images: standing === 'sent' ? held : [] };
+}
+
+/** Why the job of the order at `orderSeq` no longer sends its pictures, where the loop noted so. */
+function picturesUnsent(events: readonly SessionEvent[], orderSeq: number): 'shed' | 'blocked' | undefined {
+  for (const e of events) {
+    if (e.seq <= orderSeq || e.kind !== 'systemNote') continue;
+    if (e.note === 'picture-shed') return 'shed';
+    if (e.note === 'picture-blocked') return 'blocked';
+  }
+  return undefined;
+}
+
+function buildTagged(events: readonly SessionEvent[], maxTurns: number | undefined, readsPictures: boolean, latestContextEnd?: string): Tagged[] {
   const compaction = latestCompaction(events);
   const retainedFromSeq = compaction?.retainedFromSeq ?? 0;
   const kept = events.filter((e) => e.seq >= retainedFromSeq && e.kind !== 'compaction');
@@ -132,9 +162,16 @@ function buildTagged(events: readonly SessionEvent[], maxTurns?: number): Tagged
     else if (e.kind === 'noteRefused' && e.gateId !== undefined) answerByGateId.set(e.gateId, { answer: 'skip' });
   }
 
+  // The latest order of the whole log is the job's own, whether or not a compaction took it out of the replay.
+  const jobOrder = events.reduce<OrderEvent | undefined>((found, e) => (e.kind === 'order' ? e : found), undefined);
+  const unsentPictures = jobOrder ? picturesUnsent(events, jobOrder.seq) : undefined;
+
   const tagged: Tagged[] = [];
   if (compaction) {
-    tagged.push({ message: { role: 'user', text: compactionSummary(compaction.summary) }, opensGroup: true });
+    // An order the summary stands in for keeps its pictures: they ride the summary's message with the words about them.
+    const evicted = jobOrder && jobOrder.seq < retainedFromSeq ? orderPictureWords(jobOrder, false, readsPictures, unsentPictures) : { words: '', images: [] };
+    const summary = compactionSummary(compaction.summary) + (evicted.words === '' ? '' : `\n${evicted.words}`);
+    tagged.push({ message: evicted.images.length > 0 ? { role: 'user', text: summary, images: evicted.images } : { role: 'user', text: summary }, opensGroup: true });
     // Reissue the newest evicted body for each skill unless the retained window loads it again.
     const newestBySkill = new Map<string, Extract<SessionEvent, { kind: 'toolResult' }>>();
     const reloaded = new Set<string>();
@@ -195,9 +232,11 @@ function buildTagged(events: readonly SessionEvent[], maxTurns?: number): Tagged
       continue;
     }
     if (e.kind === 'order') {
-      const context = earlier(e.seq) && e.mapContext.length > EARLIER_READ_KEPT_CHARS ? earlierMapContext() : e.mapContext;
-      const text = withLanguageCue(orderMessage(context, e.text), e.text);
-      tagged.push({ message: { role: 'user', text }, opensGroup: true });
+      const stored = earlier(e.seq) && e.mapContext.length > EARLIER_READ_KEPT_CHARS ? earlierMapContext() : e.mapContext;
+      const context = e.seq === latestOrderSeq && latestContextEnd ? `${stored}\n${latestContextEnd}` : stored;
+      const pictures = orderPictureWords(e, earlier(e.seq), readsPictures, unsentPictures);
+      const text = withLanguageCue(orderMessage(context, e.text) + (pictures.words === '' ? '' : `\n${pictures.words}`), e.text);
+      tagged.push({ message: pictures.images.length > 0 ? { role: 'user', text, images: pictures.images } : { role: 'user', text }, opensGroup: true });
     } else if (e.kind === 'steerDelivered') {
       if (recalledSteerSeqs.has(e.steerSeq)) continue;
       const text = steerTextBySeq.get(e.steerSeq);
@@ -234,10 +273,13 @@ function buildTagged(events: readonly SessionEvent[], maxTurns?: number): Tagged
             }
             return { callId: call.callId, name: call.name, content: noResultRecorded(), isError: true };
           }
+          if (r.image === undefined) return { callId: r.callId, name: r.name, content: replayed(r), isError: r.isError };
           // An earlier order's picture no longer shows the map, and the prefix already changes there.
-          return r.image === undefined || earlier(r.seq)
-            ? { callId: r.callId, name: r.name, content: replayed(r), isError: r.isError }
-            : { callId: r.callId, name: r.name, content: replayed(r), isError: r.isError, image: r.image };
+          if (earlier(r.seq)) {
+            const content = replayed(r);
+            return { callId: r.callId, name: r.name, content: content === r.content ? lookWithheld(content) : content, isError: r.isError };
+          }
+          return { callId: r.callId, name: r.name, content: replayed(r), isError: r.isError, image: r.image };
         });
         const last = results[results.length - 1];
         if (maxTurns !== undefined && !earlier(e.seq) && e.usage !== undefined && last !== undefined) {
@@ -283,7 +325,17 @@ function groupBy(tagged: Tagged[]): ProviderMessage[][] {
  *  providers' image tokenizers; the text estimate cannot see it. */
 const PICTURE_TOKENS = 1600;
 
-const pictureCount = (m: ProviderMessage): number => (m.role === 'tool' ? m.results.filter((r) => r.image !== undefined).length : 0);
+/** A look's pictures in a message, which a replay sheds oldest first. */
+const lookCount = (m: ProviderMessage): number => (m.role === 'tool' ? m.results.filter((r) => r.image !== undefined).length : 0);
+/** The pictures the user gave with an order, in the message that carries them. */
+const givenCount = (m: ProviderMessage): number => (m.role === 'user' ? m.images?.length ?? 0 : 0);
+/** Every picture in a message: a look's, and the ones the user gave with an order. */
+const pictureCount = (m: ProviderMessage): number => lookCount(m) + givenCount(m);
+
+/** How many pictures given with an order `messages` carry. */
+export function givenPicturesIn(messages: readonly ProviderMessage[]): number {
+  return messages.reduce((n, m) => n + givenCount(m), 0);
+}
 
 function messageText(m: ProviderMessage): string {
   if (m.role === 'user') return m.text;
@@ -353,14 +405,21 @@ export function capPictures(log: SessionLog, messages: ProviderMessage[], kept: 
   return keepRecentPictures(messages, kept);
 }
 
-/** Drops the oldest pictures four at a time once more than eight stand, so the replayed prefix,
- *  which provider caches key on, changes at most once every four pictures rather than on each;
- *  under a `cap`, every picture past the cap's newest. */
+/** Drops the oldest looks four at a time once more than eight stand, so the replayed prefix,
+ *  which provider caches key on, changes at most once every four pictures rather than on each, and
+ *  a look that loses its picture says so where it said one came; an
+ *  order's own pictures stay through its job. Under a `cap`, every picture past the cap's newest goes,
+ *  and an order that would lose one of its pictures loses them all, as its words then say. */
 function keepRecentPictures(messages: ProviderMessage[], cap?: number): ProviderMessage[] {
-  const total = picturesIn(messages);
-  let drop = cap !== undefined ? Math.max(0, total - cap) : Math.floor(Math.max(0, total - PICTURES_KEPT) / PICTURE_BATCH) * PICTURE_BATCH;
+  const looks = messages.reduce((n, m) => n + lookCount(m), 0);
+  let drop = cap !== undefined ? Math.max(0, picturesIn(messages) - cap) : Math.floor(Math.max(0, looks - PICTURES_KEPT) / PICTURE_BATCH) * PICTURE_BATCH;
   if (drop === 0) return messages;
   return messages.map((m) => {
+    if (m.role === 'user' && cap !== undefined && drop > 0 && m.images !== undefined && m.images.length > 0) {
+      drop = Math.max(0, drop - m.images.length);
+      // A message that loses its pictures no longer says that they come with it.
+      return { role: 'user', text: picturesWithheld(m.text) };
+    }
     if (m.role !== 'tool' || drop === 0 || !m.results.some((r) => r.image !== undefined)) return m;
     return {
       role: 'tool',
@@ -368,7 +427,7 @@ function keepRecentPictures(messages: ProviderMessage[], cap?: number): Provider
         if (r.image === undefined || drop === 0) return r;
         drop--;
         const { image: _image, ...rest } = r;
-        return rest;
+        return { ...rest, content: lookWithheld(rest.content) };
       }),
     };
   });

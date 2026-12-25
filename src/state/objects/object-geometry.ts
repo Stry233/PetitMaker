@@ -6,7 +6,7 @@ import { terrainCellsUnder, getFootprint, getRotatedSize, isQuarterTurn } from '
 import { standingSurfaceOf, surfaceElevation } from '../../core/domain/terrain/terrain-surface';
 import { rampHighElevation, rampOrientation } from '../../core/domain/terrain/ramp-span';
 import { findTrait, hasTrait, isSelfSnappingTrait, joinsSameItem, standsOn } from '../../core/model/catalog/traits';
-import { CLEARANCE, DOOR } from '../../core/game/profile';
+import { CLEARANCE } from '../../core/game/profile';
 import { getCatalogItem, itemRole } from '../catalog/catalog';
 
 /** A home large enough to have a door (smaller ones are street furniture). */
@@ -36,21 +36,6 @@ export function doorwayCells(r: Rect, rotation: Rotation = 0): MacroCoord[] {
   const side = Math.ceil(facing.x !== 0 ? r.h : r.w);
   if (side % 2 !== 0) return [front];
   return facing.x !== 0 ? [{ x: front.x, y: front.y - 1 }, front] : [{ x: front.x - 1, y: front.y }, front];
-}
-
-/** The ground in front of a house's door side on the object grid: the whole footprint side that
- *  carries the door, and `depth` out from it. */
-export function doorGroundRect(r: Rect, rotation: Rotation, depth: number): Rect {
-  const { facing } = doorOf(r, rotation);
-  if (facing.x !== 0) return { x: facing.x > 0 ? r.x + r.w : r.x - depth, y: r.y, w: depth, h: r.h };
-  return { x: r.x, y: facing.y > 0 ? r.y + r.h : r.y - depth, w: r.w, h: depth };
-}
-
-/** The terrain cells in front of a house's door side that V-PLACE-DOOR reads, to the deeper of its two
- *  depths; empty for an object without a door. A terrain planner keeps them as they are. */
-export function doorstepTerrain(obj: PlacedObject, item = getCatalogItem(obj.catalogId)): MacroCoord[] {
-  if (!item || !hasGate(item)) return [];
-  return terrainCellsUnder(doorGroundRect(objectRect(obj, item), obj.rotation, Math.max(DOOR.dropDepth, DOOR.riseDepth)));
 }
 
 /** Whether an item may anchor on the half-cell grid in both axes, the exception to whole-cell

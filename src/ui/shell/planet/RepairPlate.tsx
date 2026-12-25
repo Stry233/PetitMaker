@@ -5,7 +5,6 @@
  */
 import { quantityParams, useLocale, useT } from '../../../i18n/context';
 import { useEditorStore } from '../../../state/store';
-import { skin } from '../../design/window-skin';
 import { ActionButton } from '../../primitives/controls/ActionButton';
 import { CheckIcon } from '../../primitives/marks/line-glyphs';
 import { MapPlate, plateButton, plateLabel } from './MapPlate';
@@ -17,15 +16,17 @@ export function RepairPlate({ motionProps }: { motionProps?: Record<string, unkn
   const t = useT();
   const locale = useLocale();
   const left = useEditorStore((s) => (s.repairSession?.phase === 'hand' ? s.repairSession.left.length : 0));
+  // The plan for the rest is being made: its button is busy until it lands.
+  const resting = useEditorStore((s) => s.repairSession?.phase === 'hand' && !!s.repairSession.resting);
   const run = useRunCommand();
   return (
     <MapPlate title={t('repair.plate_title')} testId="repair-plate" {...(motionProps ? { motionProps } : {})}>
       <span data-testid="repair-left" style={plateLabel}>{t('repair.left', quantityParams(locale, { n: left }))}</span>
-      <ActionButton appearance="tertiary" interaction="pill" hoverFill={skin.inset} data-testid="repair-cancel" onClick={() => run('repair.cancel')}
+      <ActionButton appearance="tertiary" interaction="pill" data-testid="repair-cancel" onClick={() => run('repair.cancel')}
         style={{ ...plateButton, marginInlineStart: 6 }}>
         {t('delete.cancel')}
       </ActionButton>
-      <ActionButton appearance="secondary" interaction="pill" data-testid="repair-rest" disabled={left === 0} onClick={() => run('repair.rest')}
+      <ActionButton appearance="secondary" interaction="pill" data-testid="repair-rest" busy={resting} disabled={left === 0} onClick={() => run('repair.rest')}
         style={plateButton}>
         {t('repair.rest')}
       </ActionButton>

@@ -27,6 +27,7 @@ interface StageReading {
 
 const STOP_NOTE: Record<JobStopCause, I18nKey> = {
   'map-left': 'agent.stage_map_left',
+  'map-taken': 'agent.stopped_map_taken',
   'key-removed': 'agent.error_key_cleared',
   reload: 'agent.status_stopped_partway',
   refused: 'agent.stage_refused',

@@ -65,6 +65,17 @@ export class SceneNotes {
     return this.layer.pickLabel(sx, sy, camera, rect);
   }
 
+  /** Fits the rulers' counts to the camera of the frame about to draw (`AnnotationLayer3D.fitLabels`). */
+  fitLabels(camera: THREE.PerspectiveCamera, viewHeightPx: number): void {
+    this.layer.fitLabels(camera, viewHeightPx);
+  }
+
+  /** The cell size the notes' rulers are drawn for, with the latest ask drawn first. */
+  rulerCellPixels(): number {
+    this.flush();
+    return this.layer.rulerCellPixels();
+  }
+
   /** A note label's box on screen, with the latest ask drawn first. */
   labelBox(id: string, camera: THREE.PerspectiveCamera, rect: ViewRect): { x: number; y: number; w: number; h: number } | null {
     this.flush();

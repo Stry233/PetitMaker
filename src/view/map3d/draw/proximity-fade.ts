@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { applyDepthRank } from './depth-rank';
+import { releaseOnUpload } from './upload-release';
 
 const FADE_START = 3.0;
 const FADE_END = 0.95;
@@ -108,5 +109,7 @@ export function ensureFadeRadius(geo: THREE.BufferGeometry): void {
   }
   const data = new Float32Array(pos.count * 4);
   for (let i = 0; i < pos.count; i++) data[i * 4 + 3] = maxR;
-  geo.setAttribute('aObjFade', new THREE.BufferAttribute(data, 4));
+  const fade = new THREE.BufferAttribute(data, 4);
+  geo.setAttribute('aObjFade', fade);
+  releaseOnUpload(fade);
 }

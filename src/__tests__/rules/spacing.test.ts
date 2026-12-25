@@ -28,30 +28,38 @@ const messages = (state: GridState, obj: PlacedObject) =>
 
 describe('exclusionRadius between houses, facilities and trees', () => {
   it('every house carries the trees\' spacing mechanism, at one cell', () => {
-    for (const item of getCatalogByRole('home').filter(hasGate)) expect(findTrait(item, 'exclusionRadius'), item.id).toEqual({ type: 'exclusionRadius', radius: 1 });
+    for (const item of getCatalogByRole('home').filter(hasGate)) expect(findTrait(item, 'exclusionRadius')?.radius, item.id).toBe(1);
     expect(findTrait(getCatalogItem('other-medium-trading-rack'), 'exclusionRadius')).toBeUndefined();
   });
 
-  it.each(ROTATIONS)('keeps a cell between two houses on every side, the second turned %i degrees', (rotation) => {
+  it.each(ROTATIONS)('takes a house against another on every side, the second turned %i degrees', (rotation) => {
     const state = withHouse();
     const { w, h } = getRotatedSize(getCatalogItem(HOUSE)!, rotation);
-    // East, west, south and north of the standing house's footprint from (16, 16).
-    const sides = (gap: number) => [
-      { x: 16 + STANDING.w + gap, y: 16 }, { x: 16 - w - gap, y: 16 }, { x: 16, y: 16 + STANDING.h + gap }, { x: 16, y: 16 - h - gap },
-    ];
-    for (const p of sides(0)) expect(messages(state, at('n', HOUSE, p.x, p.y, rotation)), `${p.x},${p.y}`).toEqual([['error.house_too_close', 1]]);
-    for (const p of sides(1)) expect(messages(state, at('n', HOUSE, p.x, p.y, rotation)), `${p.x},${p.y}`).toEqual([]);
+    // East, west, south (the standing house's door side) and north (its back) of its footprint from (16, 16).
+    const sides = [{ x: 16 + STANDING.w, y: 16 }, { x: 16 - w, y: 16 }, { x: 16, y: 16 + STANDING.h }, { x: 16, y: 16 - h }];
+    for (const p of sides) expect(messages(state, at('n', HOUSE, p.x, p.y, rotation)), `${p.x},${p.y}`).toEqual([]);
   });
 
-  it.each(ROTATIONS)('counts a diagonal corner as touching, the second house turned %i degrees', (rotation) => {
+  it.each(ROTATIONS)('takes a house at another\'s corner, the second turned %i degrees', (rotation) => {
     const state = withHouse();
     const { w, h } = getRotatedSize(getCatalogItem(HOUSE)!, rotation);
-    const corners = (gap: number) => [
-      { x: 16 + STANDING.w + gap, y: 16 + STANDING.h + gap }, { x: 16 - w - gap, y: 16 + STANDING.h + gap },
-      { x: 16 + STANDING.w + gap, y: 16 - h - gap }, { x: 16 - w - gap, y: 16 - h - gap },
+    const corners = [
+      { x: 16 + STANDING.w, y: 16 + STANDING.h }, { x: 16 - w, y: 16 + STANDING.h }, { x: 16 + STANDING.w, y: 16 - h }, { x: 16 - w, y: 16 - h },
     ];
-    for (const p of corners(0)) expect(messages(state, at('n', HOUSE, p.x, p.y, rotation)), `${p.x},${p.y}`).toEqual([['error.house_too_close', 1]]);
-    for (const p of corners(1)) expect(messages(state, at('n', HOUSE, p.x, p.y, rotation)), `${p.x},${p.y}`).toEqual([]);
+    for (const p of corners) expect(messages(state, at('n', HOUSE, p.x, p.y, rotation)), `${p.x},${p.y}`).toEqual([]);
+  });
+
+  it('takes every house, Glenn\'s Goods and the Omni-Gallery against one another, whichever comes second', () => {
+    const buildings = [...getCatalogByRole('home').filter(hasGate), getCatalogItem('facility-shop')!, getCatalogItem('facility-pavilion')!];
+    for (const standing of buildings) {
+      for (const placed of buildings) {
+        if (placed === standing) continue;
+        const state = makeState(40, 40);
+        state.objects.set('a', at('a', standing.id, 16, 16));
+        const refusals = createDefaultRegistry().validatePreCommand(placeCmd(at('b', placed.id, 16 + standing.width, 16)), state).map((e) => e.message);
+        expect(refusals, `${placed.id} against ${standing.id}`).toEqual([]);
+      }
+    }
   });
 
   it.each(ROTATIONS)('keeps a cell between a house turned %i degrees and a tree, whichever comes second', (rotation) => {
@@ -86,7 +94,7 @@ describe('exclusionRadius between houses, facilities and trees', () => {
     expect(messages(state, at('s', 'other-medium-trading-rack', 16 + STANDING.w, 16))).toEqual([]);
   });
 
-  it.each(['facility-shop', 'facility-pavilion'])('keeps a cell between %s and a tree, a house or the other facility', (facility) => {
+  it.each(['facility-shop', 'facility-pavilion'])('keeps a cell between %s and a tree, and none from a house or the other facility', (facility) => {
     const { width: w, height: h } = getCatalogItem(facility)!;
     const standing = at('f', facility, 16, 16);
     const touching = [
@@ -101,8 +109,8 @@ describe('exclusionRadius between houses, facilities and trees', () => {
     for (const t of clear) expect(messages(alone(standing), at('t', TREE, t.x, t.y)), `tree at ${t.x},${t.y}`).toEqual([]);
     const other = facility === 'facility-shop' ? 'facility-pavilion' : 'facility-shop';
     for (const neighbour of [HOUSE, other]) {
-      expect(messages(alone(standing), at('n', neighbour, 16 + w, 16)), neighbour).toEqual([['error.building_too_close', 1]]);
-      expect(messages(alone(standing), at('n', neighbour, 17 + w, 16)), neighbour).toEqual([]);
+      expect(messages(alone(standing), at('n', neighbour, 16 + w, 16)), neighbour).toEqual([]);
+      expect(messages(alone(standing), at('n', neighbour, 16 + w, 16 + h)), `${neighbour} at the corner`).toEqual([]);
     }
   });
 

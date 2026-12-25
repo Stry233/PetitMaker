@@ -16,7 +16,7 @@ import { useT } from '../../../../i18n/context';
 import { useEditorStore } from '../../../../state/store';
 import { Spinner } from '../../../primitives/marks/Spinner';
 import { MAX_SHOTS, MIN_SHOTS, shotsOf } from '../../../../view/map3d/capture/shot-list';
-import { editExportShot } from '../../../../editor/export/shots';
+import { editExportShot } from '../../../../editor/export/picture/shots';
 import { pressCommand } from '../../../../editor/commands/run';
 import type { CameraAngle } from '../../../../state/display/view-camera';
 import { CARD_3D_CELL_ASPECT } from '../../../../io/export/facts';

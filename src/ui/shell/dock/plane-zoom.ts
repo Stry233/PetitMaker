@@ -4,7 +4,7 @@
  * those writes follow.
  */
 import { useEffect, useLayoutEffect, type CSSProperties } from 'react';
-import { viewportSizeSnapshot } from '../../../platform/device/viewport-space';
+import { viewportSizeSnapshot } from '../../../platform/device/viewport/viewport-space';
 import { liveScaleNow, onLiveScale, type ScaleInputs } from '../../design/scale';
 import { font } from '../../design/styles';
 import { weightVars, roleSize } from '../../design/text-weight';

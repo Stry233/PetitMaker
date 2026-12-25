@@ -13,7 +13,7 @@ import type { DockSide } from '../../../platform/storage/setting-values';
 import { useEditorStore } from '../../../state/store';
 import { framerMotion, outMotion, outSeconds, seconds } from '../../design/motion';
 import { registerLiveDock, useViewportSize, type DockAxis, type DockRef } from '../../design/scale';
-import { viewportSizeSnapshot } from '../../../platform/device/viewport-space';
+import { viewportSizeSnapshot } from '../../../platform/device/viewport/viewport-space';
 import { useLayoutShape } from '../../design/input-mode';
 import type { MotionId } from '../../design/motion/registry';
 import { BOTTOM_DOCK, bottomDockDepth, dockStrip, keptDockShare, hasPinRoom, type DockEdge } from './panel-frame';

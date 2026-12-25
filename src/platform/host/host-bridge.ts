@@ -1,9 +1,19 @@
 /**
- * What the Lite host's container offers the app beyond the page: a check of the text a player types,
- * the player's name on the platform, the container's screen mode, and its album, share panel and QR
- * codes. The web edition and a host without them bridge nothing; a host's build aliases its own module
+ * What the Lite host's container offers the app beyond the page: its own storage for the tool's data,
+ * a check of the text a player types, the player's name on the platform, the container's screen mode,
+ * and its album, share panel and QR codes. The web edition and a host without them bridge nothing; a host's build aliases its own module
  * here (`scripts/edition-build.mts:LITE_HOST_ALIASES`), so one container's SDK calls never ship in another's package.
  */
+
+import type { KeyStore } from '../storage/prefs';
+
+/** Opens the container's own storage for the tool's data, read whole, with what an earlier build kept in
+ *  the browser's storage carried into it once: the store the page keeps its data in from then on
+ *  (`storage/prefs.ts:keepInHostStore`), or null on a client known to be older than that storage, where
+ *  the browser's keeps it. A container whose storage cannot be used answers a store that refuses every
+ *  write, never the browser's. Null where the host keeps the tool's data in the browser's storage
+ *  (`build/lite-hosts.ts:LiteHost.containerStorage`). */
+export const openHostStorage: (() => Promise<KeyStore | null>) | null = null;
 
 /** A host check's answer on one text; `unavailable` means the check did not run and never passes. */
 type HostTextVerdict = 'ok' | 'rejected' | 'unavailable' | 'too-long';

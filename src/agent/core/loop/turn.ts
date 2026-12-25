@@ -12,7 +12,8 @@ import { retryDelayMs, MAX_TURN_ATTEMPTS } from './stream/retry';
 import { withIdleTimeout, IDLE_ATTEMPTS } from './stream/stream-idle';
 import { linkedController } from '../../../platform/async/abort';
 import { type AssistantEvent, retryAttemptsLogged } from './job/job-reads';
-import { capPictures, picturesIn } from './request/project-messages';
+import { capPictures, givenPicturesIn, picturesIn } from './request/project-messages';
+import { pictureShed } from './request/nudges';
 import type { LoopDeps } from './loop';
 
 /** Streams one attempt with a child abort controller so an idle timeout does not abort the job; `onIdle` hears of one. */
@@ -73,6 +74,9 @@ export async function runAdapterTurn(
     // A body too large is sent once more by itself with its newest picture alone. Refused again, the
     // job stops, and its later requests carry no picture, so a continuation does not resend the same body.
     if (isSizeFault(err) && picturesIn(req.messages) > 0) {
+      // The order's own pictures go with the first cut, as the oldest of the request: the log says so from here on.
+      const given = givenPicturesIn(req.messages);
+      if (given > 0) append(log, { kind: 'systemNote', note: 'picture-shed', text: pictureShed(given) });
       req = { ...req, messages: capPictures(log, req.messages, shed ? 0 : Math.min(1, picturesIn(req.messages) - 1)) };
       if (!shed) { shed = true; continue; }
     }

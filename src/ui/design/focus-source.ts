@@ -59,6 +59,14 @@ function trackFocusSource(isHeldKey: (e: KeyboardEvent) => boolean, root: HTMLEl
   };
 }
 
+/** Whether a key put the focus where it now stands, as the ring reads it. A page that stamps no source
+ *  answers yes, so `:focus-visible` decides alone there. An engine may show a focus no key made, as
+ *  Android's do for the focus a window gets back from a system chooser. */
+export function focusByKeyboard(root: HTMLElement = document.documentElement): boolean {
+  const source = root.getAttribute(FOCUS_SOURCE_ATTR);
+  return source === null || source === 'keyboard';
+}
+
 /** Stamp every focus with what put it there, for as long as the caller is mounted. */
 export function useFocusSource(isHeldKey: (e: KeyboardEvent) => boolean): void {
   useEffect(() => trackFocusSource(isHeldKey), [isHeldKey]);

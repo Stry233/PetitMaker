@@ -5,25 +5,27 @@
  */
 import { showToast } from '../../platform/channels/toast-bus';
 import { translate } from '../../i18n/context';
+import { keptCopy, type KeptCopyKey } from '../../i18n/terms/host-copy';
 import type { TextKey } from '../../i18n/keys';
 import type { AutosaveFault } from '../../io/storage/autosave';
 import { commandControl, pressCommand } from '../commands/run';
 import { autosave } from '../live/autosave';
 
-const FAULT_COPY: Readonly<Record<AutosaveFault, TextKey>> = {
+/** The lines of a save the store did not take, which name where the data is kept (`keptCopy`). */
+const STORE_FAULT_COPY: Readonly<Record<Exclude<AutosaveFault, 'oversize'>, KeptCopyKey>> = {
   unavailable: 'autosave.fault_unavailable',
   full: 'autosave.fault_full',
   refused: 'autosave.fault_refused',
-  oversize: 'autosave.fault_oversize',
 };
+const faultCopy = (fault: AutosaveFault): TextKey => (fault === 'oversize' ? 'autosave.fault_oversize' : keptCopy(STORE_FAULT_COPY[fault]));
 
 /** The command the notice offers beside its words. */
 const EXPORT_COMMAND = 'app.export_json';
 
 function say(fault: AutosaveFault): void {
-  const text = translate(FAULT_COPY[fault]);
+  const text = translate(faultCopy(fault));
   const control = commandControl(EXPORT_COMMAND);
-  if (control?.offered()) showToast(text, 'error', { label: translate(control.labelKey), run: () => pressCommand(EXPORT_COMMAND) });
+  if (control?.offered()) showToast(text, 'error', { label: translate(control.labelKey), run: () => pressCommand(EXPORT_COMMAND), shelf: true });
   else showToast(text, 'error');
 }
 

@@ -5,6 +5,7 @@ import { createSignal } from '../../../core/base/signal';
 import { MY_FOLDER, type BlueprintRecord } from '../../../io/blueprint';
 import { BlueprintLibraryWiped, blueprintLibrary, type BlueprintLibrary, type BlueprintPlace } from '../../../io/storage/blueprint-library';
 import { translate } from '../../../i18n/context';
+import { keptCopy } from '../../../i18n/terms/host-copy';
 import { showToast } from '../../../platform/channels/toast-bus';
 import { useEditorStore } from '../../../state/store';
 
@@ -29,7 +30,7 @@ export const recordOf = (id: string): BlueprintRecord | undefined => library.rec
 /** Says a library write failed, as `key` words it; one a local data wipe cut short says nothing, since
  *  the page reloads and nothing was lost the visitor did not ask to lose. */
 export function sayWriteFailed(err: unknown, key: 'blueprint.write_failed' | 'blueprint.import_storage_failed'): void {
-  if (!(err instanceof BlueprintLibraryWiped)) showToast(translate(key), 'error');
+  if (!(err instanceof BlueprintLibraryWiped)) showToast(translate(keptCopy(key)), 'error');
 }
 
 /** Runs a library write, saying so when the browser refused it; whether it landed. */

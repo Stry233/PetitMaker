@@ -47,6 +47,19 @@ export function useToastBandShift(px: number): void {
 export const UPRIGHT_EDGE_LEFT_VAR = '--upright-edge-left';
 export const UPRIGHT_EDGE_RIGHT_VAR = '--upright-edge-right';
 
+/** The root custom properties an upright frame publishes for a notice that stands across the window's
+ *  lower edge (`NoticeShelf.tsx`): how far above the window's foot the bar and the panel open on it
+ *  reach, in chrome css px, which the notice stands on; and the transition of `bottom` and `height` a
+ *  change of that reach glides on, so the notice rides the bar's edge. The second stands wherever such
+ *  a change would glide, at rest included, and is absent only where the reach is taken at once: under
+ *  a held handle, a resized window or a scale glide. */
+export const LOWER_REACH_VAR = '--lower-reach';
+export const LOWER_REACH_GLIDE_VAR = '--lower-reach-glide';
+
+/** The root custom property the browser notice publishes while it stands, in the notices' own css px:
+ *  its height, which the other notices at the lower edge stand over. */
+export const BROWSER_SHELF_DEPTH_VAR = '--browser-shelf-depth';
+
 /** The root custom property every frame publishes, in chrome css px: where its top row ends, under
  *  the mode tiles and their names on a wide window and under the corner actions upright. The band
  *  stands no higher. */

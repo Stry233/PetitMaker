@@ -158,12 +158,16 @@ export function standUpDemo(opts: DemoStandup): () => void {
     paintMask(strip, maskStyleOf(fadeMask('x', { start: px > 0.5 ? SCROLL_FADE : 0, end: px + strip.clientWidth < full - 0.5 ? SCROLL_FADE : 0 })));
   };
   // The box's place in the figure column, the cursor's own coordinate space, in layout px. It is read
-  // once and again when the column resizes, never per frame: an `offsetLeft` read right after the
-  // cursor's style write forces a reflow.
+  // as the column resizes and as the player aims the pointer, never per frame: an `offsetLeft` read
+  // right after the cursor's style write forces a reflow.
   let boxAt = { x: 0, y: 0 };
-  const measureBoxAt = () => { boxAt = { x: opts.box()?.offsetLeft ?? 0, y: opts.box()?.offsetTop ?? 0 }; };
+  const measureBoxAt = () => { boxAt = { x: opts.box()?.offsetLeft ?? 0, y: opts.box()?.offsetTop ?? 0 }; return boxAt; };
   measureBoxAt();
-  const boxWatch = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(measureBoxAt) : null;
+  // The captions' room is laid out above the map only once the player has named its lines, which
+  // moves the box under a pointer already placed: the player carries the pointer with it.
+  const boxWatch = typeof ResizeObserver !== 'undefined'
+    ? new ResizeObserver(() => { if (player) player.boxMoved(); else measureBoxAt(); })
+    : null;
   boxWatch?.observe(outer);
   const boxPos = () => boxAt;
   queueStandup(async () => {
@@ -206,6 +210,7 @@ export function standUpDemo(opts: DemoStandup): () => void {
       (key, params) => opts.t(key as TextKey, params ? { ...facts, ...params } : facts),
       {
         W, H, cursorEl, fingerEl: opts.fingerEl, pulseEl, form: opts.form, stripCard, controlAt, controlPan, stripPanFor, panStrip, boxPos,
+        measureBox: measureBoxAt,
         setFurniture: opts.onFurniture, onCamera: () => moved.emit(),
       },
     );

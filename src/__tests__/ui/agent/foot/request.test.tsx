@@ -223,6 +223,12 @@ describe('stopping and continuing a job', () => {
     expect(buttons('agent.action_resume')).toHaveLength(1);
   });
 
+  it('[ASST-125] a job another tab\'s take-over stopped says so where a stopped job says why', () => {
+    renderWithI18n(panel(emptyView({ phase: 'stopped', current: makeJob(), held: { why: 'stopped', by: 'map-taken' } }), { onResume: () => {} }));
+    expect(screen.getByTestId('request-held').textContent).toContain(label('agent.stopped_map_taken'));
+    expect(buttons('agent.action_resume')).toHaveLength(1);
+  });
+
   it('[ASST-12] a job a reload stopped says so in the head whether or not the session came from storage', () => {
     const reloaded = renderWithI18n(panel(emptyView({ phase: 'stopped', current: makeJob(), held: { why: 'stopped', by: 'reload' } }), { restored: false }));
     expect(screen.queryAllByText(label('agent.status_stopped_partway'))).not.toHaveLength(0);

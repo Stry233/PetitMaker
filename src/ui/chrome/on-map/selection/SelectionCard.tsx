@@ -33,7 +33,7 @@ import { pressCommand } from '../../../../editor/commands/run';
 import { selectedGroup } from '../../../../state/selection/placed-groups';
 import { selectedGroupName } from '../../../../editor/editing/blueprint';
 import { selectionTarget, type SelectionTarget as Target } from '../../../../editor/editing/object-menu';
-import { useInteractionProfiles, useTouchMode } from '../../../design/input-mode';
+import { useTouchMode } from '../../../design/input-mode';
 import { useSurfaceZoom } from '../../../design/scale';
 import { btnReset, font, radii, z } from '../../../design/styles';
 import { INK, INSET, LINE, PLATE, PLATE_INK, ERROR } from '../../../design/tokens';
@@ -43,7 +43,8 @@ import { amplitude, framerMotion } from '../../../design/motion';
 import { SegmentedControl } from '../../../primitives/controls/SegmentedControl';
 import { ActionButton } from '../../../primitives/controls/ActionButton';
 import { Disclosure } from '../../../primitives/controls/Disclosure';
-import { ChevronIcon, DuplicateIcon, FlipIcon, MinusIcon, PickIcon, RegionIcon, RotateIcon, SaveBlueprintIcon, TrashIcon } from '../../../primitives/marks/line-glyphs';
+import { DuplicateIcon, FlipIcon, MinusIcon, PickIcon, RegionIcon, RotateIcon, SaveBlueprintIcon, TrashIcon } from '../../../primitives/marks/line-glyphs';
+import { TurningChevron } from '../../../primitives/marks/TurningChevron';
 import { MODE_ICONS } from '../../mode-icons';
 import { layerName } from '../../../../i18n/terms/layer-name';
 import { helpTargetAttr } from '../../../session/standings/help-targets';
@@ -228,7 +229,6 @@ function CardBody({ target, selection, gs, t, locale, source, detailsOpen, onDro
     // Css px inside the card, which its zoom leaves as they are.
     setShare(fit((header.offsetWidth - title.offsetWidth + CARD_NAME_MIN) * live));
   }, [fit, live, refs]);
-  const profiles = useInteractionProfiles();
   const touch = useTouchMode();
   // A placed blueprint selected as a group goes by its blueprint's name, its terrain and objects together.
   useSyncExternalStore(onTextVerdicts, textVerdictsVersion);
@@ -341,20 +341,17 @@ function CardBody({ target, selection, gs, t, locale, source, detailsOpen, onDro
           <CardPlate aimer={refs.aim} />
           <div ref={refs.header} style={{ position: 'relative', display: 'flex', alignItems: 'center', height: CARD_ROW, padding: '0 6px 0 6px', gap: 4, width: 'max-content' }}>
             {thumb}
-            <motion.button
-              type="button"
+            <ActionButton
+              interaction="pill"
               data-testid="selection-details"
-              {...profiles.pill}
               aria-expanded={open}
               aria-label={t('selection.details_for', { name: title })}
               onClick={() => setOpen((v) => !v)}
               style={{ ...cardButton, display: 'flex', alignItems: 'center', gap: 4, height: CARD_BUTTON, padding: '0 8px 0 6px', borderRadius: radii.pill, color: PLATE_INK }}
             >
               <span data-card-title style={{ ...CARD_NAME, maxWidth: `var(--title-max, ${CARD_NAME_MAX}px)`, overflow: 'hidden', ...(touch ? CARD_NAME_WRAPPED : NAME) }}>{title}</span>
-              <motion.span aria-hidden animate={{ rotate: open !== growUp ? 180 : 0 }} transition={framerMotion('surface.arrive')} style={{ display: 'flex', color: skin.muted, flex: 'none' }}>
-                <ChevronIcon size={13} />
-              </motion.span>
-            </motion.button>
+              <TurningChevron open={open !== growUp} />
+            </ActionButton>
             <span aria-hidden style={{ width: 1, alignSelf: 'stretch', margin: '12px 4px', background: LINE, flex: 'none' }} />
             {target.rotatable && (
               <CardTool name={t('a11y.rotate')} side={nameSide} onPress={rotate} attrs={{ 'data-testid': 'handle-rotate', ...tourTargetAttr('selection-rotate') }}>
@@ -416,13 +413,13 @@ function CardBody({ target, selection, gs, t, locale, source, detailsOpen, onDro
                   <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
                     {(placed ? kinds : kinds.slice(0, 5)).map((k) => (
                       <div key={k.catalogId} style={KIND_SLOT}>
-                        <motion.button type="button" data-testid="selection-kind" {...profiles.row} onClick={() => narrow(k.catalogId)}
+                        <ActionButton interaction="row" data-testid="selection-kind" onClick={() => narrow(k.catalogId)}
                           aria-label={t('selection.only_kind', { name: k.name })}
                           style={{ ...cardButton, ...KIND_ROW, ...KIND_PRESS }}>
                           <Thumb art={k.icon} />
                           <span style={ROW_NAME}>{k.name}</span>
                           <span style={{ color: skin.muted }}>×{k.n}</span>
-                        </motion.button>
+                        </ActionButton>
                         <span style={KIND_DROP}>
                           <CardTool name={t('selection.drop_kind', { name: k.name })} side={nameSide} onPress={() => drop(k.catalogId)} attrs={{ 'data-testid': 'selection-kind-drop' }}>
                             <span style={DROP_DISC}><MinusIcon size={DROP_GLYPH} bold /></span>

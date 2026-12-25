@@ -14,6 +14,7 @@ import type { MacroCoord } from '../../../core/model/types';
 import type { ZoneGridId } from '../../../core/model/annotation/annotations';
 import { PLACEMENT_GRID } from '../../../core/game/profile';
 import { LABEL_BOX } from '../../../core/model/annotation/text-metrics';
+import { RULER } from '../../../core/model/annotation/dimensions';
 
 export const ANNOTATION_LINE = {
   /** css px where a cell spans `refCellPx`, growing with the cell's size to `power`, held within
@@ -40,8 +41,8 @@ export const ANNOTATION_LINE = {
 } as const;
 
 /**
- * The one look of plan-note lettering in both views: tag chips, zone captions with their number
- * discs, and dimension numbers. Sizes are multiples of the label's font size, so a label keeps its
+ * The one look of plan-note lettering in both views: tag chips and zone captions with their number
+ * discs. Sizes are multiples of the label's font size, so a label keeps its
  * proportions on every map and in either view; a view decides only how large that font is.
  */
 export const NOTE_LABEL = {
@@ -55,16 +56,25 @@ export const NOTE_LABEL = {
   chip: { padX: 0.5, height: LABEL_BOX.chipHeight, cornerOfHeight: 0.36 },
   /** A zone's caption: the disc's radius, its number's size, and the gap between disc and caption. */
   zone: { discRadius: LABEL_BOX.discRadius, numberSize: 0.68, gap: LABEL_BOX.discGap },
-  /** A dimension number's font size in cells at ink scale 1, on the flat map. */
-  flatDimensionCells: 0.55,
+  /** A ruler's count's letter size in cells at ink scale 1, where the map sizes the ruler: in a
+   *  picture and in the 3D view. */
+  rulerCountCells: 0.55,
   /** A 3D label stands on a billboard `pad` times its nominal size, taller than its lettering so
    *  the plate and the outline fit; each kind's lettering takes its share of the billboard's
-   *  height. A dimension number lies in the map plane on a billboard `dimensionCells` tall. */
-  billboard: { pad: 1.3, chip: 0.5, zone: 0.52, dimension: 0.65, dimensionCells: 0.7 },
+   *  height. */
+  billboard: { pad: 1.3, chip: 0.5, zone: 0.52 },
   /** A zone's wash: a thin tint on the flat map; over 3D's lit, textured ground a denser plate
    *  pulled toward white, which keeps one colour wherever the zone runs. */
   wash: { flat: { alpha: 0.3, inkAlpha: 0.38 }, lit: { alpha: 0.55, inkAlpha: 0.6, whiten: 0.25 } },
 } as const;
+
+/** The cell size, in css px, a ruler is drawn for (`RULER`). On screen it is the view's own, so the
+ *  ruler keeps one size at every zoom. A picture and the 3D view have no such size: there the map
+ *  sizes the ruler, its count `NOTE_LABEL.rulerCountCells` tall at the ink scale handed in and its
+ *  other parts in proportion, so the ruler takes the share of the map the notes' lettering takes. */
+export function rulerCellPixels(viewCellPixels: number, sized: { inkScale: number } | null): number {
+  return sized ? RULER.fontPx / (NOTE_LABEL.rulerCountCells * sized.inkScale) : viewCellPixels;
+}
 
 /** An annotation line's width in cells at `cellPixels` css px a cell. */
 export function annotationLineCells(cellPixels: number): number {

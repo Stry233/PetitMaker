@@ -11,6 +11,7 @@ import type { I18nKey } from '../../i18n/keys';
 function failureKey({ code, source }: Extract<ImportRefusal, { status: 'failed' }>): I18nKey {
   if (code === 'future-version') return 'import.fail_future';
   if (code === 'incompatible-template') return 'import.fail_planet';
+  if (code === 'missing-planet') return 'import.fail_sheet_planet';
   if (source === 'json' || source === 'sheet') return code ? 'import.fail_file' : 'import.fail_generic';
   if (source === 'link') return 'import.fail_link';
   if (source === 'raster') {
@@ -21,6 +22,7 @@ function failureKey({ code, source }: Extract<ImportRefusal, { status: 'failed' 
       case 'corrupt':
       case 'decode-failed':
       case 'malformed': return 'import.fail_corrupt';
+      case 'downscaled': return 'import.fail_shrunk';
     }
   }
   return 'import.fail_generic';
@@ -36,6 +38,9 @@ export function reportImport(outcome: FileImportOutcome): void {
           if (w.kind === 'dropped-section') showToast(translate('import.warn_section', { section: translate(SECTION_LABELS[w.section]) }), 'info');
         }
         showToast(translate('import.success'), 'info');
+        for (const w of outcome.warnings) {
+          if (w.kind === 'unknown-items') showToast(translate('import.warn_unknown_items', { n: w.objects }), 'error');
+        }
         if (outcome.warnings.some((w) => w.kind === 'modified-after-export')) showToast(translate('import.warn_modified'), 'error');
       } else {
         // Raster order: success first, then its own drift warnings.

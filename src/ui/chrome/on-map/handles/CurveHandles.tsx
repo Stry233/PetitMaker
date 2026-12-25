@@ -19,7 +19,7 @@
 import { cursors, shadows, z } from '../../../design/styles';
 import { framerMotion, NO_MOTION, staggerDelay } from '../../../design/motion';
 import { helpTargetAttr } from '../../../session/standings/help-targets';
-import { clientPoint } from '../../../../platform/device/viewport-space';
+import { clientPoint } from '../../../../platform/device/viewport/viewport-space';
 import { useCallback, useEffect, useMemo, useState, type CSSProperties } from 'react';
 import { AnimatePresence, motion, useReducedMotionConfig } from 'framer-motion';
 import { getActiveView, onActiveViewChange, onProjectionChange } from '../../../../view/active-view';

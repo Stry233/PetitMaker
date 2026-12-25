@@ -2,7 +2,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { graphemes } from '../../../../core/base/text';
 import { visualRect } from '../../../design/visual-rect';
-import { clientPoint } from '../../../../platform/device/viewport-space';
+import { clientPoint } from '../../../../platform/device/viewport/viewport-space';
 
 /** The attribute every painted grapheme carries, so a press can be placed against the painted text. */
 export const GRAPHEME_ATTR = 'data-grapheme';

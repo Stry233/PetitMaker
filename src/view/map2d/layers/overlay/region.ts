@@ -1,7 +1,6 @@
-import { dimensionDrawing } from '../../../../core/model/annotation/dimensions';
+import { edgeRulers } from '../../../../core/model/annotation/dimensions';
 import type { RegionGuides } from '../../../../tools/pointer/runtime';
-import { dimensionBody, type Restroke } from '../annotation-layer';
-import { annotationLineCells } from '../../../shared/annotation/annotation-line';
+import { screenRulers } from '../note-drawings';
 import * as PIXI from 'pixi.js-legacy';
 import { TILE_SIZE, gridOffsetPx } from '../../geometry/world';
 import { hexStringToNumber } from '../../../../core/base/color';
@@ -22,29 +21,25 @@ const REVIEW_MIN_PX = 7;
 const REVIEW_EDGE = 4;
 const REVIEW_LINE = 2;
 
-/** The buildable region with its dimensions and pulse, the maze route and the review marks. */
+/** The buildable region with its size rulers and pulse, the maze route and the review marks. */
 export class OverlayRegions {
   constructor(private readonly host: OverlayHost) {}
 
   readonly buildableGraphics = new PIXI.Graphics();
-  private regionDimensions: PIXI.Container | null = null;
-  /** The region dimensions' line graphic, which follows the zoom as annotation lines do. */
-  private regionRestroke: Restroke[] = [];
-  /** Holds the region's width and height dimensions. */
+  /** The rulers that read the region's width and height, which keep their size on screen. */
+  private regionRulers: ReturnType<typeof screenRulers> | null = null;
+  /** Holds the region's rulers. */
   readonly dimensionSlot = new PIXI.Container();
   readonly routeGraphics = new PIXI.Graphics();
   readonly reviewGraphics = new PIXI.Graphics();
   private review: { cells: CellSet; outline: Rect | null } | null = null;
 
   showBuildableRegion({ grid, cells }: CellSet, guides?: RegionGuides): void {
-    this.regionDimensions?.destroy({ children: true });
-    this.regionDimensions = null;
-    this.regionRestroke = [];
+    this.regionRulers?.body.destroy({ children: true });
+    this.regionRulers = null;
     if (guides) {
-      this.regionDimensions = dimensionBody(dimensionDrawing(guides.edges, guides.scale), '#ffffff', {
-        inkScale: guides.scale, lineCells: annotationLineCells(this.host.viewZoom * TILE_SIZE), restroke: this.regionRestroke,
-      });
-      this.dimensionSlot.addChild(this.regionDimensions);
+      this.regionRulers = screenRulers(edgeRulers(guides.edges), '#ffffff', this.host.viewZoom * TILE_SIZE);
+      this.dimensionSlot.addChild(this.regionRulers.body);
     }
     this.host.requestRender();
     if (this.host.disposed) return;
@@ -66,9 +61,8 @@ export class OverlayRegions {
   }
 
   clearBuildableRegion(): void {
-    this.regionDimensions?.destroy({ children: true });
-    this.regionDimensions = null;
-    this.regionRestroke = [];
+    this.regionRulers?.body.destroy({ children: true });
+    this.regionRulers = null;
     this.host.requestRender();
     this.endRegionPulse();
     if (!this.host.disposed) this.buildableGraphics.clear();
@@ -153,7 +147,7 @@ export class OverlayRegions {
   /** Redraw what keeps its screen size after a zoom change. */
   rezoom(zoom: number): void {
     if (this.review) this.drawReview();
-    for (const restroke of this.regionRestroke) restroke(annotationLineCells(zoom * TILE_SIZE));
+    this.regionRulers?.follow(zoom * TILE_SIZE);
   }
 
   dispose(): void {

@@ -15,6 +15,7 @@ export function takeBackOffered(standing: TakeBackStanding): boolean {
 /** Why a rewind that has something to take back is held, as the sentence that says what would let it run. */
 const HELD: Record<Exclude<NonNullable<TakeBackStanding['refused']>, 'nothing'>, I18nKey> = {
   busy: 'agent.rollback_busy',
+  'from-file': 'agent.rewind_from_file',
   'other-map': 'agent.rewind_other_map',
   'unknown-map': 'agent.rewind_unknown_map',
 };

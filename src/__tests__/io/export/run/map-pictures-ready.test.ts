@@ -1,9 +1,11 @@
+// @vitest-environment jsdom
 /** The share picture's map is captured once the pictures the live map draws from have arrived: a
  *  capture taken before then shows the map without the items whose pictures are still on their way. */
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+import { ShareTooLargeError } from '../../../../io/share';
 import { captureMapBase } from '../../../../io/export/run/composition-assets';
 import { runImageExport } from '../../../../io/export/run/run-image-export';
-import { openingExportOptions } from '../../../../editor/export/image-export';
+import { openingExportOptions } from '../../../../editor/export/picture/image-export';
 import { world } from '../../../spec/_world';
 
 /** A capture host whose pictures arrive when `arrive` is called, and what it was asked, in order. */
@@ -48,5 +50,25 @@ describe('the share picture waits for the map\'s pictures', () => {
     arrive();
     expect(await run).toEqual({ status: 'no-capture' });
     expect(asked).toEqual(['arrived', 'captured']);
+  });
+});
+
+describe('a share picture without its code', () => {
+  it('[FILE-24] is refused when its code cannot be built, never exported without it', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    const host = {
+      capture2dReady: async () => {}, capture2dImage: () => null, capture2d: () => null,
+      capture2dTextureCap: () => 4096, capture3dStills: async () => [],
+    };
+    const picture = document.createElement('canvas');
+    picture.width = 800; picture.height = 600;
+    const result = await runImageExport(host, {
+      state: world().state, summary: null as never,
+      options: { ...openingExportOptions(), preset: 'share', resolution: 'standard', card3d: false, grid: false, annotations: false },
+      stylized: () => picture, shots: [], footerTokens: {}, brand: { lockup: null, url: '', label: '', powerText: '' }, translate: (key: string) => key,
+      shareCode: async () => { throw new ShareTooLargeError('Map payload exceeds the densest PetitGlyph profile.'); },
+      limits: { maxDim: 8192, maxArea: 8192 * 8192 },
+    }, new AbortController().signal, () => {});
+    expect(result).toMatchObject({ status: 'code-failed' });
   });
 });

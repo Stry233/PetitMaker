@@ -7,6 +7,7 @@
  */
 import type { GridState } from '../../core/model/types';
 import { downloadJSON, exportFileName } from '../../io/export/download';
+import { fileHeldBack, noteDownloadStarted } from '../../editor/export/delivery/place-delivery';
 import { answerGate } from '../core/loop/input/gates';
 import { append } from '../core/log';
 import type { GateAnswer } from '../core/types';
@@ -16,7 +17,7 @@ import { resolveCells } from '../tools/cells';
 import { liveAnnotationsLayer, showAgain } from '../exec/annotations-layer';
 import { serializeLog } from '../session/log-codec';
 import { panelView, useAgentSession } from '../session/session-store';
-import { isRewound, rewindReaches, takeBackStanding, type TakeBackFacts } from '../core/view/job-readings';
+import { isRewound, rewindBlock, rewindReaches, takeBackStanding, type TakeBackFacts } from '../core/view/job-readings';
 import { PHASE_TRAITS } from '../core/phase/session-phase';
 import { liveUndoDepth, liveUndoSources, rewindLiveMap } from '../../editor/editing/rewind';
 import { ownStep } from '../tools/stroke';
@@ -24,8 +25,10 @@ import { useEditorStore } from '../../state/store';
 
 /** Downloads the stored bytes that failed to load when there are any, else the live session log. */
 export function exportSessionLog(): void {
+  if (fileHeldBack()) return;
   const state = useAgentSession.getState();
   downloadJSON(state.corruptRaw ?? serializeLog(state.log), exportFileName(['agent-log', Date.now()], 'json'));
+  noteDownloadStarted('file');
 }
 
 /** Removes the settled records without changing the map. */
@@ -72,7 +75,7 @@ function takeBack(job: JobView, to: number | 'whole'): boolean {
   const session = useAgentSession.getState();
   const before = panelView(session);
   const swept = recordsOf(before).filter((other) => other.orderSeq !== job.orderSeq
-    && !facts.otherMap?.has(other.orderSeq) && !facts.unknownMap?.has(other.orderSeq) && rewindReaches(other, undoIndex));
+    && rewindBlock(other, facts.otherMap, facts.unknownMap) === undefined && rewindReaches(other, undoIndex));
   for (const taken of [job, ...swept]) append(session.log, { kind: 'rewound', orderSeq: taken.orderSeq, undoIndex });
   const after = panelView(useAgentSession.getState());
   // A job held at its allowance or on an error rests last among the settled ones.

@@ -1,7 +1,7 @@
 /**
  * Readings of furniture sets for tests, kept apart from the composer so they judge it rather than
  * repeat it: a piece's footprint, the way its front faces, and whether pieces are mirrored about a
- * line. A front faces +y at rotation 0 and turns a quarter clockwise per step (`V-PLACE-DOOR`'s door).
+ * line. A front faces +y at rotation 0 and turns a quarter clockwise per step, as a house's door does.
  */
 import { getRotatedSize } from '../../core/grid/footprint';
 import type { Rect } from '../../core/grid/rect';

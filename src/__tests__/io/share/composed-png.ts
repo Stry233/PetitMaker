@@ -5,6 +5,10 @@ import { CURRENT_VERSION } from '../../../io/save/format';
 
 export const META: ShareCodeMeta = { appVersion: 'e2e', saveVersion: CURRENT_VERSION };
 
+/** The tallest Standard page the export options lay out, apart from its code: the page that holds
+ *  the least, for a test of what no code carries. */
+export const TALLEST_PAGE = { width: 1600, rest: 3076 - 312 };
+
 /** Place a code band inside a synthetic full-image composition. */
 export function inComposition(g: { rgba: Uint8Array; width: number; height: number }, padTop = 700, padX = 8) {
   const width = g.width + 2 * padX, height = g.height + padTop + 80;

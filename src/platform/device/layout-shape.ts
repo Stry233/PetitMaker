@@ -1,7 +1,7 @@
 /** Which arrangement the interface takes, upright or wide, read from the device and the window. */
 import { raisesKeyboard } from '../input/text-entry';
 import { readInputEnv } from './input-mode';
-import { subscribeViewportSize, viewportSize } from './viewport-space';
+import { subscribeViewportSize, viewportSize } from './viewport/viewport-space';
 
 /** Which arrangement the interface takes: the upright one or the wide one. */
 export type LayoutShape = 'portrait' | 'landscape';

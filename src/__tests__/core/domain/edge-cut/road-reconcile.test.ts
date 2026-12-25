@@ -47,12 +47,14 @@ describe('commitStroke reconciles roads onto their surface', () => {
   it('a road re-seated onto a new level keeps every field it carried', () => {
     const state = grassMap();
     const exec = makeExecutor(state);
-    const carried: PlacedObject = { ...road(5, 5), rotation: 90, corners: ['fan', 'square', 'square', 'square'], color: '#abcdef' };
+    // The end of a run of two, cut round at a far corner: a cut its place allows, so the repair leaves it.
+    const carried: PlacedObject = { ...road(5, 5), rotation: 90, corners: ['square', 'square', 'square', 'fan'], color: '#abcdef' };
+    exec.execute(placeCmd(road(4, 5)));
     exec.execute(placeCmd(carried));
     const start = exec.beginStroke();
-    for (const [x, y] of SLAB) exec.execute(paintCmd([{ x, y }], TerrainType.Mountain, 1));
+    for (const [x, y] of [[4, 5], [4, 6], ...SLAB]) exec.execute(paintCmd([{ x: x!, y: y! }], TerrainType.Mountain, 1));
     expect(start.commit()).toEqual([]);
-    expect(findRoad(state)).toEqual({ ...carried, elevation: 1 });
+    expect(state.objects.get(carried.id)).toEqual({ ...carried, elevation: 1 });
   });
 
   it('a road rides DOWN when the ground under it is peeled away whole', () => {
@@ -90,20 +92,6 @@ describe('commitStroke reconciles roads onto their surface', () => {
     exec.execute(paintCmd([{ x: 8, y: 8 }], TerrainType.Mountain, 1));
     start.commit();
     expect(state.objects.get('road-1-1'), 'same object, no churn').toBe(before);
-  });
-
-  it('a carried road keeps its corners and rotation', () => {
-    const state = grassMap();
-    const exec = makeExecutor(state);
-    const r = road(5, 5);
-    r.corners = ['square', 'square', 'square', 'fan'];
-    exec.execute(placeCmd(r));
-    const start = exec.beginStroke();
-    for (const [x, y] of SLAB) exec.execute(paintCmd([{ x, y }], TerrainType.Mountain, 1));
-    start.commit();
-    const carried = findRoad(state);
-    expect(carried?.elevation).toBe(1);
-    expect(carried?.corners).toEqual(['square', 'square', 'square', 'fan']);
   });
 
   it('a SOLID object still blocks the terrain edit under it — only coatings follow', () => {

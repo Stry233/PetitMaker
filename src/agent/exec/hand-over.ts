@@ -26,6 +26,8 @@ export interface DelegateOpts {
   adapter: Adapter;
   model: string;
   capabilities?: LoopDeps['capabilities'];
+  /** False where the lead's model takes no pictures, so a fork's window opens as the lead's own does. */
+  readsPictures?: false;
   thinking?: LoopDeps['thinking'];
   system: string;
   oversight: Oversight;
@@ -35,6 +37,9 @@ export interface DelegateOpts {
    *  forked from the lead's conversation; without them every helper starts fresh. */
   tools?: () => LoopDeps['tools'];
   maxTurns?: number;
+  /** What the lead's latest order ends its map context with in each request (`LoopDeps.orderContextEnd`), so that a
+   *  fork opens exactly as the lead's own next request does. */
+  orderContextEnd?: LoopDeps['orderContextEnd'];
   /** The helper the call `callId` started, published again whenever its log, its arriving turn or
    *  its wait at the map moves, and once more as it ends. */
   onChildProgress?: (callId: string, helper: HelperSource) => void;
@@ -223,7 +228,10 @@ export function inheritedBy(delegate: DelegateOpts, callId: string): { messages:
   const turn = delegate.tools && briefTurn(delegate.log, callId);
   if (!turn) return undefined;
   // The loop's own measure of the replay: what the provider counted where it said, an estimate elsewhere.
-  const { messages, total } = requestWindow(delegate.log, { contextWindow: delegate.capabilities?.context, maxTurns: delegate.maxTurns });
+  const { messages, total } = requestWindow(delegate.log, {
+    contextWindow: delegate.capabilities?.context, maxTurns: delegate.maxTurns,
+    ...(delegate.orderContextEnd ? { orderContextEnd: delegate.orderContextEnd } : {}), ...(delegate.readsPictures === false ? { readsPictures: false } : {}),
+  });
   if (total > (delegate.capabilities?.context ?? DEFAULT_CONTEXT_TOKENS) * FORK_CONTEXT_SHARE) return undefined;
   const last = messages[messages.length - 1];
   if (last?.role !== 'tool' || !last.results.some((r) => r.callId === callId)) return undefined;

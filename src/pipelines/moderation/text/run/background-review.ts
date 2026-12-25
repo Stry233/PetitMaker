@@ -20,7 +20,8 @@ interface BackgroundReviewSpec<T> {
 interface BackgroundReview {
   /** Checks every pending item; a call during a run checks again once that run ends. */
   run(): Promise<void>;
-  /** Forgets which items this review has tried; for tests that reuse texts. */
+  /** Forgets which items this review has tried, so that the next run tries the unanswered ones again: a
+   *  reading asked for again, and tests that reuse texts. */
   forgetTried(): void;
 }
 

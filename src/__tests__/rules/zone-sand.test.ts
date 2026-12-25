@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { ROTATIONS, type GridState, type PlacedObject, type Rotation } from '../../core/model/types';
 import { CellZone } from '../../core/game/zones';
 import { getRotatedSize } from '../../core/grid/footprint';
-import { groundZonesOf, standsOn } from '../../core/model/catalog/traits';
+import { groundZonesOf, hasTrait, standsOn } from '../../core/model/catalog/traits';
 import { ItemCategory } from '../../config/catalog/categories';
 import { __setCatalogItem, getCatalogItem, getKnownItems, itemRole } from '../../state/catalog/catalog';
 import { hasGate } from '../../state/objects/object-geometry';
@@ -30,7 +30,7 @@ function spots(catalogId: string, rotation: Rotation) {
 const verdict = (state: GridState, obj: PlacedObject): string[] =>
   [...new Set(zoneRestrictionRule.validate(placeCmd(obj), state).map((e) => e.message))];
 
-const SAND_ITEMS = ['building-forest-cabin', 'building-myhouse', 'facility-shop', 'facility-pavilion', 'decoration-grainharvesters-silo'];
+const SAND_ITEMS = ['building-forest-cabin', 'building-myhouse', 'facility-shop', 'facility-pavilion', 'decoration-daisy-rug'];
 
 describe('V-ZONE-01: the ground zones an item stands on', () => {
   it('lets every house, every decoration that stands on the ground and the two facilities stand on sand, and nothing else', () => {
@@ -39,7 +39,10 @@ describe('V-ZONE-01: the ground zones an item stands on', () => {
     const decorations = getKnownItems().filter((i) => itemRole(i) === 'decor' && standsOn(i, 'ground')).map((i) => i.id);
     expect(decorations.length).toBeGreaterThan(0);
     expect(onSand).toEqual([...houses, ...decorations, 'facility-pavilion', 'facility-shop'].sort());
-    expect(getKnownItems().filter((i) => groundZonesOf(i).acrossBoundary)).toEqual([]);
+    // Only freestanding decorations may cross from grass to sand: never a house, a facility, a rug or a plant.
+    const across = getKnownItems().filter((i) => groundZonesOf(i).acrossBoundary);
+    expect(across.length).toBeGreaterThan(0);
+    expect(across.filter((i) => !decorations.includes(i.id) || hasTrait(i, 'rug'))).toEqual([]);
   });
 
   const cases = ROTATIONS.flatMap((rotation) => SAND_ITEMS.map((id) => ({ id, rotation })));
@@ -49,6 +52,15 @@ describe('V-ZONE-01: the ground zones an item stands on', () => {
     expect(verdict(state, at(id, s.grass.x, s.grass.y, rotation))).toEqual([]);
     expect(verdict(state, at(id, s.sand.x, s.sand.y, rotation))).toEqual([]);
     expect(verdict(state, at(id, s.across.x, s.across.y, rotation))).toEqual(['error.across_zone_boundary']);
+  });
+
+  const crossing = ROTATIONS.map((rotation) => ({ id: 'decoration-grainharvesters-silo', rotation }));
+  it.each(crossing)('$id at $rotation degrees stands on grass, on sand and across', ({ id, rotation }) => {
+    const state = shore();
+    const s = spots(id, rotation);
+    expect(verdict(state, at(id, s.grass.x, s.grass.y, rotation))).toEqual([]);
+    expect(verdict(state, at(id, s.sand.x, s.sand.y, rotation))).toEqual([]);
+    expect(verdict(state, at(id, s.across.x, s.across.y, rotation))).toEqual([]);
   });
 
   // A single cell stands on one ground or the other.

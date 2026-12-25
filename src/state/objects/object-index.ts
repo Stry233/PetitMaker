@@ -31,10 +31,11 @@ import { TERRAIN_GRID_OFFSET } from '../../core/grid/grid-convert';
 import { PLACEMENT_GRID } from '../../core/game/profile';
 import type { GridState, MacroCoord, PlacedObject, CatalogItem } from '../../core/model/types';
 import { objectDeltasSince } from '../../core/model/grid-model';
+import { OverlayMap } from '../../core/base/overlay-map';
 import type { RoadLookup } from '../../core/domain/edge-cut/road-lookup';
 import type { MapPoint } from '../../core/grid/grids';
 import { getCatalogItem } from '../catalog/catalog';
-import { isCoating, isCoatingItem, isRug, isSurfacePrint, isTable, coatingLayer } from '../../core/model/catalog/traits';
+import { isCoating, isCoatingItem, isRug, isSurfacePrint, isTable, coatingLayer, staysUncut } from '../../core/model/catalog/traits';
 import { objectRect } from './object-geometry';
 
 export interface ObjectIndexEntry {
@@ -156,9 +157,15 @@ function insertEntry(index: ObjectIndex, entry: ObjectIndexEntry): void {
 function dropEntry(index: ObjectIndex, id: string): number | undefined {
   const entry = index.byId.get(id);
   if (!entry) return undefined;
-  index.byId.delete(id);
   const at = lowerBound(index.entries, entry.ord);
   if (index.entries[at] === entry) index.entries.splice(at, 1);
+  unindexEntry(index, entry);
+  return entry.ord;
+}
+
+/** Drop `entry` from every derived structure but `entries`. */
+function unindexEntry(index: Omit<ObjectIndex, 'entries'>, entry: ObjectIndexEntry): void {
+  index.byId.delete(entry.obj.id);
   const catalogId = entry.obj.catalogId;
   const count = index.countByCatalog.get(catalogId) ?? 0;
   if (count > 1) index.countByCatalog.set(catalogId, count - 1); else index.countByCatalog.delete(catalogId);
@@ -182,7 +189,6 @@ function dropEntry(index: ObjectIndex, id: string): number | undefined {
       if (isRoadEntry(e) && cellKey(e.obj.position.x, e.obj.position.y) === roadKey) { index.roadByCell.set(roadKey, e.obj); break; }
     }
   }
-  return entry.ord;
 }
 
 function buildIndex(state: GridState): ObjectIndex {
@@ -228,10 +234,13 @@ function patchCached(state: GridState, cached: Cached, version: number): boolean
  * one of `off` is not indexed there.
  */
 function indexWithout(base: ObjectIndex, off: readonly PlacedObject[]): ObjectIndex | null {
-  const index: ObjectIndex = {
-    entries: base.entries.slice(), roadByCell: new Map(base.roadByCell), countByCatalog: new Map(base.countByCatalog),
-    byChunk: new Map(base.byChunk), byCell: new Map(base.byCell), byId: new Map(base.byId),
+  // The large maps read through to `base`'s, so deriving costs what `off` touches, not the map. Most
+  // probes never read the ordered list, so it is filtered from `base`'s on its first read.
+  const index: Omit<ObjectIndex, 'entries'> = {
+    roadByCell: new OverlayMap(base.roadByCell), countByCatalog: new Map(base.countByCatalog),
+    byChunk: new OverlayMap(base.byChunk), byCell: new OverlayMap(base.byCell), byId: new OverlayMap(base.byId),
   };
+  const dropped = new Set<ObjectIndexEntry>();
   const own = (map: Map<string, ObjectIndexEntry[]>, from: Map<string, ObjectIndexEntry[]>, k: string): void => {
     const bucket = map.get(k);
     if (bucket && bucket === from.get(k)) map.set(k, bucket.slice());
@@ -241,9 +250,13 @@ function indexWithout(base: ObjectIndex, off: readonly PlacedObject[]): ObjectIn
     if (!entry) return null;
     forEachChunk(entry.rect, (k) => own(index.byChunk, base.byChunk, k));
     forEachCell(entry.rect, (k) => own(index.byCell, base.byCell, k));
-    dropEntry(index, o.id);
+    unindexEntry(index, entry);
+    dropped.add(entry);
   }
-  return index;
+  let entries: ObjectIndexEntry[] | null = null;
+  return Object.defineProperty(index, 'entries', {
+    get: () => (entries ??= base.entries.filter((e) => !dropped.has(e))), enumerable: true,
+  }) as ObjectIndex;
 }
 
 /** The index a probe noted by `noteObjectsWithout` derives from its source's, while neither changed. */
@@ -307,6 +320,7 @@ export function roadLookup(state: GridState): RoadLookup {
   lookup.coatingsAt = (x, y) => (getObjectIndex(state).byCell.get(cellKey(x, y)) ?? [])
     .filter(e => e.coating && !e.obj.patchOnly && settled(e.obj) && e.obj.position.x === x && e.obj.position.y === y)
     .map(e => e.obj);
+  lookup.uncut = (road) => staysUncut(getCatalogItem(road.catalogId));
   return lookup;
 }
 

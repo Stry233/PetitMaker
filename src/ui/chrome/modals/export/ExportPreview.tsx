@@ -9,34 +9,32 @@ import { useEditorStore } from '../../../../state/store';
 import type { PictureChoices } from '../../../../io/export/types';
 import type { MapNotes } from '../../../../core/model/types';
 import type { MapProvenanceSummary } from '../../../../core/provenance/types';
-import { createPreviewSession, type PreviewPicture } from '../../../../editor/export/preview-session';
-import type { PictureRange } from '../../../../editor/export/picture-range';
+import { createPreviewSession, type PreviewPicture } from '../../../../editor/export/picture/preview-session';
+import type { PictureRange } from '../../../../editor/export/picture/picture-range';
 import type { HostMark } from '../../../../io/export/run/brand';
 import { LEGAL } from '../../../../legal/config';
-import { CodeWarn } from './ExportControls';
-import type { ShareCodeIssue } from './use-share-code';
 import { usePanZoom } from '../../../primitives/media/use-pan-zoom';
 import { PanZoomResetHint, stageOutline } from '../../../primitives/media/pan-zoom-stage';
 import { useStylizeVersions } from './stylize/use-stylize-versions';
 import { useTransition } from '../../../design/motion/use-motion';
 import { useEffectEvent } from '../../../primitives/render/use-effect-event';
 
-/** Interactive export preview: the picture `editor/export/preview-session.ts` paints, on a stage
+/** Interactive export preview: the picture `editor/export/picture/preview-session.ts` paints, on a stage
  *  that pans with a drag, zooms with the wheel and resets on a double-click.
  *
  *  `open` gates every capture and resets the view, and is a prop rather than a store read: the
  *  window this preview sits in is not always the one the `modals.export` flag describes. */
 export function ExportPreview({
-  open, preparing = open, checkingMap = false, options, words, summary, codeImg, codePending, codeIssue, footerTokens, mark = null, range = null,
+  open, preparing = open, checkingMap = false, options, words, summary, codeImg, codePending, footerTokens, mark = null, range = null,
 }: {
   open: boolean; preparing?: boolean; checkingMap?: boolean; options: PictureChoices;
   /** The title and description the picture may show, or null to paint it without its words. */
   words: MapNotes | null;
   summary: MapProvenanceSummary | null;
-  codeImg?: HTMLCanvasElement | null; codePending?: boolean; codeIssue?: ShareCodeIssue | null; footerTokens?: Record<string, string>;
+  codeImg?: HTMLCanvasElement | null; codePending?: boolean; footerTokens?: Record<string, string>;
   /** The footer QR the deployment's host made, in place of the site's. */
   mark?: HostMark | null;
-  /** The range of the map the picture shows (`editor/export/picture-range.ts`); the whole map when null. */
+  /** The range of the map the picture shows (`editor/export/picture/picture-range.ts`); the whole map when null. */
   range?: PictureRange | null;
 }) {
   const t = useT();
@@ -107,7 +105,6 @@ export function ExportPreview({
         <PanZoomResetHint show={pz.showResetHint} label={t('export.preview_reset_hint')} />
         <div style={stageOutline} aria-hidden />
       </div>
-      {codeIssue && <CodeWarn text={t(codeIssue)} />}
     </div>
   );
 }

@@ -5,8 +5,7 @@ import type { HelpFactsOf } from '../help/page-schema';
 /** What the handlers can't get from the global store, supplied by the mounted shell. */
 export interface CommandContext {
   /** Open the shell's menu, or put it away. Answered by the shell rather than by a store flag,
-   *  because the menu's open state lives in the shell's own React state alongside what opening it
-   *  implies (the restore offer is retired, since opening the menu means "start fresh"). */
+   *  because the menu's open state lives in the shell's own React state. */
   toggleMenu: () => void;
   /** Loads the values Help's copy quotes whose owners rank above this layer. A context without it
    *  answers from Help with those `{token}`s standing (`help/page-schema.ts:HelpFactAbove`). */
@@ -56,6 +55,9 @@ export const refuse = (reason: string): CommandRefusal => ({ ok: false, reason }
 
 export const NO_MAP = 'No map is open.';
 
+/** What a command that would replace the map or write it out answers while a repair lands on it. */
+export const REPAIR_LANDING = 'The repair is landing on the map; ask again once it has landed.';
+
 /** What a refusal says for each way the name check holds a given name back. */
 export const NAME_ISSUES = {
   refused: 'The name check refused this name; choose another.',
@@ -81,7 +83,14 @@ export interface Command {
   /** Its invoke opens the map with a new, empty history though its target is not the map (moving the map to another
    *  planet): nothing done on the map before it can be undone after it, the caller's own work included. */
   discardsHistory?: true;
+  /** For a command that opens the map with a new history: whether the map it leaves stays stored as a
+   *  map of its own with its history (a browser that keeps each map), read as the command is listed;
+   *  absent, or false, where that history is gone for good. */
+  leftMapKept?(): boolean;
   args: readonly CommandArg[];
+  /** It reads the text of a file handed in beside its arguments, or hands one out beside its result
+   *  (`live/handed-file.ts`), so a caller that carries no file beside a call is not offered it. */
+  handsFile?: 'in' | 'out';
   /** The present value of what the command changes, where it has one. */
   current?(): CommandValue;
   /** Whether this page can run it at all, as its browser, device and edition stand (`now`), and the
@@ -94,8 +103,10 @@ export interface Command {
 }
 
 /** A command as a caller is shown it, with its present value read. */
-export interface CommandInfo extends Omit<Command, 'current' | 'offered' | 'invoke'> {
+export interface CommandInfo extends Omit<Command, 'current' | 'offered' | 'invoke' | 'leftMapKept'> {
   current?: CommandValue;
+  /** Whether the map it leaves stays stored with its history (`Command.leftMapKept`), read now. */
+  leftMapKept?: boolean;
   /** Whether this page can run it now (`Command.offered`). */
   offered: boolean;
 }

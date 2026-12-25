@@ -77,6 +77,45 @@ export function rimSandOf(ground: readonly (readonly CellZone[])[], zones: reado
   return out;
 }
 
+/**
+ * The quarters of the rim cell (x, y) that are grass, as bits: 1 north-west, 2 north-east, 4 south-west,
+ * 8 south-east. A quarter takes the ground of its nearest corner, and a corner is grass where a grass
+ * cell touches it. 0 for a cell that is no rim, and for a rim cell grass touches at all four corners:
+ * the ground round such a gap is read cell by cell.
+ */
+export function rimGrassQuarters(zoneAt: (x: number, y: number) => CellZone | undefined, x: number, y: number): number {
+  const own = zoneAt(x, y);
+  if (own === undefined || !isRimZone(own)) return 0;
+  const grass = (cx: number, cy: number): boolean => {
+    const z = zoneAt(cx, cy);
+    return z !== undefined && isGrassZone(z);
+  };
+  let quarters = 0;
+  for (let j = 0; j < 2; j++) for (let i = 0; i < 2; i++) {
+    const cx = x + i, cy = y + j;
+    if (grass(cx - 1, cy - 1) || grass(cx, cy - 1) || grass(cx - 1, cy) || grass(cx, cy)) quarters |= 1 << (j * 2 + i);
+  }
+  return quarters === 0b1111 ? 0 : quarters;
+}
+
+/**
+ * The quarters of the rim cell (x, y) that are sand, as bits in `rimGrassQuarters`' order: a quarter
+ * the grass does not take is sand where `sandAt` holds for a cell touching its nearest corner, and sea
+ * otherwise. 0 for a cell that is no rim, and for a rim cell grass touches at all four corners.
+ */
+export function rimSandQuarters(
+  zoneAt: (x: number, y: number) => CellZone | undefined, sandAt: (x: number, y: number) => boolean, x: number, y: number,
+): number {
+  const grass = rimGrassQuarters(zoneAt, x, y);
+  if (grass === 0) return 0;
+  let quarters = 0;
+  for (let j = 0; j < 2; j++) for (let i = 0; i < 2; i++) {
+    const bit = 1 << (j * 2 + i), cx = x + i, cy = y + j;
+    if ((grass & bit) === 0 && (sandAt(cx - 1, cy - 1) || sandAt(cx, cy - 1) || sandAt(cx - 1, cy) || sandAt(cx, cy))) quarters |= bit;
+  }
+  return quarters;
+}
+
 /** Settles one cell's rim by `near`, keeping the ground under it; whether its zone changed. */
 function settleRim(cell: MacroCell, near: boolean): boolean {
   if (isGrassZone(cell.zone)) return false;

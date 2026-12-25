@@ -7,7 +7,7 @@ import { useEffect, useState, useSyncExternalStore, type CSSProperties } from 'r
 import { AnimatePresence, motion } from 'framer-motion';
 import { useLocale, useT } from '../../../../i18n/context';
 import {
-  openingBlueprintImageOptions, rememberBlueprintImageOptions, type BlueprintScope, type BlueprintShareSet,
+  openingBlueprintImageOptions, rememberBlueprintImageOptions, setShortfall, sharedImages, type BlueprintScope, type BlueprintShareSet,
 } from '../../../../editor/export/blueprint-image-export';
 import { createBlueprintShare } from '../../../../editor/export/blueprint-share-session';
 import { blueprintLibraryVersion, blueprintsGoingOut, watchBlueprintLibrary } from '../../../../editor/editing/blueprint';
@@ -25,12 +25,13 @@ import { usePanZoom } from '../../../primitives/media/use-pan-zoom';
 import { useVersioned } from '../../../primitives/render/use-versioned';
 import { PanZoomResetHint } from '../../../primitives/media/pan-zoom-stage';
 import { WindowBack, WindowBody, WindowFooter } from '../../../primitives/window/Window';
+import { WarnLine } from '../../../primitives/marks/WarnLine';
 import { radii, font } from '../../../design/styles';
 import { roleFont } from '../../../design/text-weight';
 import { skin } from '../../../design/window-skin';
 import { useTransition } from '../../../design/motion/use-motion';
 import { WRAPS_EXPORT_OPTION_LABELS } from '../../../../platform/build/edition';
-import { CodeWarn, Label, Row, capStyle } from '../export/ExportControls';
+import { Label, Row, capStyle, footerCautions } from '../export/ExportControls';
 import { useExportNotice } from '../review/ExportNotice';
 import { useTextReview } from '../review/use-text-review';
 import { REVIEW_FIELD_LABEL } from '../review/review-fields';
@@ -66,7 +67,6 @@ function setFindings(set: BlueprintShareSet | null, options: BlueprintImageOptio
   if (!set || !isImportable(options)) return [];
   const out: string[] = [];
   if (set.images.some((image) => !image.carriesCode)) out.push(t('blueprint.share_no_code'));
-  if (set.images.some((image) => image.codeDense)) out.push(t('blueprint.share_dense'));
   const omitted = set.images.reduce((n, image) => n + image.omitted, 0);
   if (omitted > 0) out.push(t('blueprint.share_omitted', { objects: t('units.objects', { n: omitted }) }));
   return out;
@@ -92,12 +92,12 @@ export function BlueprintImagePanel({ open, entered, which, posed, onDone }: {
   const template = useEditorStore((s) => s.gridState?.template ?? null);
   const version = useSyncExternalStore(watchBlueprintLibrary, blueprintLibraryVersion);
   const whichKey = JSON.stringify(which);
-  // An image never holds more blueprints than the share has, so a larger count reads as that many.
+  // Until the split of what is shared is told, the remembered count reads within the number shared.
   const shared = useVersioned(() => blueprintsGoingOut(which).records.length, [whichKey, version]);
   const ready = open && entered;
   // The set, its picture check and the press on its way (`editor/export/blueprint-share-session.ts`).
   const [share] = useState(createBlueprintShare);
-  const { composed, composing, issue, exporting } = useSyncExternalStore(share.subscribe, share.snapshot);
+  const { composed, composing, unusable, counts, issue, exporting } = useSyncExternalStore(share.subscribe, share.snapshot);
   useEffect(() => { share.watch({ open, ready, which, options, locale, template, version, site: LEGAL.canonicalOrigin }); });
   useEffect(() => () => share.release(), [share]);
   const urls = useImageUrls(composed);
@@ -118,6 +118,9 @@ export function BlueprintImagePanel({ open, entered, which, posed, onDone }: {
 
   const [columns, bodyRef] = useWindowColumns();
   const findings = setFindings(composed, options, t);
+  // A set short of an image, or with no image left, says so over the buttons, as the map's window states its cautions.
+  const short = composed ? setShortfall(composed, locale) : null;
+  const caution = short ? t('blueprint.share_left_out', short) : unusable && !composing ? t('blueprint.share_none_made') : null;
   const count = composed?.images.length ?? 0;
 
   const controls = (
@@ -131,8 +134,9 @@ export function BlueprintImagePanel({ open, entered, which, posed, onDone }: {
       {/* A small numeric choice, as the picture window's Size is. */}
       <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
         <div style={capStyle}>{t('blueprint.share_per_image')}</div>
-        <SegmentedControl idPrefix="blueprint-per-image" value={String(Math.min(options.perImage, Math.max(1, shared)))} options={PER_IMAGE}
-          unavailable={(n) => shared > 0 && Number(n) > shared} onChange={(n) => set('perImage', Number(n))} />
+        {/* The split's own answer: the count every image holds, and the counts that may be chosen. */}
+        <SegmentedControl idPrefix="blueprint-per-image" value={String(counts?.perImage ?? Math.min(options.perImage, Math.max(1, shared)))} options={PER_IMAGE}
+          unavailable={(n) => !counts?.active.includes(Number(n))} onChange={(n) => set('perImage', Number(n))} />
       </div>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
         <div style={capStyle}>{t('export.previews')}</div>
@@ -147,16 +151,19 @@ export function BlueprintImagePanel({ open, entered, which, posed, onDone }: {
       </div>
       <Expand open={findings.length > 0 || issue !== null}>
         <div role={issue ? 'alert' : undefined} style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-          {findings.map((text) => <CodeWarn key={text} text={text} />)}
+          {findings.map((text) => <WarnLine key={text} text={text} />)}
           {issue && <div style={{ ...roleFont('note'), color: skin.ink, lineHeight: 1.5 }}>{issueText(issue, t)}</div>}
         </div>
       </Expand>
     </div>
   );
 
-  const exportLabel = count > 1 ? t('blueprint.share_export_zip', { images: t('export.blueprint_images', { n: count }) }) : t('export.btn_export');
+  // A set of several images saves as a zip of those that passed their check.
+  const exportLabel = composed && sharedImages(composed) > 1
+    ? t('blueprint.share_export_zip', { images: t('export.blueprint_images', { n: count }) }) : t('export.btn_export');
   const actions = (
     <WindowFooter style={{ marginTop: 14, flex: 'none' }}
+      lead={caution ? <div role="note" data-testid="blueprint-share-left-out" style={footerCautions}><WarnLine text={caution} /></div> : undefined}
       cancel={<ActionButton appearance="secondary" onClick={onDone}>{t('export.btn_cancel')}</ActionButton>}
       primary={<ActionButton appearance="primary" disabled={!composed || composing || exporting} busy={exporting}
         progress={ringed ? share.share : undefined} onClick={press}>{exportLabel}</ActionButton>} />
@@ -206,7 +213,10 @@ function ImageStage({ composing, set, urls, enlarged, onEnlarge, stacked }: {
   const count = set?.images.length ?? 0;
   const ready = !composing && set !== null && urls.length === count;
   const one = enlarged !== null && enlarged < count ? enlarged : null;
-  const part = (i: number) => (count > 1 ? t('export.blueprint_part', { i: i + 1, n: count }) : null);
+  // An image keeps its own number in the set, as its header writes it, whatever else passed its check.
+  const shared = set ? sharedImages(set) : 0;
+  const numbered = (i: number) => (set?.images[i]?.index ?? i) + 1;
+  const part = (i: number) => (shared > 1 ? t('export.blueprint_part', { i: numbered(i), n: shared }) : null);
   return (
     <div style={stage}>
       <AnimatePresence initial={false} mode="popLayout">
@@ -225,17 +235,20 @@ function ImageStage({ composing, set, urls, enlarged, onEnlarge, stacked }: {
           </motion.div>
         ) : count === 1 ? (
           <motion.div key={`only-${urls[0]}`} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={swap} style={enlargedBox}>
-            <ZoomablePicture src={urls[0]!} alt="" />
+            {/* The one image left of a set of several says which it is. */}
+            {part(0) ? <span style={caption}>{part(0)}</span> : null}
+            <ZoomablePicture src={urls[0]!} alt={part(0) ?? ''} />
           </motion.div>
         ) : (
           <motion.div key={`all-${urls.join('|')}`} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={swap}
             style={{ ...grid, gridTemplateColumns: stacked ? `repeat(${Math.min(count, STACKED_COLUMNS)}, minmax(0, 1fr))` : 'repeat(auto-fill, minmax(150px, 1fr))' }}>
             {set!.images.map((image, i) => (
               <div key={urls[i]} style={{ display: 'flex', flexDirection: 'column', gap: 6, minWidth: 0 }}>
-                <ActionButton interaction="row" aria-label={t('blueprint.share_enlarge', { i: i + 1 })} onClick={() => onEnlarge(i)} style={thumbButton}>
+                <ActionButton interaction="row" aria-label={t('blueprint.share_enlarge', { i: numbered(i) })} onClick={() => onEnlarge(i)} style={thumbButton}>
                   <img src={urls[i]} alt="" style={{ ...thumbImage, aspectRatio: `${image.width} / ${image.height}` }} />
                 </ActionButton>
-                {stacked ? null : <span style={caption}>{part(i)}</span>}
+                {/* A whole set's numbers are read off its images' headers; a short one's stand under each image. */}
+                {stacked && shared === count ? null : <span style={caption}>{part(i)}</span>}
               </div>
             ))}
           </motion.div>

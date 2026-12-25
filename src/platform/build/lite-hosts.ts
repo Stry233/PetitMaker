@@ -26,6 +26,14 @@ export interface LiteHost {
   /** Whether the map is drawn at the web edition's sharpness and graphics; a container whose devices
    *  cannot hold that keeps the light device profile (`edition.ts:USES_LIGHT_PICTURE`). */
   webPicture: boolean;
+  /** Whether the tool's data is kept in the container's own storage and not the browser's, as a platform's
+   *  rules for a tool may ask: the entry then reads that storage before the app's modules load
+   *  (`src/lite/main-container.tsx`), through the host's bridge (`host/host-bridge.ts:openHostStorage`). */
+  containerStorage: boolean;
+  /** Whether the page asks the browser to keep its storage when space runs low (`storage/keep.ts`). A
+   *  platform that lists that request among the Web APIs its container turns off has it left out of the
+   *  package, which packaging then refuses with it (`scripts/lite-validation.mts`). */
+  storageKeeping: boolean;
   /** The platform script the entry page loads ahead of the app, at exactly this address; null where
    *  the container provides its bridge itself. */
   sdkScript: string | null;
@@ -39,17 +47,20 @@ export interface LiteHost {
 }
 
 // Xiaohongshu's mini-tool container injects `window.xhs.miniTool` and serves nothing from outside the package,
-// whose size limit leaves room for Chinese and English only.
+// whose size limit leaves room for Chinese and English only. Its documentation lists the browser's storage
+// persistence among the Web APIs the container turns off, and its rules keep a tool's data in the container's storage.
 const XHS: LiteHost = {
-  id: 'xhs', pictureImport: true, letterGeneration: true, pictureGeneration: true, typedAuthor: true, pictureDownload: false, webPicture: false, sdkScript: null,
+  id: 'xhs', pictureImport: true, letterGeneration: true, pictureGeneration: true, typedAuthor: true, pictureDownload: false, webPicture: false,
+  storageKeeping: false, containerStorage: true, sdkScript: null,
   locales: ['zh', 'en'],
   names: ['Xiaohongshu', 'RedNote', 'XHS', '小红书', '小紅書', 'シャオホンシュ', 'Сяохуншу', 'เสี่ยวหงซู', 'xhscdn.com', 'xhslink.com'],
 };
 // Bilibili Toy refuses picture uploads from visitors and nicknames players make up, and lets pictures be
-// saved locally; its SDK defines `window.toy`, whose album exists only inside the Bilibili app.
+// saved locally; its SDK defines `window.toy`, whose album exists only inside the Bilibili app. A Toy also
+// opens in a web browser, and its documents say nothing of the browser's storage persistence.
 const BILIBILI: LiteHost = {
   id: 'bilibili', pictureImport: false, letterGeneration: true, pictureGeneration: true, typedAuthor: false, pictureDownload: true, webPicture: true,
-  sdkScript: 'https://s1.hdslb.com/bfs/seed/toy/app/sdk/toy-sdk.js', locales: LOCALES,
+  storageKeeping: true, containerStorage: false, sdkScript: 'https://s1.hdslb.com/bfs/seed/toy/app/sdk/toy-sdk.js', locales: LOCALES,
   names: ['Bilibili', 'B站', '哔哩哔哩', '嗶哩嗶哩', 'ビリビリ', 'Билибили', 'บิลิบิลิ', 'b23.tv', 'hdslb.com'],
 };
 

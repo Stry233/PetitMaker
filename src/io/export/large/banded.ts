@@ -11,9 +11,15 @@ import { nextMacrotask, throwIfAborted } from '../../../platform/async/abort';
 /** The part of the composition a tile shows, in composition pixels. */
 export interface BandWindow { left: number; top: number; right: number; bottom: number }
 
-/** Whether a composition of this size outgrows what one canvas may hold here. */
+/** The most pixels one canvas is painted and encoded at, 4096² (64 MB of RGBA), WebKit's own ceiling.
+ *  Desktop Chromium allocates far larger canvases, but an accelerated one lives in GPU memory, and a
+ *  13312×13612 one (725 MB) on an integrated GPU came back from `toBlob` as a full-size empty PNG. */
+const SINGLE_CANVAS_AREA = 4096 * 4096;
+
+/** Whether a composition of this size outgrows what one canvas may hold here, or what one canvas
+ *  holds safely anywhere. */
 export function needsBanding(size: { width: number; height: number }, limits: CanvasLimits): boolean {
-  return canvasFitScale(size.width, size.height, limits) < 1;
+  return canvasFitScale(size.width, size.height, limits) < 1 || size.width * size.height > SINGLE_CANVAS_AREA;
 }
 
 /** A drawing surface of one tile's size, read back as RGBA rows. */
@@ -23,7 +29,7 @@ export interface BandSurface {
   destroy(): void;
 }
 
-function canvasSurface(w: number, h: number): BandSurface {
+export function canvasSurface(w: number, h: number): BandSurface {
   const canvas = document.createElement('canvas');
   canvas.width = w;
   canvas.height = h;

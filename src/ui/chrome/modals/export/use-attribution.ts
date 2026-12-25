@@ -3,8 +3,13 @@ import { noteAttribution } from '../../../../state/map/notes-attribution';
 import { useMapDerived } from '../../../session/readings/use-map-derived';
 import { pressCommand } from '../../../../editor/commands/run';
 import type { MapNotes } from '../../../../core/model/types';
+import { freeOpenMapTitle } from '../../../../editor/opening/map-library';
 
 const UNLOCKED = { titleLocked: false, descriptionLocked: false, locked: false } as const;
+
+/** Settles the open map's title among the stored maps once it is given, at an export and as the window
+ *  closes, never per keystroke: another map that holds it is renamed (`freeOpenMapTitle`). */
+export const settleMapTitle = (): void => { void freeOpenMapTitle(useEditorStore.getState().gridState?.notes?.title); };
 
 /** The title and description fields' write: the map's notes are set by their command. */
 export const setMapNotes = ({ title = '', description = '' }: MapNotes): void => pressCommand('map.notes', { title, description });

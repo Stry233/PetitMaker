@@ -4,7 +4,7 @@
  * without being deleted, and the load reports it. `decodeSave` returns the map as saved; this works
  * on that detached `GridState`.
  */
-import type { AffectedObject, CompatibilityIssue, CompatibilityReport, LandmarkFootprint, TerrainChange } from '../../state/session/compatibility';
+import type { AffectedObject, CompatibilityIssue, CompatibilityReport, LandmarkFootprint, RoadCutChange, TerrainChange } from '../../state/session/compatibility';
 import { baseTerrainAt, holdsBase } from '../../core/model/planet/template';
 import { isLaidLandmark } from '../../core/model/planet/landmarks';
 import type { RuleDispatcher } from '../../core/commands/rule-dispatcher';
@@ -17,16 +17,25 @@ import { illegalTerrain, OVERLAP_RULES, standingViolations, UNDER_LANDMARK } fro
 import { yieldsSpacing } from '../../rules/placement/spacing';
 import { getCatalogItem } from '../../state/catalog/catalog';
 import { objectRect } from '../../state/objects/object-geometry';
-import { entriesCovering, getObjectIndex } from '../../state/objects/object-index';
+import { entriesCovering, getObjectIndex, roadLookup } from '../../state/objects/object-index';
+import { roadCornersHeld } from '../../core/domain/edge-cut/road-cut-states';
+import { copyCorners, isSquareCorners } from '../../core/model/corners';
 import { backOffAt, type SettleActions } from './settle';
-import { idsNear, planRelocation } from './relocation-plan';
+import { planJob, reportWithPlan } from './plan-job';
+import { idsNear } from './relocation-plan';
 
 /** What a load took off the map: `objects` taken, `cells` terrain cells changed (on a landmark
  *  other than its planet's base, or refused or flagged by the rules), `restored` cells given the base
  *  their planet lays under a landmark, which saves from before that terrain was saved leave
  *  empty. `reset` is set when the rules still failed after the settle, so every cell went back to its
- *  planet's base and every object was planned afresh. `report` is present when anything changed. */
-export interface LandmarkClearance { objects: number; cells: number; restored: number; reset?: true; report?: CompatibilityReport }
+ *  planet's base and every object was planned afresh. `report` is present when anything changed, a
+ *  road tile's cut included. */
+export interface LandmarkClearance {
+  objects: number; cells: number; restored: number;
+  /** Road tiles whose stored cut was none they may hold where they stand, now holding what they keep. */
+  cuts: number;
+  reset?: true; report?: CompatibilityReport;
+}
 
 /** The issue a rule id names: standing on or over another object, or any other refusal. */
 const issueOf = (rule: string): CompatibilityIssue => (OVERLAP_RULES.has(rule) ? 'overlapping' : 'invalid');
@@ -96,14 +105,36 @@ function mergedChanges(changes: readonly TerrainChange[]): TerrainChange[] {
   return [...byCell.values()];
 }
 
+/**
+ * Gives every road tile of `state` the corners it keeps where it stands
+ * (`core/domain/edge-cut/road-cut-states.ts:roadCornersHeld`), as the cut repair does after an edit:
+ * a tile holding a shape the editor does not make opens whole. Run once the map's objects have
+ * settled, since a tile's cuts follow from its neighbours. Returns each tile it changed, with the
+ * corners it held.
+ */
+function fitRoadCuts(state: GridState): RoadCutChange[] {
+  const roads = roadLookup(state);
+  const changed: RoadCutChange[] = [];
+  for (const o of [...state.objects.values()]) {
+    if (!o.corners || roads(o.position.x, o.position.y) !== o) continue;
+    const held = roadCornersHeld(roads, o);
+    if (held === o.corners) continue;
+    changed.push({ id: o.id, x: o.position.x, y: o.position.y, before: copyCorners(o.corners) });
+    o.corners = isSquareCorners(held) ? undefined : held;
+    // Edited in place: re-indexed as a trim's apply does.
+    bumpObjectsVersion(state, { added: [o] });
+  }
+  return changed;
+}
+
 const footprintOf = (o: PlacedObject): LandmarkFootprint =>
   ({ id: o.id, x: o.position.x, y: o.position.y, width: o.width ?? 0, height: o.height ?? 0 });
 const centre = (r: LandmarkFootprint): MacroCoord => ({ x: r.x + r.width / 2, y: r.y + r.height / 2 });
 
 /**
  * Takes off `state` what its landmarks now stand over and whatever else the current rules refuse,
- * each object keeping its taint, and reports it with the planner's proposals; a map the rules built
- * comes back as it went in. `asSaved` is where the save's landmarks stood (`ParsedSave.landmarksAsSaved`).
+ * each object keeping its taint, and reports it with the planner's plan, which is made when the
+ * report's `plan` is first read (`plan-job.ts`); a map the rules built comes back as it went in. `asSaved` is where the save's landmarks stood (`ParsedSave.landmarksAsSaved`).
  * A landmark's cells get exactly its planet's base; a cell the rules refuse
  * (`rules/legality.ts:illegalTerrain`) goes back to the base; what a post-stroke rule then
  * flags gives way (`settle.ts:backOffAt`) a layer at a time, then to the base and
@@ -116,10 +147,10 @@ const centre = (r: LandmarkFootprint): MacroCoord => ({ x: r.x + r.width / 2, y:
 export function clearUnderLandmarks(
   state: GridState, rules: RuleDispatcher, asSaved: readonly LandmarkFootprint[] = [], resized: ReadonlySet<string> = new Set(),
 ): LandmarkClearance {
-  const cleared: LandmarkClearance = { objects: 0, cells: 0, restored: 0 };
+  const cleared: LandmarkClearance = { objects: 0, cells: 0, restored: 0, cuts: 0 };
   const laid = [...state.objects.values()].filter(isLaidLandmark);
   const rects = laid.map((l) => objectRect(l));
-  const affected: Omit<AffectedObject, 'proposal' | 'shift'>[] = [];
+  const affected: Omit<AffectedObject, 'shift'>[] = [];
   const terrain: TerrainChange[] = [];
   const took = new Set<number>();
   const taken: PlacedObject[] = [];
@@ -254,7 +285,9 @@ export function clearUnderLandmarks(
       affected.push({ object: clonePlacedObject(o), issue: 'invalid' });
     }
   }
-  if (taken.length + terrain.length === 0) return cleared;
+  const cuts = fitRoadCuts(state);
+  cleared.cuts = cuts.length;
+  if (taken.length + terrain.length + cuts.length === 0) return cleared;
   cleared.objects = taken.length;
 
   const shifts = laid.map((l) => {
@@ -265,14 +298,13 @@ export function clearUnderLandmarks(
     return { shift, landmark: { id: l.id, ...(moved ? { was: { ...was } } : {}), now, distance: Math.round(Math.hypot(shift.x, shift.y)) } };
   });
   const shiftOf = (id: string | undefined): MacroCoord => shifts[laid.findIndex((l) => l.id === id)]?.shift ?? { x: 0, y: 0 };
-  const items = affected.map((a) => ({ ...a, shift: shiftOf(a.landmark) }));
-  const plan = planRelocation(state, rules, items);
-  const proposals = new Map(plan.moves.map((m) => [m.id, m.proposal]));
-  cleared.report = {
+  const objects = affected.map((a) => ({ ...a, shift: shiftOf(a.landmark) }));
+  // The plan is made when it is first read, from the map as it stands here.
+  cleared.report = reportWithPlan({
     landmarks: shifts.filter((_, i) => took.has(i)).map((s) => s.landmark),
-    objects: items.map((a) => ({ ...a, proposal: proposals.get(a.object.id) ?? { kind: 'no-place' } })),
+    objects,
     terrain: mergedChanges(terrain),
-    plan,
-  };
+    cuts,
+  }, planJob(state, rules, objects));
   return cleared;
 }

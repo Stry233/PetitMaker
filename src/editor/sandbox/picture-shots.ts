@@ -5,7 +5,7 @@
  */
 import type { GridState } from '../../core/model/types';
 import { renderThumbnail } from '../../view/map2d/capture/thumbnail';
-import { captureCard3dAngles, loadBrandLockup, paintPreviewLayout, type PaintedPreview } from '../export/preview';
+import { captureCard3dAngles, loadBrandLockup, paintPreviewLayout, type PaintedPreview } from '../export/picture/preview';
 
 /** What the picture is painted from; the base map, the 3D stills and the brand lockup are made here. */
 type PicturePose = Omit<Parameters<typeof paintPreviewLayout>[0], 'baseMap' | 'card3dAngles' | 'brandLockup'>;

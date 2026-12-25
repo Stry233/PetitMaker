@@ -28,7 +28,7 @@ import { pavableMask, plantableSurface } from '../../reading/surface';
 
 /** What a designed run needs: the map, the executor's command door, and the rules that judge it.
  *  The same triple the placement populator threads, plus the numbers a plan is made from. */
-export interface DesignedContext {
+interface DesignedContext {
   state: GridState;
   execute: (c: Command) => ValidationResult;
   reg: RuleDispatcher;
@@ -124,6 +124,11 @@ export function planDesign(input: DesignInput): DesignBundle {
   return { composition, planet, line, streets, districts, plan, anchors, ground };
 }
 
+/**
+ * One designed run through `ctx.execute` as it is given. `../generate.ts:generateTerrain` gives it
+ * the sink that keeps the forecourts of the houses standing before the run; the terrain is committed
+ * before the run places anything, so on a map where no house stands the sink changes nothing.
+ */
 export function generateDesigned(ctx: DesignedContext): DesignedOutcome {
   const { state, seed, richness } = ctx;
   const scope = makeScope(ctx.region, state.template.width, state.template.height);

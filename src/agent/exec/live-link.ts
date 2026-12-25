@@ -17,6 +17,7 @@ import { createSignal } from '../../core/base/signal';
 import { APP_VERSION } from '../../platform/build/build-info';
 import { SUPPORTS_OUTSIDE_AGENT } from '../../platform/build/edition';
 import { localReachStates } from '../../platform/remote/local-reach';
+import { handFileIn, takeFileOut } from '../../editor/live/handed-file';
 import { callerName } from './outside-seat';
 import type { OutsideCaller } from './runner';
 import {
@@ -50,6 +51,10 @@ export type LinkState =
 
 /** The pause before a failed request is tried again, in ms. */
 const RETRY_MS = 1_000;
+/** How many attempts in a row may find the program unreachable before the page reads it as gone: about
+ *  `PAGE_AWAY_MS` of trying. Attempts are counted, not the clock, so minutes in which the page ran no code (a tab the
+ *  browser froze, a computer asleep) count for nothing. */
+const AWAY_TRIES = Math.ceil(PAGE_AWAY_MS / RETRY_MS);
 
 const OFF: LinkState = { phase: 'off' };
 let state: LinkState = OFF;
@@ -98,7 +103,10 @@ function readAsk(value: unknown): LiveAsk | undefined {
   const { id, op } = value;
   if (op === 'tools' || op === 'resources') return { id, op };
   if (op === 'read' && typeof value.uri === 'string') return { id, op, uri: value.uri };
-  if (op === 'call' && typeof value.name === 'string' && isRecord(value.input)) return { id, op, name: value.name, input: value.input };
+  if (op === 'call' && typeof value.name === 'string' && isRecord(value.input)) {
+    const file = value.file === 'out' ? 'out' : isRecord(value.file) && typeof value.file.text === 'string' ? { text: value.file.text } : undefined;
+    return { id, op, name: value.name, input: value.input, ...(file ? { file } : {}) };
+  }
   return undefined;
 }
 
@@ -116,7 +124,18 @@ async function serve(mine: Round, ask: LiveAsk, signal: AbortSignal): Promise<Li
     if (ask.op === 'tools') return { tools: await caller.host.tools() };
     if (ask.op === 'resources') return { resources: await caller.host.resources() };
     if (ask.op === 'read') return { text: await caller.host.read(ask.uri) ?? null };
-    return { answer: await caller.host.call(ask.name, ask.input, signal) };
+    if (!ask.file) return { answer: await caller.host.call(ask.name, ask.input, signal) };
+    // A file crosses beside the call, so the job's record holds the call's words alone. The slots are emptied first and
+    // after, so a file no command took stays with no later call.
+    takeFileOut();
+    handFileIn(ask.file === 'out' ? null : ask.file.text);
+    try {
+      const answer = await caller.host.call(ask.name, ask.input, signal);
+      const file = ask.file === 'out' ? takeFileOut() : null;
+      return { answer, ...(file !== null ? { file } : {}) };
+    } finally {
+      handFileIn(null);
+    }
   } catch {
     // The wiring found no map to work on, the one thing a host's methods throw for.
     return { failed: 'PetitMaker has no map open to work on. Ask the user to open one.' };
@@ -136,7 +155,7 @@ async function attend(mine: Round, request: SessionRequest): Promise<LinkEnding 
   /** Posts one answer, again while the program cannot be reached and the connection stands. */
   const answer = async (id: number, result: LiveResult): Promise<void> => {
     const body: AnswerRequest = { ...request, id, result };
-    for (const since = Date.now(); !signal.aborted && Date.now() - since < PAGE_AWAY_MS;) {
+    for (let tries = 0; !signal.aborted && tries < AWAY_TRIES; tries++) {
       // Delivered where the program took it. One that no longer knows the session takes none, and the next poll says
       // so; any other refusal, like no answer at all, is tried again.
       const taken = await post(port, LIVE_PATHS.answer, body, signal).then((reply) => reply.ok || reply.status === 403 || reply.status === 410, () => false);
@@ -144,7 +163,7 @@ async function attend(mine: Round, request: SessionRequest): Promise<LinkEnding 
       await pause(RETRY_MS, signal);
     }
   };
-  let heard = Date.now();
+  let misses = 0;
   let seen = 0;
   try {
     while (!signal.aborted) {
@@ -153,7 +172,7 @@ async function attend(mine: Round, request: SessionRequest): Promise<LinkEnding 
         reply = await post(port, LIVE_PATHS.poll, { ...request, seen } satisfies PollRequest, signal);
       } catch {
         if (signal.aborted) return undefined;
-        if (Date.now() - heard > PAGE_AWAY_MS) return 'gone';
+        if (++misses >= AWAY_TRIES) return 'gone';
         await pause(RETRY_MS, signal);
         continue;
       }
@@ -162,11 +181,11 @@ async function attend(mine: Round, request: SessionRequest): Promise<LinkEnding 
       if (!reply.ok) return polled?.ended === 'replaced' ? 'replaced' : 'gone';
       // An answer that is no poll's reply is not the program heard: asked again after the pause, as a failed request is.
       if (!Array.isArray(polled?.asks)) {
-        if (Date.now() - heard > PAGE_AWAY_MS) return 'gone';
+        if (++misses >= AWAY_TRIES) return 'gone';
         await pause(RETRY_MS, signal);
         continue;
       }
-      heard = Date.now();
+      misses = 0;
       for (const id of Array.isArray(polled.withdrawn) ? polled.withdrawn : []) asked.get(id)?.abort();
       for (const raw of polled.asks) {
         const ask = readAsk(raw);

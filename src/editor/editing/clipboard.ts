@@ -171,6 +171,7 @@ function pasteAt(aim: PasteAim): void {
 function adopt(text: string, announce: boolean): Arrangement | null {
   const read = decodeArrangement(text);
   if (read.kind === 'future' && announce) showToast(translate('paste.future'), 'warning');
+  if (read.kind === 'too-large' && announce) showToast(translate('paste.too_large'), 'warning');
   if (read.kind !== 'ok') return null;
   if (announce) say(pasteNotices(translate, { nearby: false, noRoom: false, capped: 0, unknown: read.unknown }));
   if (read.arrangement) store().setClipboard(read.arrangement);

@@ -2,7 +2,7 @@ import { useCallback, useEffect, type RefObject } from 'react';
 import type { ActiveView } from '../../tools/pointer/runtime';
 import { getActiveView } from '../active-view';
 import { anyOverlayOpen } from '../../platform/channels/overlay-state';
-import { isCommandHeld } from '../../state/keymap/held';
+import { isCommandHeld, pressMoves } from '../../state/keymap/held';
 import { bindingIndex, effectiveCombo, type Overrides } from '../../state/keymap/resolve';
 import { heldToken, normalizeCombo } from '../../platform/input/combo';
 import { useKeybinds } from '../../state/keymap/store';
@@ -95,6 +95,8 @@ function heldKeyMap(overrides: Overrides, commands: HeldKeys['commands']): Map<s
  * map is read live from the keybind store (the pan commands plus the arrows unless claimed), and
  * every keyboard-panning surface goes through here so a rebind reaches all of them; what else a
  * surface holds a key for (`held`) is heard here too, under the same rule.
+ * A press that is another command's shortcut, or a Ctrl, Cmd or Alt chord that is not the key's own,
+ * starts nothing here (`state/keymap/held.ts:pressMoves`).
  *
  * Double-tap a direction to run while it stays down; hold the constrain modifier (Shift) to creep.
  * Not Ctrl, since Ctrl+W closes the tab in Chromium and a page cannot intercept it.
@@ -109,6 +111,8 @@ export function useHeldPan(pan: (dx: number, dy: number) => void, enabled: () =>
     /** Keys currently held as a run, and when each was last released, for the double-tap test. */
     const running = new Set<string>();
     const lastUp = new Map<string, number>();
+    /** Keys whose press moved nothing (`pressMoves`), until each comes up or is pressed again. */
+    const elsewhere = new Set<string>();
     /** One factor for the whole step, not per key: a diagonal held with one key sprinting and
      *  one not would otherwise curve away from the diagonal. */
     const factor = (): number => panFactor(running.size > 0, isCommandHeld('tool.constrain'));
@@ -156,6 +160,8 @@ export function useHeldPan(pan: (dx: number, dy: number) => void, enabled: () =>
       const other = others.get(key);
       if (!map.has(key) && !other) return;
       if (isTextEntry(e.target)) return;
+      if (!e.repeat) { if (pressMoves(e)) elsewhere.delete(key); else elsewhere.add(key); }
+      if (elsewhere.has(key)) return;
       if (other && !othersDown.has(key)) {
         othersDown.add(key);
         other(true);
@@ -170,18 +176,21 @@ export function useHeldPan(pan: (dx: number, dy: number) => void, enabled: () =>
       point();
       if (frame === 0) frame = requestAnimationFrame(tick);
     };
-    const onKeyUp = (e: KeyboardEvent) => {
-      const key = eventKeyToken(e);
-      if (othersDown.delete(key)) others.get(key)?.(false);
-      keysDown.delete(key);
-      running.delete(key);
-      lastUp.set(key, performance.now());
-      point();
-    };
     const letGo = () => {
       for (const key of othersDown) others.get(key)?.(false);
       othersDown.clear();
       keysDown.clear(); running.clear(); lastUp.clear();
+      point();
+    };
+    const onKeyUp = (e: KeyboardEvent) => {
+      const key = eventKeyToken(e);
+      // macOS sends no keyup for a key released while Cmd is down, so letting Cmd go lets them all go.
+      if (key === 'meta') { letGo(); return; }
+      elsewhere.delete(key);
+      if (othersDown.delete(key)) others.get(key)?.(false);
+      keysDown.delete(key);
+      running.delete(key);
+      lastUp.set(key, performance.now());
       point();
     };
     const onBlur = letGo;

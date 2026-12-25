@@ -9,6 +9,7 @@ import { REASONING_EXCERPT_CHARS, type SessionEvent, type SessionEventInput } fr
 import { loadLog, saveLog } from '../../../agent/session/persist';
 import { deserializeLog, serializeLog } from '../../../agent/session/log-codec';
 import { PREFS } from '../../../platform/storage/prefs';
+import { atOnce } from '../../_support/at-once';
 
 beforeEach(() => localStorage.clear());
 afterEach(() => vi.restoreAllMocks());
@@ -165,7 +166,7 @@ describe('agent session persist', () => {
     append(log, { kind: 'jobEnd', outcome: 'done', summary: 'done' });
     saveLog(log);
 
-    const { log: revived, corrupt } = loadLog();
+    const { log: revived, corrupt } = atOnce(loadLog());
     expect(corrupt).toBe(false);
     expect(revived).not.toBeNull();
     expect(eventsOf(revived!)).toHaveLength(2);
@@ -176,7 +177,7 @@ describe('agent session persist', () => {
     append(log, { kind: 'order', text: 'build', mapContext: 'ctx' });
     saveLog(log);
 
-    const { log: revived, corrupt } = loadLog();
+    const { log: revived, corrupt } = atOnce(loadLog());
     expect(revived).not.toBeNull();
     expect(corrupt).toBe(false);
     const events = eventsOf(revived!);
@@ -184,7 +185,7 @@ describe('agent session persist', () => {
     expect(deriveView(revived!).held, 'the job comes back held, with the reload as its cause').toEqual({ why: 'stopped', by: 'reload' });
 
     saveLog(revived!);
-    const { log: revivedAgain } = loadLog();
+    const { log: revivedAgain } = atOnce(loadLog());
     const eventsAgain = eventsOf(revivedAgain!);
     expect(eventsAgain.filter((e) => e.kind === 'paused')).toHaveLength(1);
   });
@@ -198,7 +199,7 @@ describe('agent session persist', () => {
     saveLog(log);
 
     vi.spyOn(Date, 'now').mockReturnValue(3_600_000);
-    const job = deriveView(loadLog().log!).current!;
+    const job = deriveView(atOnce(loadLog()).log!).current!;
     expect(job.worked).toEqual({ ms: 30_000 });
     expect(timeWorked(job, 7_200_000)).toBe(30_000);
   });
@@ -210,7 +211,7 @@ describe('agent session persist', () => {
     append(log, { kind: 'pauseRequested' });
     saveLog(log);
 
-    const { log: revived, corrupt } = loadLog();
+    const { log: revived, corrupt } = atOnce(loadLog());
     expect(revived).not.toBeNull();
     expect(corrupt).toBe(false);
     expect(deriveView(revived!).phase).toBe('stopped');

@@ -9,7 +9,7 @@ import { regionOf } from '../../state/editing/region';
 import { blueprintSavable } from '../../state/onboarding/tour-gates';
 import { useEditorStore } from '../../state/store';
 import {
-  addBlueprintFolder, arrangeBlueprints, blueprintFolderName, blueprintFolders, blueprintFolderVerbs, blueprintsGoingOut,
+  addBlueprintFolder, arrangeBlueprints, blueprintFolderName, blueprintFolders, blueprintNameTaken, blueprintFolderVerbs, blueprintsGoingOut,
   deleteBlueprintFolder, deleteBlueprints, exportBlueprints,
   fileBlueprints, renameBlueprint, renameBlueprintFolder, setAsideBlueprints, shownBlueprints, SHARES_BLUEPRINTS,
 } from '../editing/blueprint';
@@ -41,7 +41,7 @@ function folderNamed(value: CommandValue): string | undefined {
 
 const noBlueprint = (id: string): CommandRefusal => refuse(id ? `No blueprint has the id ${id}; blueprints.list gives the ids.` : 'ids must name at least one blueprint.');
 const noFolder = (id: string): CommandRefusal => refuse(`No folder has the id ${id}; blueprints.list gives the ids.`);
-const counted = (n: number): string => (n === 1 ? '1 blueprint' : `${n} blueprints`);
+export const counted = (n: number): string => (n === 1 ? '1 blueprint' : `${n} blueprints`);
 
 /** The names the library shows for the blueprints `ids` names, comma-separated; an id it does not show stays as given. */
 function blueprintNames(ids: string): string {
@@ -50,7 +50,7 @@ function blueprintNames(ids: string): string {
 }
 
 /** The name the library shows for the folder `value` names. */
-const folderShown = (value: string): string | undefined => {
+export const folderShown = (value: string): string | undefined => {
   const folder = folderNamed(value);
   return folder === undefined ? undefined : blueprintFolderName(folder);
 };
@@ -68,7 +68,7 @@ const FRAME_REFUSALS: Readonly<Record<CaptureRefusal, string>> = {
 };
 
 /** The blueprints exactly one of `ids` and `folder` names, or why they name none. */
-function scopeNamed(
+export function scopeNamed(
   ids: CommandValue | undefined, folder: CommandValue | undefined,
 ): { scope: readonly string[] | { folder: string } } | { refusal: CommandRefusal } {
   if ((ids === undefined) === (folder === undefined)) return { refusal: refuse('Give exactly one of ids and folder.') };
@@ -81,8 +81,8 @@ function scopeNamed(
   return named.ids.length === 0 ? { refusal: noBlueprint('') } : { scope: named.ids };
 }
 
-const IDS_ARG: CommandArg = { name: 'ids', kind: 'string', shown: blueprintNames, description: 'One blueprint id from blueprints.list, or several separated by commas.' };
-const FOLDER_ID = 'A folder id from blueprints.list.';
+export const IDS_ARG: CommandArg = { name: 'ids', kind: 'string', shown: blueprintNames, description: 'One blueprint id from blueprints.list, or several separated by commas.' };
+export const FOLDER_ID = 'A folder id from blueprints.list.';
 
 export const BLUEPRINT_COMMANDS: readonly Command[] = [
   {
@@ -104,7 +104,7 @@ export const BLUEPRINT_COMMANDS: readonly Command[] = [
   },
   {
     id: 'blueprints.rename', effect: 'change', target: 'app', labelKey: 'blueprint.rename_title',
-    description: 'Renames one blueprint of the library.',
+    description: 'Renames one blueprint of the library. A name another blueprint already shows is refused.',
     args: [
       { name: 'blueprint', kind: 'string', shown: blueprintNames, description: 'The blueprint id from blueprints.list.' },
       { name: 'name', kind: 'string', description: `The new name, at most ${BLUEPRINT_NAME_MAX} characters.` },
@@ -113,6 +113,7 @@ export const BLUEPRINT_COMMANDS: readonly Command[] = [
       const record = shownBlueprints().find((r) => r.id === blueprint);
       if (!record) return noBlueprint(String(blueprint));
       const next = trimmed(name);
+      if (next !== record.name && blueprintNameTaken(record.id, next)) return refuse(`Another blueprint is already named ${quoted(next)}; choose another name.`);
       return withName(next, record.name, 'blueprint-name', BLUEPRINT_NAME_MAX, async () => (
         await renameBlueprint(record.id, next) ? `Blueprint ${quoted(record.name)} is now named ${quoted(next)}.` : refuse(NOT_SAVED)
       ));

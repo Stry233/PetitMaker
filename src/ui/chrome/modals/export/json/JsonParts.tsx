@@ -1,29 +1,26 @@
-/** The save-file panel's parts: a section's row with its size and switch, the notes fields, and the live total. */
-import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
-import { motion, animate, useMotionValue, useTransform, useReducedMotionConfig } from 'framer-motion';
-import { NOTE_LIMITS } from '../../../../../core/model/notes';
-import type { MapNotes } from '../../../../../core/model/types';
+/** The save-file panel's parts: a section's row with its size and switch, and the live total. */
+import { useEffect, useRef, useState, type CSSProperties } from 'react';
+import { AnimatePresence, motion, animate, useMotionValue, useTransform, useReducedMotionConfig } from 'framer-motion';
 import { useLocale, useT } from '../../../../../i18n/context';
 import { formatBytes } from '../../../../../i18n/bytes';
 import { framerMotion, seconds } from '../../../../design/motion';
+import { useTransition } from '../../../../design/motion/use-motion';
 import { font } from '../../../../design/styles';
 import { skin } from '../../../../design/window-skin';
 import { LINE_HEIGHT, roleFont } from '../../../../design/text-weight';
 import { SIZE_GROWS, SIZE_SHRINKS } from '../../../../design/tokens';
 import { Switch } from '../../../../primitives/controls/Switch';
 import { HelpBubble } from '../HelpBubble';
-import { ReviewSlot } from '../../review/ReviewIndicator';
-import { TextField } from '../../../../primitives/controls/TextField';
 import { Spinner } from '../../../../primitives/marks/Spinner';
 
 const rowLabel: CSSProperties = { ...roleFont('label'), color: skin.ink };
 export const rowDesc: CSSProperties = { ...roleFont('caption'), color: skin.plateInk, opacity: 0.8, lineHeight: LINE_HEIGHT.snug };
 const chipStyle: CSSProperties = { fontFamily: font.family, ...roleFont('small'), color: skin.plateInk, fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' };
-const fieldCaption: CSSProperties = { ...roleFont('caption'), color: skin.plateInk, marginBottom: 2, display: 'block' };
 
 export function SectionRow({ name, desc, hint, checked, disabled, onToggle, bytes }: {
   name: string;
-  desc: string;
+  /** What the section holds, under its name; a row with nothing to say of it stands without one. */
+  desc?: string;
   /** What the row says instead of `desc` while the map cannot carry the section. */
   hint?: string;
   checked: boolean;
@@ -32,46 +29,25 @@ export function SectionRow({ name, desc, hint, checked, disabled, onToggle, byte
   bytes?: number;
 }) {
   const locale = useLocale();
+  const fade = useTransition('control.fade');
+  const line = disabled && hint ? hint : desc;
   return (
     <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, padding: '2px 0' }}>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 2, minWidth: 0 }}>
         <span style={rowLabel}>{name}</span>
-        <span style={rowDesc}>{disabled && hint ? hint : desc}</span>
+        {/* A row says another thing once its state is read: the line leaves and the next arrives. */}
+        <AnimatePresence mode="wait" initial={false}>
+          {line !== undefined && (
+            <motion.span key={line} style={rowDesc} initial={{ opacity: 0 }} animate={{ opacity: rowDesc.opacity }} exit={{ opacity: 0 }} transition={fade}>
+              {line}
+            </motion.span>
+          )}
+        </AnimatePresence>
       </div>
       <div style={{ display: 'flex', alignItems: 'center', gap: 10, flex: 'none' }}>
         {bytes != null && <span style={chipStyle}>{formatBytes(locale, bytes)}</span>}
         <Switch on={checked} onClick={onToggle} label={name} disabled={disabled} />
       </div>
-    </div>
-  );
-}
-
-/** The map's title and description, edited in place, each with its check indicator and lock. */
-export function NotesFields({ notes, onChange, titleLocked, descriptionLocked, checking, refused, issue, onComposing }: {
-  notes: MapNotes;
-  onChange: (notes: MapNotes) => void;
-  titleLocked: boolean;
-  descriptionLocked: boolean;
-  checking: (field: keyof MapNotes) => boolean;
-  refused: readonly string[];
-  issue: ReactNode;
-  onComposing: (composing: boolean) => void;
-}) {
-  const t = useT();
-  const field = (key: 'title' | 'description', locked: boolean, label: string) => (
-    <div style={{ display: 'block' }}>
-      <span style={fieldCaption}>{label} {locked && <HelpBubble text={t('export.attribution_locked')} />}</span>
-      <TextField rows={key === 'description' ? 2 : undefined} disabled={locked} value={notes[key] ?? ''} maxLength={NOTE_LIMITS[key]}
-        placeholder={t('export.optional')} label={label} aria-busy={checking(key)} aria-invalid={refused.includes(key)}
-        onChange={(text) => onChange({ ...notes, [key]: text })}
-        trailing={<ReviewSlot label={t('export.review.checking')} checking={checking(key)} />} />
-    </div>
-  );
-  return (
-    <div onCompositionStartCapture={() => onComposing(true)} onCompositionEndCapture={() => onComposing(false)} style={{ display: 'flex', flexDirection: 'column', gap: 10, padding: '8px 0 2px' }}>
-      {field('title', titleLocked, t('export.field_title'))}
-      {field('description', descriptionLocked, t('export.field_desc'))}
-      {issue}
     </div>
   );
 }

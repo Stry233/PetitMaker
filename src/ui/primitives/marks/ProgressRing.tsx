@@ -2,8 +2,12 @@
  * The determinate ring, for a wait whose share is known: the Spinner's drawing with its arc grown from
  * twelve o'clock to `value` instead of turning, as the Regional load disc draws its reading
  * (`shell/controls/corner/LoadMeter.tsx`). Both indicators draw from the geometry here, so they keep one
- * weight. It holds still: whoever reads the wait moves `value`. Size and colours are plain CSS px.
+ * weight. It holds still: whoever reads the wait moves `value`, or `ReadingRing` reads it each frame.
+ * Size and colours are plain CSS px.
  */
+import { useEffect, useReducer, useRef } from 'react';
+import { useReducedMotionConfig } from 'framer-motion';
+import { followToward, frameDt } from '../../design/motion';
 import { ACTIVE, inkTint } from '../../design/tokens';
 
 /** The drawing's own box, 100 units across. */
@@ -40,4 +44,33 @@ export function ProgressRing({ value, size = 38, color = ACTIVE, trackColor = in
       ) : null}
     </svg>
   );
+}
+
+interface ReadingRingProps extends Omit<ProgressRingProps, 'value'> {
+  /** How far the wait stands, 0 to 1, read at each frame from `performance.now()`. */
+  read: (now: number) => number;
+}
+
+/** The ring for a reading read at each frame, its arc following the reading on `progress.ring` and
+ *  landing on it at once under reduced motion; it redraws only when the arc has moved. */
+export function ReadingRing({ read, ...ring }: ReadingRingProps) {
+  const reduced = useReducedMotionConfig() === true;
+  const [, redraw] = useReducer((n: number) => n + 1, 0);
+  const arc = useRef(read(performance.now()));
+  useEffect(() => {
+    let frame = 0;
+    let last: number | undefined;
+    let drawn = arc.current.toFixed(3);
+    const tick = (at: number) => {
+      const target = read(performance.now());
+      arc.current = reduced ? target : followToward(arc.current, target, frameDt(last, at), 'progress.ring');
+      last = at;
+      const now = arc.current.toFixed(3);
+      if (now !== drawn) { drawn = now; redraw(); }
+      frame = requestAnimationFrame(tick);
+    };
+    frame = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(frame);
+  }, [read, reduced]);
+  return <span data-testid="progress-ring" style={{ display: 'contents' }}><ProgressRing value={arc.current} {...ring} /></span>;
 }

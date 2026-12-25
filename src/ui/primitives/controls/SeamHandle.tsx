@@ -13,7 +13,7 @@ import { useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEve
 import { useReducedMotionConfig } from 'framer-motion';
 import { easingCss, seconds } from '../../design/motion';
 import type { MotionId } from '../../design/motion/registry';
-import { clientPoint } from '../../../platform/device/viewport-space';
+import { clientPoint } from '../../../platform/device/viewport/viewport-space';
 import { timingFor, travelledPast } from '../../../platform/input/gesture-timing';
 import { radii } from '../../design/styles';
 import { inkTint, ON_DARK, PANEL_EDGE, rgbaOf } from '../../design/tokens';

@@ -15,4 +15,5 @@ export const SECTION_LABELS: Readonly<Record<SectionKey, I18nKey>> = {
   session: 'export.json_session',
   stats: 'export.json_stats',
   catalog: 'export.json_catalog',
+  conversation: 'export.json_conversation',
 };

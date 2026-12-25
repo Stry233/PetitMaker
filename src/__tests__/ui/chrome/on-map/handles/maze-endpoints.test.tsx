@@ -61,3 +61,19 @@ it('drops on the terrain cell under its tip, anywhere in that cell', () => {
     expect(moves.at(-1), `a drop at ${point.x}, ${point.y}`).toEqual({ which: 'entrance', cell: { x: 12, y: 10 }, dropped: true });
   }
 });
+
+it('drops where the pointer last was once the window loses the focus, and follows the pointer no further', () => {
+  const mark = screen.getByTestId('shell-gate-entrance');
+  act(() => {
+    mark.dispatchEvent(at('pointerdown', tipOf(mark)));
+    window.dispatchEvent(at('pointermove', { x: 12, y: 10 }));
+    window.dispatchEvent(new Event('blur'));
+  });
+  expect(moves.at(-1)).toEqual({ which: 'entrance', cell: { x: 12, y: 10 }, dropped: true });
+  const heard = moves.length;
+  act(() => {
+    window.dispatchEvent(at('pointermove', { x: 15, y: 12 }));
+    window.dispatchEvent(at('pointerup', { x: 15, y: 12 }));
+  });
+  expect(moves).toHaveLength(heard);
+});

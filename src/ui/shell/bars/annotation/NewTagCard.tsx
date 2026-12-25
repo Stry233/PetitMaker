@@ -2,7 +2,7 @@ import type { RefObject } from 'react';
 import { CUSTOM_TAG_TEXT_MAX } from '../../../../core/model/annotation/annotations';
 import { recordTextVerdict } from '../../../../state/text-check/text-verdicts';
 import { useT } from '../../../../i18n/context';
-import { NameCard } from '../NameCard';
+import { NameCard } from '../../../chrome/modals/review/NameCard';
 import { useRunCommand } from '../../use-shell-commands';
 
 /** The card the add pill unrolls: a tag name under the text check. Only an approved name joins the

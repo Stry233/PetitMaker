@@ -15,11 +15,12 @@ import { CURRENT_VERSION, MAP_FILE_FORMAT, type PersistedCamera, type SaveFile }
 import { roundLoad } from '../../core/model/load';
 import type { ExportableState } from './exportable-state';
 import { MAX_IMPORT_BYTES } from './admission/limits';
+import { conversationFitsFile, packConversation, type CarriedConversation } from './sections/conversation';
 
 export type { MapNotes };
 
-/** The map data a section cannot be written without. */
-export type SectionNeed = 'generation' | 'provenance';
+/** What a section cannot be written without: map data, or the conversation the assistant keeps with the map. */
+export type SectionNeed = 'generation' | 'provenance' | 'conversation';
 
 interface SectionSpec {
   /** The export's choice. */
@@ -27,8 +28,10 @@ interface SectionSpec {
   /** The save-file fields it writes; the section's size is theirs. */
   readonly fields: readonly (keyof SaveFile)[];
   readonly needs?: SectionNeed;
-  /** Whether a new export carries it (a section with `needs`, when the map has that data). */
-  readonly byDefault?: true;
+  /** Whether a new export carries it: always (`true`), or where the map holds what the section
+   *  writes (`'written'`); a section with `needs` is carried when the map has that data, unless it
+   *  is carried only by choice (`false`). */
+  readonly byDefault?: boolean | 'written';
   /** Writes or removes the section's fields on the file `buildSaveFile` began. */
   readonly write: (file: SaveFile, state: GridState, opts: ExportJsonOptions) => void;
 }
@@ -40,8 +43,9 @@ interface SectionSpec {
  */
 export const SECTIONS = [
   { key: 'annotations', fields: ['annotations'], byDefault: true, write: (file, _state, opts) => { if (!opts.carry.annotations) delete file.annotations; } },
-  // Attributed notes travel whatever is chosen.
-  { key: 'notes', fields: ['notes'], write: (file, state, opts) => { file.notes = attributedNotes(state, chosenNotes(opts, file.notes)); } },
+  // Attributed notes travel whatever is chosen. A map with a title or a description carries them by
+  // default, so its file opens again under the map's title.
+  { key: 'notes', fields: ['notes'], byDefault: 'written', write: (file, state, opts) => { file.notes = attributedNotes(state, chosenNotes(opts, file.notes)); } },
   { key: 'generation', fields: ['generation'], needs: 'generation', write: (file, state, opts) => { if (opts.carry.generation && state.generation) file.generation = state.generation; } },
   { key: 'provenance', fields: ['provenance'], needs: 'provenance', write: (file, _state, opts) => { if (!opts.carry.provenance) delete file.provenance; } },
   { key: 'history', fields: ['history'], write: (file, _state, opts) => { const history = historySection(opts); if (history) file.history = history; } },
@@ -51,6 +55,10 @@ export const SECTIONS = [
   } },
   { key: 'stats', fields: ['stats'], write: (file, state, opts) => { if (opts.carry.stats) file.stats = buildStats(state); } },
   { key: 'catalog', fields: ['catalogInfo'], write: (file, state, opts) => { if (opts.carry.catalog) file.catalogInfo = buildCatalogInfo(state); } },
+  // Every word the player gave the assistant leaves with it, so it is carried only where it was chosen.
+  { key: 'conversation', fields: ['conversation'], needs: 'conversation', byDefault: false, write: (file, _state, opts) => {
+    if (opts.carry.conversation && opts.conversation !== undefined) file.conversation = packConversation(opts.conversation);
+  } },
 ] as const satisfies readonly SectionSpec[];
 
 export type SectionKey = (typeof SECTIONS)[number]['key'];
@@ -101,6 +109,8 @@ export interface ExportJsonOptions {
   history?: { entries: HistoryEntry[]; depth: 'all' | number };
   /** The locked layers and camera poses written when the session is carried. */
   session?: { lockedLayers: Iterable<number>; camera?: PersistedCamera };
+  /** The assistant's conversation written when it is carried (`save/sections/conversation.ts`). */
+  conversation?: CarriedConversation;
   pretty: boolean;
 }
 
@@ -188,6 +198,8 @@ function historySection(opts: ExportJsonOptions): ReturnType<typeof encodeHistor
  *  serializer writes and the size estimate measures. */
 function assemble(state: GridState, opts: ExportJsonOptions): SaveFile & { manifest: ManifestSection } {
   const out: SaveFile = { format: MAP_FILE_FORMAT, ...buildSaveFile(state, opts.carry.session ? opts.session?.camera : undefined) };
+  // The design notes a map was opened with stay on this device: autosave keeps them, a file never carries them.
+  delete out.designNotes;
   for (const section of SECTIONS) section.write(out, state, opts);
   return Object.assign(out, { manifest: buildManifest(state) });
 }
@@ -201,20 +213,31 @@ function fileText(state: GridState, opts: ExportJsonOptions): string {
   return JSON.stringify(obj, null, opts.pretty ? 2 : undefined);
 }
 
-/** `text` as a save file, or a refusal where it passes the size an import reads. */
-function withinImport(text: string): { text: string } | { refused: 'too-large' } {
-  return enc.encode(text).length > MAX_IMPORT_BYTES ? { refused: 'too-large' } : { text };
+/** Whether `opts` write a conversation into the file. */
+const carriesConversation = (opts: ExportJsonOptions): boolean => opts.carry.conversation && opts.conversation !== undefined;
+
+/** The file `opts` make of `state`, or `too-large` where it passes `MAX_IMPORT_BYTES`, the one size
+ *  every reader of a map file reads, whatever the file carries. */
+function withinImport(state: GridState, opts: ExportJsonOptions): { text: string } | { refused: 'too-large' } {
+  const text = fileText(state, opts);
+  return enc.encode(text).length <= MAX_IMPORT_BYTES ? { text } : { refused: 'too-large' };
+}
+
+/** Whether the conversation `opts` carry is past the size an import unpacks one to. */
+function conversationPastImport(opts: ExportJsonOptions): boolean {
+  return carriesConversation(opts) && !conversationFitsFile(opts.conversation!);
 }
 
 export function serializeWithSections(state: ExportableState, opts: ExportJsonOptions): string {
   return fileText(state, opts);
 }
 
-/** The save file `opts` make of `state`, or a refusal where it would pass the size an import reads.
- *  Every save file the app hands out is written here, so none leaves that the file import refuses
- *  unread. */
-export function writeSaveFile(state: ExportableState, opts: ExportJsonOptions): { text: string } | { refused: 'too-large' } {
-  return withinImport(fileText(state, opts));
+/** The save file `opts` make of `state`, or a refusal where it would pass the size an import reads
+ *  (`too-large`) or carry a conversation past the size one may have in a file
+ *  (`conversation-too-long`). Every save file the app hands out is written here, so none leaves that
+ *  the file import refuses unread or whose conversation it would leave out. */
+export function writeSaveFile(state: ExportableState, opts: ExportJsonOptions): { text: string } | { refused: 'too-large' | 'conversation-too-long' } {
+  return conversationPastImport(opts) ? { refused: 'conversation-too-long' } : withinImport(state, opts);
 }
 
 /**
@@ -225,34 +248,82 @@ export function writeSaveFile(state: ExportableState, opts: ExportJsonOptions): 
  * through `writeSaveFile`, never here.
  */
 export function writeSaveFileAsRead(state: GridState, opts: ExportJsonOptions): { text: string } | { refused: 'too-large' } {
-  return withinImport(fileText(state, opts));
+  return conversationPastImport(opts) ? { refused: 'too-large' } : withinImport(state, opts);
 }
 
 /* ── Size estimation ─────────────────────────────────────── */
 
-function byteLen(v: unknown, pretty = false): number {
-  return v === undefined ? 0 : enc.encode(JSON.stringify(v, null, pretty ? 2 : undefined)).length;
+/** How deep a measure goes into arrays and objects before it writes a value whole: deep enough that one
+ *  undo step is written at a time, so no text of a whole history is ever built. */
+const WHOLE_FROM_DEPTH = 3;
+
+/** Whether JSON leaves `value` out of an object, or writes it as null in an array. */
+const unwritten = (value: unknown): boolean => value === undefined || typeof value === 'function' || typeof value === 'symbol';
+
+/** The line breaks in `text`. */
+function lineBreaks(text: string): number {
+  let count = 0;
+  for (let at = text.indexOf('\n'); at !== -1; at = text.indexOf('\n', at + 1)) count++;
+  return count;
 }
+
+/** The bytes `value` takes written at `depth` (pretty: two spaces a level), exactly as `JSON.stringify`
+ *  writes it there, an array element or a field at a time down to `WHOLE_FROM_DEPTH`. */
+function jsonBytes(value: unknown, pretty: boolean, depth: number): number {
+  const nested = depth < WHOLE_FROM_DEPTH && value !== null && typeof value === 'object' && typeof (value as { toJSON?: unknown }).toJSON !== 'function';
+  if (!nested) {
+    const text = JSON.stringify(value, null, pretty ? 2 : undefined);
+    return enc.encode(text).length + (pretty ? 2 * depth * lineBreaks(text) : 0);
+  }
+  const parts = Array.isArray(value)
+    ? value.map((item: unknown) => jsonBytes(unwritten(item) ? null : item, pretty, depth + 1))
+    : Object.entries(value).filter(([, item]) => !unwritten(item))
+      .map(([key, item]) => enc.encode(JSON.stringify(key)).length + (pretty ? 2 : 1) + jsonBytes(item, pretty, depth + 1));
+  if (parts.length === 0) return 2;
+  // Brackets and commas; pretty, a line break and an indent before each part and before the closing bracket.
+  const framing = 2 + parts.length - 1 + (pretty ? parts.length * (1 + 2 * (depth + 1)) + 1 + 2 * depth : 0);
+  return parts.reduce((sum, part) => sum + part, framing);
+}
+
+/** A field's bytes as the file writes it: its name, its value one level in and the separator beside
+ *  it, so a core's bytes and its fields' add up to the file's; nothing for a field left out. */
+export function fieldByteLength(field: string, value: unknown, pretty: boolean): number {
+  if (unwritten(value)) return 0;
+  // `"f":v` and a comma; pretty, `  "f": v` and `,\n`.
+  return enc.encode(JSON.stringify(field)).length + jsonBytes(value, pretty, 1) + (pretty ? 6 : 2);
+}
+
+type Measured = Record<keyof SectionSizes, [field: string, value: unknown][]>;
 
 /** The assembled export split into its core, each section's fields and the manifest; the UI sums
  *  their sizes to avoid serializing large histories on each toggle. */
-function sectionValues(state: GridState, opts: ExportJsonOptions): Record<keyof SectionSizes, unknown[]> {
+function sectionValues(state: GridState, opts: ExportJsonOptions): { core: Partial<SaveFile>; fields: Measured } {
   const core: Partial<SaveFile> = assemble(state, opts);
-  const values = {} as Record<keyof SectionSizes, unknown[]>;
-  for (const { key, fields } of SECTIONS) {
-    values[key] = fields.map((field) => core[field]);
-    for (const field of fields) delete core[field];
+  const fields = {} as Measured;
+  for (const { key, fields: own } of SECTIONS) {
+    fields[key] = own.map((field) => [field, core[field]]);
+    for (const field of own) delete core[field];
   }
-  values.manifest = [core.manifest];
+  fields.manifest = [['manifest', core.manifest]];
   delete core.manifest;
-  values.core = [core];
-  return values;
+  fields.core = [];
+  return { core, fields };
 }
 
-function measureSections(values: ReturnType<typeof sectionValues>, pretty: boolean): SectionSizes {
+function measureSections({ core, fields }: ReturnType<typeof sectionValues>, pretty: boolean): SectionSizes {
   const sizes = {} as SectionSizes;
-  for (const key of Object.keys(values) as (keyof typeof values)[]) sizes[key] = values[key].reduce<number>((sum, v) => sum + byteLen(v, pretty), 0);
+  for (const key of Object.keys(fields) as (keyof SectionSizes)[]) {
+    sizes[key] = fields[key].reduce<number>((sum, [field, value]) => sum + fieldByteLength(field, value, pretty), 0);
+  }
+  sizes.core = jsonBytes(core, pretty, 0);
   return sizes;
+}
+
+/** The history section's bytes in both formats as `opts` choose it, at its depth, for a window that
+ *  offers each depth; nothing where `opts` carry none. */
+export function historySizeFormats(opts: ExportJsonOptions): { compact: number; pretty: number } {
+  const history = historySection(opts);
+  return { compact: fieldByteLength('history', history, false), pretty: fieldByteLength('history', history, true) };
 }
 
 /** Both display formats share one snapshot of the map, history and optional sections. */

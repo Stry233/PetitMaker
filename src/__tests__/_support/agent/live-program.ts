@@ -17,9 +17,11 @@ export type LiveSession = ReturnType<typeof createLiveSession>;
 export interface ProgramReply { id?: number; result?: Record<string, unknown>; error?: { code: number; message: string } }
 
 /** A live session with its protocol side, after the handshake as the agent host `Test Host` unless `handshake` is off. */
-export async function liveProgram(opts: { dev?: boolean; handshake?: boolean; offer: PageOffer }) {
+export async function liveProgram(opts: { dev?: boolean; handshake?: boolean; offer: PageOffer; dirs?: readonly string[] }) {
   let agent = '';
-  const session = createLiveSession({ dev: opts.dev === true, agent: () => agent, random: () => PROGRAM_BYTES, offer: opts.offer });
+  const session = createLiveSession({
+    dev: opts.dev === true, agent: () => agent, random: () => PROGRAM_BYTES, offer: opts.offer, ...(opts.dirs ? { dirs: opts.dirs } : {}),
+  });
   session.listening(PROGRAM_PORT);
   const notices: string[] = [];
   const lines: string[] = [];
@@ -33,9 +35,15 @@ export async function liveProgram(opts: { dev?: boolean; handshake?: boolean; of
   const send = async (method: string, params?: Record<string, unknown>): Promise<ProgramReply> =>
     JSON.parse((await receive({ id: ++id, method, ...(params ? { params } : {}) }))!) as ProgramReply;
   if (opts.handshake !== false) await send('initialize', { protocolVersion: PROTOCOL_VERSIONS[0], capabilities: {}, clientInfo: { name: 'Test Host', version: '1' } });
-  const called = async (name: string, args: Record<string, unknown> = {}): Promise<{ text: string; isError: boolean }> => {
+  /** A call's answer: its text, whether it is an error, and the picture it carries as a data URL, where it carries one. */
+  const called = async (name: string, args: Record<string, unknown> = {}): Promise<{ text: string; isError: boolean; image?: string }> => {
     const result = (await send('tools/call', { name, arguments: args })).result!;
-    return { text: (result.content as { text: string }[]).map((part) => part.text).join('\n'), isError: result.isError === true };
+    const parts = result.content as { type: string; text?: string; mimeType?: string; data?: string }[];
+    const picture = parts.find((part) => part.type === 'image');
+    return {
+      text: parts.filter((part) => part.type === 'text').map((part) => part.text).join('\n'), isError: result.isError === true,
+      ...(picture ? { image: `data:${picture.mimeType};base64,${picture.data}` } : {}),
+    };
   };
   const listed = async (): Promise<string[]> => ((await send('tools/list')).result!.tools as { name: string }[]).map((tool) => tool.name);
   return { session, notices, lines, send, receive, called, listed, secret: readPairingCode(session.code())!.secret, nextId: () => ++id };

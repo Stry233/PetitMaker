@@ -11,6 +11,7 @@ import {
   SAVE_FIXTURES, SHARE_META, canonicalSha, decodeMapPayload, encodeMapPayload, hex, importPayload, loadSaveFixture,
 } from '../../_support/share-identity';
 import { templateHash } from '../../../io/save/canonical';
+import { __setMixFrame } from '../../../io/share/codec/payload';
 import { catalogHash } from '../../../io/save/records/catalog-signature';
 import { serialize } from '../../../io/save/json-codec';
 import { deserialize } from '../../_support/save-file';
@@ -47,7 +48,12 @@ describe('a recorded share code', () => {
     expect(importDriftWarnings(state.template, dec)).toEqual([{ kind: 'catalog-drift' }]);
     expect(await canonicalSha(state)).toBe(c.canonical);
     expect(await canonicalSha(deserialize(serialize(state), state.template))).toBe(c.canonical);
-    const exported = await encodeMapPayload(state, null, SHARE_META);
+    // The code as written today opens as the same map; the byte comparison below holds the earlier
+    // frames, which the writer still writes for a map frame 10 refuses.
+    const current = importPayload(await decodeMapPayload(await encodeMapPayload(state, null, SHARE_META)));
+    expect(await canonicalSha(current.state)).toBe(c.canonical);
+    __setMixFrame(false);
+    const exported = await encodeMapPayload(state, null, SHARE_META).finally(() => __setMixFrame(true));
     expect(importDriftWarnings(state.template, await decodeMapPayload(exported))).toEqual([]);
     // A code whose map the current rules repair re-exports the repaired map, which opens unchanged; a
     // code holding a retired item re-exports its replacement, at another index of the share order.

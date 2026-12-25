@@ -6,10 +6,10 @@ import { ExportFileIcon } from '../../primitives/marks/line-glyphs';
 
 const style = { display: 'inline-flex', alignItems: 'center', gap: 6 } as const;
 
-export function ExportFirstButton({ onPress, testId }: { onPress: () => void; testId: string }) {
+export function ExportFirstButton({ onPress, testId, disabled = false }: { onPress: () => void; testId: string; disabled?: boolean }) {
   const t = useT();
   return (
-    <ActionButton appearance="secondary" data-testid={testId} onClick={onPress} style={style}>
+    <ActionButton appearance="secondary" data-testid={testId} disabled={disabled} onClick={onPress} style={style}>
       <ExportFileIcon />{t('modal.new_export_first')}
     </ActionButton>
   );

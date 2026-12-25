@@ -13,6 +13,7 @@ import type { Locale } from '../../core/model/locale';
 import type { PlanetStart } from '../../core/model/planet/template';
 import { readPref, removePref, writePref, type PrefId, type ValueOf } from '../../platform/storage/prefs';
 import { type GridMode, type HintLevel, type MotionPref, type Quality3d, type ViewMode, UI_ZOOM_DEFAULTS, UI_ZOOM_PREFS } from '../../platform/storage/setting-values';
+import { startViewMode } from '../display/start-view';
 import { clampUiZoom, scaleLattice, scaleProfileOf } from '../display/ui-scale';
 import { readLayoutShape } from '../../platform/device/layout-shape';
 import type { InputMode } from '../../platform/device/input-mode';
@@ -92,7 +93,7 @@ export const createPrefsSlice = (startMode: InputMode): StateCreator<PrefsSlice 
     },
     locale: readPref('locale'),
     setLocale: persisted('locale'),
-    viewMode: readPref('viewMode'),
+    viewMode: startViewMode(),
     setViewMode: (mode) => {
       // The 2D view has only itself: leaving the 3D view leaves whichever view of it was on.
       set(mode === '3d' ? { viewMode: mode } : { viewMode: mode, sceneView: 'free' });

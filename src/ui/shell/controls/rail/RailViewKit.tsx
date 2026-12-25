@@ -102,12 +102,11 @@ export function ViewKit({ boxRef, plan, right, hidden, onHide, pose }: {
     nameView(sceneView);
   }, [sceneView, nameView]);
   const lensMoved = useLensMoved(NAME_HOLD_MS);
-  const photo = sceneView === 'photo';
-  /** The play camera keeps its distance and the photo lens stops at its ends; a press there says
-   *  why or does nothing. At an end of the lens the button's name reads the lens, so the button
-   *  dims only once that name has folded. */
-  const zoomRefused = (dir: 1 | -1) => (sceneView === 'play' ? true : photo && lensStep(lens, dir) === lens ? 'folded' : false);
-  const zoomName = (key: 'a11y.zoom_in' | 'a11y.zoom_out') => (photo ? t('scene.lens', { zoom: lensText(lens) }) : t(key));
+  const walking = walksMap(sceneView);
+  /** The walking views' lens stops at its ends, where a press does nothing. There the button's
+   *  name reads the lens, so the button dims only once that name has folded. */
+  const zoomRefused = (dir: 1 | -1) => (walking && lensStep(lens, dir) === lens ? 'folded' : false);
+  const zoomName = (key: 'a11y.zoom_in' | 'a11y.zoom_out') => (walking ? t('scene.lens', { zoom: lensText(lens) }) : t(key));
   const SceneIcon = SCENE_ICONS[sceneView];
   return (
     <motion.div

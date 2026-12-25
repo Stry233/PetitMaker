@@ -34,15 +34,21 @@ export const BOARD_RING = 6;
 /** The board's laid-out width at zoom 1, its ring included. */
 export const BOARD_OUTER_W = KEYBOARD_W + 2 * BOARD_RING;
 
-export function KeyboardBoard({ layer, index, aliases, selectedId, label, zoom, onPick, onToggleMod }: {
+export function KeyboardBoard({ rows, layer, index, aliases, selectedId, chosenKey, label, zoom, onPick, onPickKey, onToggleMod }: {
+  /** The main block as the system layout labels it (`layout.ts:relabelKeys`). */
+  rows: KeyDef[][];
   layer: Layer;
   /** The commands bound per combo, and the alias keys that also reach one. */
   index: Map<string, string>;
   aliases: Map<string, string>;
   selectedId: string | null;
+  /** The key being given a command, as its combo at the layer it was pressed in. */
+  chosenKey: string | null;
   label: (id: string) => string;
   zoom: number;
+  /** A press on a key that carries a command, and on one that carries none. */
   onPick: (id: string) => void;
+  onPickKey: (combo: string) => void;
   onToggleMod: (mod: 'ctrl' | 'alt' | 'shift') => void;
 }) {
   const reduced = useReducedMotionConfig();
@@ -63,7 +69,7 @@ export function KeyboardBoard({ layer, index, aliases, selectedId, label, zoom, 
     // An alias key (arrow→pan, backspace→delete, ctrl+y→redo) shows its command but isn't the
     // command's editable primary binding — mark it with a dashed border.
     const isAlias = !!combo && !!cmd && !index.has(combo);
-    const isSelected = !!cmd && cmd.id === selectedId;
+    const isSelected = chosenKey ? combo === chosenKey : !!cmd && cmd.id === selectedId;
     // A key that represents a modifier layer lights up while that layer is engaged, whether or not it
     // also carries a command: `mod` (Ctrl/Alt, which toggle on click) and `layerOf` (Shift, which
     // holds the constrain binding and stays selectable) both count, in every combination.
@@ -100,6 +106,7 @@ export function KeyboardBoard({ layer, index, aliases, selectedId, label, zoom, 
       if (key.mod) { toggleMod(key.mod); return; }
       if (key.fixed) return;
       if (cmd) pick(cmd.id);
+      else if (combo) onPickKey(combo);
     };
 
     return (
@@ -176,7 +183,7 @@ export function KeyboardBoard({ layer, index, aliases, selectedId, label, zoom, 
       animate="show"
       style={{ display: 'flex', gap: BOARD_GAP, alignItems: 'flex-start', width: 'max-content', flex: '0 0 auto', padding: `${BOARD_RING}px ${BOARD_RING}px 0`, zoom, ...weights }}
        >
-      {board(KEY_ROWS)}
+      {board(rows)}
       {gridBoard(NAV, NAV_COLS, NAV_ROWS_N, 98)}
       {/* numpad's NumLk row starts at the number-row level (one row down) so its bottom aligns */}
       {gridBoard(NUMPAD, NUMPAD_COLS, NUMPAD_ROWS_N, 99, KEY_H + GAP)}

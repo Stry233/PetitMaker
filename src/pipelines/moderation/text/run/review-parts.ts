@@ -11,7 +11,9 @@ export function reviewParts(parts: readonly TextPart[]): Provisional<ReviewResul
   const linkedFields = parts.filter(part => [part.text, ...(part.segments ?? [])].some(containsWebsite)).map(part => part.field);
   if (linkedFields.length) return { verdict: { allowed: false, reason: 'website', fields: [...new Set(linkedFields)] }, provisional: false };
   const groups = parts.flatMap(part => [...new Set([part.text, ...(part.segments ?? [])])].map(text => ({ fields: [part.field], text })));
-  if (parts.length > 1) groups.push({ fields: [...new Set(parts.map(part => part.field))], text: parts.map(part => part.text).join('\n') });
+  // Fields a visitor fills side by side are also read as one text; a passage that stands apart is read by itself alone.
+  const joined = parts.filter(part => !part.apart);
+  if (joined.length > 1) groups.push({ fields: [...new Set(joined.map(part => part.field))], text: joined.map(part => part.text).join('\n') });
   let provisional = false;
   const verdict = reviewVerdict(groups.map(group => {
     const political = politicalEvidence(group.text);

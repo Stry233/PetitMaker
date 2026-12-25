@@ -2,7 +2,8 @@
  * A map handle's drag. From the press, the pressing pointer's moves and its end are heard on the window,
  * and only until the grab ends or the owner unmounts. The window rather than a pointer capture: a handle
  * re-renders and can unmount while held, a synthetic pointer cannot claim a capture, and a capture on the
- * handle would fight the canvas under it for the same events.
+ * handle would fight the canvas under it for the same events. A window that loses the focus may never
+ * hear the release, so the grab ends then, as a release where the pointer was last heard ends it.
  */
 import { useCallback, useEffect, useRef } from 'react';
 
@@ -36,7 +37,13 @@ export function useWindowDrag<G>(handlers: WindowDragHandlers<G>): WindowDrag<G>
     release.current?.();
     // A press that names no pointer (a synthetic one) is followed by any pointer.
     const ours = (e: PointerEvent) => press.pointerId === undefined || e.pointerId === press.pointerId;
-    const move = (e: PointerEvent) => { if (ours(e)) latest.current.move(e, grab); };
+    /** The held pointer's last move, where a lost focus releases it; null while it has not moved. */
+    let last: PointerEvent | null = null;
+    const move = (e: PointerEvent) => {
+      if (!ours(e)) return;
+      last = e;
+      latest.current.move(e, grab);
+    };
     const up = (e: PointerEvent) => {
       if (!ours(e)) return;
       release.current?.();
@@ -47,13 +54,21 @@ export function useWindowDrag<G>(handlers: WindowDragHandlers<G>): WindowDrag<G>
       release.current?.();
       (latest.current.cancel ?? latest.current.end)(e, grab);
     };
+    // A press that never moved has changed nothing, so there is nothing to end where it stands.
+    const blur = () => {
+      const at = last;
+      release.current?.();
+      if (at) latest.current.end(at, grab);
+    };
     window.addEventListener('pointermove', move);
     window.addEventListener('pointerup', up);
     window.addEventListener('pointercancel', cancel);
+    window.addEventListener('blur', blur);
     release.current = () => {
       window.removeEventListener('pointermove', move);
       window.removeEventListener('pointerup', up);
       window.removeEventListener('pointercancel', cancel);
+      window.removeEventListener('blur', blur);
       release.current = null;
     };
   }, []);

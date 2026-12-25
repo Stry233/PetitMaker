@@ -78,7 +78,7 @@ The shelf's **Crops** tab holds 17 crops. Placing a crop lays farmland under it,
 
 ## Draw your own planet
 
-Besides the built-in planets, you can draw planets of your own. Open **Change a planet** from the menu and choose **New planet** to shape a planet on an empty sea: **Ground** turns sea or sand into grass, **Sand** lays beach, the water brush adds ponds, and the shore forms around the grass automatically. Place the Neighbor Center on flat grass, or leave it out. **Done** names the planet and saves it to **My planets**, where you can edit its shape later, rename or duplicate it, and start a map on it.
+Besides the built-in planets, you can draw planets of your own. Open **Change a planet** from the menu, select **New map** and choose **New planet** to shape a planet on an empty sea: **Ground** turns sea or sand into grass, **Sand** lays beach, the water brush adds ponds, and the shore forms around the grass automatically. Place the Neighbor Center on flat grass, or leave it out. **Done** names the planet and saves it to **My planets**, where you can edit its shape later, rename or duplicate it, and start a map on it.
 
 **Export** downloads a saved planet as a planet file, and **Import planet** adds one to My planets. A JSON save or a share image made on one of your planets carries the planet with it, so importing the map on another device or sharing it with a friend also brings the planet.
 
@@ -92,7 +92,7 @@ This share image contains the complete map data. **[Download the original image]
 
 The band at the bottom is a **PetitGlyph** code, which stores the map and its planning annotations in the image. Error correction tolerates some resizing and JPEG or WebP compression. Preserve the original file for reliable sharing; platform processing may make a code unreadable. Import verifies the data before restoring the map. Processing takes place in the browser, and the image is not uploaded.
 
-For a separate backup, export a JSON save. Planning annotations are included by default and can be omitted with their own switch; Title and description separately adds the map's title and description. Plain images cannot restore an editable map. Browser storage is separate for the mainland China and international sites, so use exported files to move a map between them.
+For a separate backup, export a JSON save. Planning annotations are included by default and can be omitted with their own switch; Title and description separately controls whether the map's title and description are included. Plain images cannot restore an editable map. Browser storage is separate for the mainland China and international sites, so use exported files to move a map between them.
 
 A picture can also show part of a map. In **Save and share**, the **For a friend** tab lets Share Image and Plain Image take a range of load regions, the lettered and numbered blocks the map is divided into. Type the first and last labels or frame the range on the map with **Choose on map**, and the exported picture shows only that range. A Share Image of a range imports as a new map containing only that range.
 
@@ -192,7 +192,7 @@ Run from this repository's source code, after `npm install`, the same program ca
 node scripts/mcp/server.mts --dir /path/to/maps
 ```
 
-In this mode it reads and writes only inside the folders named with `--dir`, opens no network connection, and saves beside the file a map was opened from unless started with `--in-place`.
+In this mode it reads and writes only inside the folders named with `--dir`, opens no network connection, and saves beside the file a map was opened from unless started with `--in-place`. Started with `--link` as well, it also opens the live mode's local connection: it pairs with an open PetitMaker tab as the live mode does and, once the player approves, sends the map it is editing to that tab as a new map.
 
 ## Under the hood
 
@@ -268,6 +268,7 @@ Thanks to these community members for their support. In alphabetical order, not 
 
 <table align="center">
 <tr>
+<td align="center"><img src="./src/assets/team/fufulin.jpg" width="72" alt="芙芙琳's avatar"><br><sub><b>芙芙琳</b></sub></td>
 <td align="center"><a href="https://github.com/hi1049/PetitMapOverlay"><img src="./src/assets/team/hi1049.jpg" width="72" alt="hi1049's avatar"><br><sub><b>hi1049</b></sub></a></td>
 <td align="center"><a href="https://furinafans.com"><img src="./src/assets/team/huxiaotao.jpg" width="72" alt="HuXiaotao's avatar"><br><sub><b>HuXiaotao</b></sub></a></td>
 <td align="center"><a href="https://space.bilibili.com/215541807"><img src="./src/assets/team/215541807.jpg" width="72" alt="晶焰EXFire's avatar"><br><sub><b>晶焰EXFire</b></sub></a></td>
@@ -275,6 +276,7 @@ Thanks to these community members for their support. In alphabetical order, not 
 <td align="center"><a href="https://github.com/Th1nhNg0"><img src="./src/assets/team/ngophuthinh.jpg" width="72" alt="Ngô Phú Thịnh's avatar"><br><sub><b>Ngô Phú Thịnh</b></sub></a></td>
 </tr>
 <tr>
+<td align="center"><a href="https://github.com/setobox"><img src="./src/assets/team/setobox.jpg" width="72" alt="Setobox's avatar"><br><sub><b>Setobox</b></sub></a></td>
 <td align="center"><a href="https://www.xiaohongshu.com/user/profile/62dc2383000000001f0067f2"><img src="./src/assets/team/shiruixi.jpg" width="72" alt="是瑞茜！'s avatar"><br><sub><b>是瑞茜！</b></sub></a></td>
 <td align="center"><a href="https://github.com/Tianbuyu-wwx"><img src="./src/assets/team/tianbuyu.jpg" width="72" alt="天不语's avatar"><br><sub><b>天不语</b></sub></a></td>
 <td align="center"><a href="https://space.bilibili.com/671142687"><img src="./src/assets/team/671142687.jpg" width="72" alt="星灭散落's avatar"><br><sub><b>星灭散落</b></sub></a></td>

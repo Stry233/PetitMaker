@@ -7,7 +7,7 @@
  * projection's screen coordinates are already right; a Help figure hands in its own map's projection
  * instead (`PicturedMap`) and the marks stand in its box.
  */
-import { clientPoint } from '../../../../platform/device/viewport-space';
+import { clientPoint } from '../../../../platform/device/viewport/viewport-space';
 import { useCallback, useEffect, useRef } from 'react';
 import type { PointerEvent as ReactPointerEvent } from 'react';
 import { createPortal } from 'react-dom';

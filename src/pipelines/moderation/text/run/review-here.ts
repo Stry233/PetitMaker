@@ -6,6 +6,9 @@ import { throwIfAborted } from '../../../../platform/async/abort';
 export class ReviewUnavailable extends Error {}
 export class ReviewTooLong extends Error {}
 
+/** How long one review may take before it reads as could not finish, a worker's bundle loading on a slow connection included. */
+export const REVIEW_TIME_LIMIT_MS = 30_000;
+
 /** The most characters one review accepts, segments included. */
 export const REVIEW_MAX_CHARS = 4096;
 

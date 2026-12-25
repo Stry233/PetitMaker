@@ -21,6 +21,8 @@ function registerCall(job: JobBuilder, callId: string, name: string): void {
 /** A committed turn: its calls, the stages a plan call proposes, what it said and what it thought.
  *  `sinceAt` is the time of the event before it, where the turn's span begins. */
 export function commitTurn(job: JobBuilder, e: EventOf<'assistant'>, sinceAt: number): void {
+  // An order the app's own check refused was never sent, and a picture that failed the check is not shown.
+  if (e.local) delete job.pictures;
   // The job moves again, so what it lays above a rewind's watermark is its own once more.
   delete job.rewoundTo;
   // Position the thought mark before this turn's tool rows are registered.

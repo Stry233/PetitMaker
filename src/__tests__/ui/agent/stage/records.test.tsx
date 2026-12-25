@@ -264,3 +264,21 @@ describe('a step that ran a script', () => {
     expect(reasons).toHaveLength(1);
   });
 });
+
+describe('a look\'s picture in the process record', () => {
+  const PICTURE = 'data:image/png;base64,AAAA';
+  const seen = (): OpRow => makeOp({ name: 'run_script', input: { code: 'print(look(region));' }, isRead: true, image: PICTURE, detail: { cells: 0, objects: 0, work: [{ name: 'inspect_region', calls: 1, cells: 0, objects: 0 }] } });
+  const shownLarge = () => screen.queryByRole('dialog', { name: en('agent.op_view_alt') });
+
+  it('[ASST-80] shows the picture large over the window on a press, which a press or Escape closes', () => {
+    record(makeJob({ orderSeq: 3, outcome: 'done', ops: [seen()], checkpoints: [{ undoIndex: 0, label: 'job' }], endUndoIndex: 1 }), { running: false, undoDepth: 1 });
+    const thumbnail = screen.getByRole('button', { name: en('agent.op_view_alt') });
+    fireEvent.click(thumbnail);
+    expect(shownLarge()?.querySelector('img')?.getAttribute('src')).toBe(PICTURE);
+    fireEvent.click(shownLarge()!);
+    expect(shownLarge()).toBeNull();
+    fireEvent.click(thumbnail);
+    fireEvent.keyDown(document.activeElement ?? document.body, { key: 'Escape' });
+    expect(shownLarge()).toBeNull();
+  });
+});

@@ -1,7 +1,7 @@
 /** The first reading of a morph: every piece where it stands before the re-arrangement, and the
  *  boxes the screen last showed the page's pieces in. */
 import { isMotionReduced, onReducedMotionChange } from '../../../platform/channels/motion-state';
-import { subscribeViewportSize } from '../../../platform/device/viewport-space';
+import { subscribeViewportSize } from '../../../platform/device/viewport/viewport-space';
 import { scaleMovingNow } from '../../design/scale';
 import { onUiZoomSpan } from '../../design/ui-zoom-anim';
 import { visualRect, type VisualRect } from '../../design/visual-rect';

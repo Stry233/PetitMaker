@@ -1,19 +1,16 @@
 import { paintTerrainCommand, trimRoadCommand, trimTerrainCommand } from '../../model/command-build';
-import { TerrainType, type Rotation, ROTATIONS } from '../../model/types';
-import type { Command, Corners, GridState, MacroCoord, PlacedObject } from '../../model/types';
+import { TerrainType } from '../../model/types';
+import type { Command, GridState, MacroCoord } from '../../model/types';
 import { getCell } from '../../model/grid-model';
 import { cellKey } from '../../grid/rect';
 import { cutWithinLocks } from './trim-lock';
 import { cornerWrappedAt, groundConvexCornerInWater } from './silhouette';
 import { patchSupport } from '../terrain/terrain-surface';
-import { validateCut, isInnerCorner } from './cut-validator';
+import { isInnerCorner } from './cut-validator';
 import type { RoadLookup } from './road-lookup';
 import type { StrokeKernel } from '../../commands/stroke-policy';
-import {
-  CANONICAL_ROAD_STATES, ROTATION_TO_CONN,
-  canonicalToActual, classifyRoadKind, countRoadNeighbors, detectRoadConn, type RoadConnSide,
-} from './road-cut-states';
-import { SQUARE_CORNERS, EMPTY_CORNERS, isSquareCorners, copyCorners, mapCorners } from '../../model/corners';
+import { roadCornersHeld } from './road-cut-states';
+import { EMPTY_CORNERS, isSquareCorners, copyCorners, mapCorners } from '../../model/corners';
 
 /** The executor the repairs go through, and the paved-cell lookup the road repairs need. */
 interface CutReconcileTarget {
@@ -52,7 +49,7 @@ function reconcileTerrainCell(state: GridState, target: CutReconcileTarget, x: n
   const corners = cell.terrain.corners;
   if (!corners || isSquareCorners(corners)) return false;
 
-  const next = cutWithinLocks(state, target.roadAt, { x, y }, 'terrain', corners);
+  const next = cutWithinLocks(state, { x, y }, corners);
   return next !== corners && repair(target, trimTerrainCommand(x, y, next));
 }
 
@@ -73,49 +70,13 @@ function reconcileGroundIsland(state: GridState, target: CutReconcileTarget, x: 
   return repair(target, trimTerrainCommand(x, y, next));
 }
 
-interface RoadReplacement {
-  corners: Corners;
-  rotation?: Rotation;
-}
-
-/** Find a same-kind canonical state whose actual form is valid in the current context. */
-function findSameKindRoadState(
-  state: GridState, roads: RoadLookup, road: PlacedObject, conn: RoadConnSide, kind: 'round' | 'direct',
-): RoadReplacement | null {
-  const isolated = countRoadNeighbors(roads, road) === 0;
-  const { x, y } = road.position;
-  for (let i = 1; i < CANONICAL_ROAD_STATES.length; i++) {
-    const canonical = CANONICAL_ROAD_STATES[i]!;
-    if (!canonical || classifyRoadKind(canonical) !== kind) continue;
-    if (isolated) {
-      for (const rot of ROTATIONS) {
-        const actual = canonicalToActual(canonical, ROTATION_TO_CONN[rot]);
-        if (validateCut(state, roads, { x, y }, 'road', actual)) return { corners: [...canonical], rotation: rot };
-      }
-    } else {
-      const actual = canonicalToActual(canonical, conn);
-      if (validateCut(state, roads, { x, y }, 'road', actual)) return { corners: [...canonical] };
-    }
-  }
-  return null;
-}
-
-/** Reconcile a cut road at (x,y): keep same kind if possible (rotated to fit), else raw. */
-function reconcileRoadAt(state: GridState, target: CutReconcileTarget, x: number, y: number): boolean {
-  const roads = target.roadAt;
-  const road = roads(x, y);
+/** Give the road at (x,y) the corners it keeps where it stands (`roadCornersHeld`): a cut its
+ *  neighbours no longer allow becomes the cut of its kind they allow, else the tile is whole. */
+function reconcileRoadAt(target: CutReconcileTarget, x: number, y: number): boolean {
+  const road = target.roadAt(x, y);
   if (!road?.corners || isSquareCorners(road.corners)) return false;
-
-  const conn = detectRoadConn(roads, road);
-  const actual = canonicalToActual(road.corners, conn);
-  if (validateCut(state, roads, { x, y }, 'road', actual)) return false; // still valid
-
-  const kind = classifyRoadKind(road.corners);
-  const replacement = kind ? findSameKindRoadState(state, roads, road, conn, kind) : null;
-  // The rotation change rides on the command, so the history entry records the road turned.
-  return repair(target, replacement
-    ? trimRoadCommand(road, x, y, replacement.corners, replacement.rotation)
-    : trimRoadCommand(road, x, y, [...SQUARE_CORNERS]));
+  const next = roadCornersHeld(target.roadAt, road);
+  return next !== road.corners && repair(target, trimRoadCommand(road, x, y, next));
 }
 
 /** Remove a terrain Γ-patch whose concave inner-corner context no longer holds.
@@ -171,8 +132,13 @@ function reconcilePatchTerrain(state: GridState, target: CutReconcileTarget, x: 
  * Reconcile edge cuts on the changed cells and their neighbours to the closest valid
  * form. Repeats until stable: every change moves an element toward square, and a refused
  * repair (a locked layer) counts as no change, so it converges within MAX_RECONCILE_PASSES.
+ *
+ * `midStroke` leaves road tiles alone: while a stroke travels, a road it is carrying to a new level
+ * is off the map for a moment and the tiles beside it read as ends or as standing alone, so a road
+ * cut is judged only once the stroke has ended. Until then a cut that does not fit is drawn whole
+ * (`roadCellShape`).
  */
-export function reconcileCuts(changedCells: readonly MacroCoord[], kernel: StrokeKernel, roadAt: RoadLookup): void {
+export function reconcileCuts(changedCells: readonly MacroCoord[], kernel: StrokeKernel, roadAt: RoadLookup, midStroke = false): void {
   const state = kernel.state;
   const target: CutReconcileTarget = { kernel, roadAt };
   // The working region grows as repairs propagate: a repair at a cell can invalidate a
@@ -194,7 +160,7 @@ export function reconcileCuts(changedCells: readonly MacroCoord[], kernel: Strok
       if (reconcileTerrainCell(state, target, x, y)) repaired = true;
       if (reconcilePatchTerrain(state, target, x, y)) repaired = true;
       if (reconcileGroundIsland(state, target, x, y)) repaired = true;
-      if (reconcileRoadAt(state, target, x, y)) repaired = true;
+      if (!midStroke && reconcileRoadAt(target, x, y)) repaired = true;
       if (repaired) {
         changed = true;
         for (const c of expandRegion([{ x, y }])) region.set(cellKey(c.x, c.y), c);

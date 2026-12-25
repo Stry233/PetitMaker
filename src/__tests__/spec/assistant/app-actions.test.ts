@@ -67,6 +67,12 @@ async function order(deps: AgentToolDeps, oversight: Oversight, input: Record<st
   return log;
 }
 
+/** What a job may ever run, as the requirements state it: a command over the app that destroys no
+ *  stored work and takes nothing off the map's history (ASST-33), and of the saved maps only one
+ *  that answers (ASST-34). */
+const jobMayRun = (command: CommandInfo): boolean => command.target === 'app' && command.effect !== 'destroy' && !command.rewinds
+  && (command.effect === 'answer' || !command.id.startsWith('maps.'));
+
 describe('app actions and approval', () => {
   const ASKED = {
     answer: [],
@@ -190,7 +196,7 @@ describe('app actions and approval', () => {
   spec('ASST-79', 'every argument of every action a job may run is declared by name beside the id, with the kinds the actions give it', async () => {
     const declared = wireSchemas().find((schema) => schema.name === 'run_app_action')!.parameters.properties as Record<string, { type: string | string[] }>;
     const lacking: string[] = [];
-    for (const command of listCommands().filter((entry) => entry.target === 'app' && entry.effect !== 'destroy')) {
+    for (const command of listCommands().filter(jobMayRun)) {
       for (const arg of command.args) {
         const kind = arg.kind === 'enum' ? 'string' : arg.kind;
         // A name several actions give different kinds is carried as text.
@@ -244,11 +250,13 @@ describe('app actions and approval', () => {
     const deps = makeToolDeps({ vision: false, session: agentSessionPort });
     const listed = await createExecutor(deps).execute({ callId: 'l', name: 'list_app_actions', args: {} });
     const rows = JSON.parse(listed.content) as { id: string; effect: string; current?: unknown }[];
-    const mayRun = (command: CommandInfo): boolean => command.offered && command.target === 'app' && command.effect !== 'destroy' && !command.rewinds;
-    expect(rows.map((row) => row.id)).toEqual(listCommands().filter(mayRun).map((command) => command.id));
+    // A command that carries a file beside the call is an outside agent's alone (ASST-138).
+    const offered = listCommands().filter((command) => command.offered && jobMayRun(command) && !command.handsFile);
+    expect(rows.map((row) => row.id)).toEqual(offered.map((command) => command.id));
     for (const id of ['settings.language', 'window.open', 'app.export_image', 'camera.fit']) expect(rows.map((row) => row.id), id).toContain(id);
-    // Nothing that deletes stored work, and nothing that can take the map's history back.
-    for (const id of ['app.reset_local_data', 'keymap.reset', 'tour.start']) expect(rows.map((row) => row.id), id).not.toContain(id);
+    // Nothing that deletes stored work, nothing that can take the map's history back, and of the saved maps nothing but reading them (ASST-34).
+    for (const id of ['app.reset_local_data', 'keymap.reset', 'tour.start', 'maps.rename', 'maps.duplicate', 'maps.download', 'maps.delete']) expect(rows.map((row) => row.id), id).not.toContain(id);
+    for (const id of ['maps.library', 'maps.list']) expect(rows.map((row) => row.id), id).toContain(id);
     expect(rows.find((row) => row.id === 'overlay.chunks')).toMatchObject({ effect: 'change', current: s().showChunkBounds });
     const helper = wireSchemas({ subagent: true }).map((schema) => schema.name);
     expect(helper).not.toContain('list_app_actions');

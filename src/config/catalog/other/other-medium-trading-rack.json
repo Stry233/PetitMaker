@@ -32,7 +32,7 @@
       "type": "groundZones",
       "onGrass": true,
       "onSand": true,
-      "acrossBoundary": false
+      "acrossBoundary": true
     }
   ],
   "aliases": [

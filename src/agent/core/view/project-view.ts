@@ -220,8 +220,11 @@ function foldEvent(s: FoldState, e: SessionEvent): void {
     case 'retry':
       break; // phase markers only, read by `phaseStep`
     case 'systemNote':
-      // Loop-authored nudges mark the job as damped for the UI summary.
-      if (job) stamp(job, 'damper');
+      // A note that the order's pictures are no longer sent is told under the order; a picture the check
+      // did not pass leaves the record. Every other loop-authored nudge marks the job as damped for the UI summary.
+      if (job && e.note === 'picture-shed') job.picturesUnsent = 'size';
+      else if (job && e.note === 'picture-blocked') { job.picturesUnsent = 'check'; delete job.pictures; }
+      else if (job) stamp(job, 'damper');
       break;
     case 'compaction':
       if (job) stamp(job, 'compaction');

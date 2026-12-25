@@ -1,6 +1,7 @@
 /** What the page shows of the library's texts: the app's own names in the interface language, and a
  *  numbered placeholder, anonymous or no folder while a text waits for the background review. */
-import { builtInFolderOf, type BlueprintRecord, type BlueprintTextPart, type BuiltInFolder } from '../../../io/blueprint';
+import { BLUEPRINT_NAME_MAX, builtInFolderOf, type BlueprintRecord, type BlueprintTextPart, type BuiltInFolder } from '../../../io/blueprint';
+import { uniqueName } from '../../../core/base/text';
 import { EXAMPLE_BLUEPRINT_NAMES, EXAMPLE_FOLDERS, FOLDER_NAMES } from '../../../config/blueprints/names';
 import { LOCALES, type Locale } from '../../../core/model/locale';
 import { translate, translateFor } from '../../../i18n/context';
@@ -115,3 +116,18 @@ export function folderNameProblem(name: string, folder: string | null, folders: 
 
 /** The names the library's folders show. */
 export const shownFolderNames = (): string[] => editorBlueprintLibrary().folders().map(blueprintFolderName);
+
+/** The names the blueprints `records` stand under, as stored and, for the app's own, as shown now:
+ *  what a new blueprint's name must not repeat. */
+export function blueprintNamesHeld(records: readonly BlueprintRecord[]): string[] {
+  return records.flatMap((r) => (r.appName ? [r.name, appNameOf(r)] : [r.name]));
+}
+
+/** `name` as a new blueprint takes it among the names `taken`: numbered where one of them is it already. */
+export const freeBlueprintName = (name: string, taken: Iterable<string>): string => uniqueName(name, taken, BLUEPRINT_NAME_MAX);
+
+/** Whether a blueprint other than `id` shows `name`, trimmed, which a rename may not take. */
+export function blueprintNameTaken(id: string, name: string): boolean {
+  const asked = name.trim();
+  return shownBlueprints().some((r) => r.id !== id && r.name === asked);
+}

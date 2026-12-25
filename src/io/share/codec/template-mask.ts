@@ -7,7 +7,9 @@ interface MaskSpec {
   readonly rows: string;
 }
 
-/** Frozen buildable-coordinate masks. Revisions are append-only wire data. */
+/** Frozen buildable-coordinate masks. Revisions are append-only wire data, and revision 1 is closed: a map
+ *  frame names a built-in planet by its place in revision 1's key order (`frozenTemplateIds`) and takes the
+ *  place after the last to mean an id follows as text, so a planet added there would move that place. */
 const MASK_REVISIONS: Readonly<Record<number, Readonly<Record<string, MaskSpec>>>> = {
   1: {
     hexia: {
@@ -22,6 +24,9 @@ const MASK_REVISIONS: Readonly<Record<number, Readonly<Record<string, MaskSpec>>
     },
   },
 };
+
+/** The planets of the first mask revision, in its order: the place a frame names a built-in planet by. */
+export const frozenTemplateIds = (): readonly string[] => Object.keys(MASK_REVISIONS[1]!);
 
 const CACHE = new Map<string, Uint8Array>();
 

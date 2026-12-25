@@ -14,12 +14,11 @@ import attribution from '../../../../../NOTICE?raw';
  */
 
 import { useEffect, useRef, type CSSProperties } from 'react';
-import { motion } from 'framer-motion';
 import { useLocale, useT } from '../../../../i18n/context';
 import { font, radii } from '../../../design/styles';
 import { MUTED } from '../../../design/tokens';
-import { skin, windowIconButton } from '../../../design/window-skin';
-import { BackIcon } from '../../../primitives/marks/line-glyphs';
+import { skin } from '../../../design/window-skin';
+import { WindowBack } from '../../../primitives/window/Window';
 import { useSurfaceZoom, useDevicePixelRatio, useReadableWeight } from '../../../design/scale';
 import { isDenseScript, roleFont, TEXT_ROLES, weightVars } from '../../../design/text-weight';
 import { SegmentedControl } from '../../../primitives/controls/SegmentedControl';
@@ -31,7 +30,6 @@ import { DISCLOSED_PROVIDERS } from './providers-list';
 import { BUNDLED_LICENSES } from '../../../../assets/bundled-licenses';
 import { LegalMarkdown } from '../../../primitives/LegalMarkdown';
 import { LOCALE_INFO, localeTag } from '../../../../i18n/locale-info';
-import { useInteractionProfiles } from '../../../design/input-mode';
 
 interface LegalDocViewProps {
   id: DocId;
@@ -113,7 +111,6 @@ const footerBar: CSSProperties = {
 
 export default function LegalDocView({ id, lang, onLang, onBack, onInternalLink }: LegalDocViewProps) {
   const t = useT();
-  const profiles = useInteractionProfiles();
   const weightAt = useReadableWeight();
   const zoom = useSurfaceZoom();
   const dpr = useDevicePixelRatio();
@@ -146,15 +143,7 @@ export default function LegalDocView({ id, lang, onLang, onBack, onInternalLink 
   return (
     <div style={container}>
       <header style={headerRow}>
-        <motion.button
-          type="button"
-          onClick={onBack}
-          aria-label={t('legal.back')}
-          style={windowIconButton}
-          {...profiles.tile}
-        >
-          <BackIcon size={18} />
-        </motion.button>
+        <WindowBack label={t('legal.back')} onPress={onBack} />
 
         <h2 ref={titleRef} tabIndex={-1} style={{ ...titleStyle, fontWeight: weightAt(TEXT_ROLES.lead.weight, TEXT_ROLES.lead.px) }}>
           {t(meta.titleKey)}

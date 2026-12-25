@@ -176,7 +176,7 @@ const TRAIT_VALIDATORS: { [K in PlacementTrait['type']]: TraitEntry<K> } = {
   },
 
   surfaceCoating: {
-    description: 'A coating laid over the ground: pavement on layer 0, the default, or a transparent surface print on a layer above it. Coatings on different layers coexist, and each cell holds one per layer. Its footprint needs terrain that is not water.',
+    description: 'A coating laid over the ground: pavement on layer 0, the default, or a transparent surface print on a layer above it. Coatings on different layers coexist, and each cell holds one per layer. Its footprint needs terrain that is not water. With `uncut`, the surface draws every tile whole and a tile of it holds no corner cut.',
     validate(_trait, { state, footprint, fail }) {
       const offenders = footprint.filter((coord) => {
         const cell = getCell(state.cells, coord.x, coord.y);
@@ -211,7 +211,7 @@ const TRAIT_VALIDATORS: { [K in PlacementTrait['type']]: TraitEntry<K> } = {
 
   // Evidence = the footprints of the objects too close.
   exclusionRadius: {
-    description: 'Keeps `radius` open cells between its footprint and that of every other item carrying the trait, diagonals included; of two such items the larger radius applies. An item whose trait names roles in `from` keeps that ground only from carriers of those roles (`home`, a structure people live in; `amenity`, one that serves them) and stands beside every other carrier: a sapling keeps it from houses and facilities and stands beside a tree or another sapling.',
+    description: 'Keeps `radius` open cells between its footprint and that of every other item carrying the trait, diagonals included; of two such items the larger radius applies. An item whose trait names roles in `from` keeps that ground only from carriers of those roles (`canopy`, a tree or its sapling; `home`, a structure people live in; `amenity`, one that serves them) and stands beside every other carrier: a house or a facility keeps it from trees and saplings and stands against another house or facility, and a sapling keeps it from houses and facilities and stands beside a tree or another sapling.',
     validate(_trait, { item, cmd, state, fail }) {
       const clash = spacingClash(state, item, objectRect(cmd.object, item), cmd.object.id);
       if (!clash) return [];
@@ -224,7 +224,7 @@ const TRAIT_VALIDATORS: { [K in PlacementTrait['type']]: TraitEntry<K> } = {
     validate: passive,
   },
   groundZones: {
-    description: `The ground its footprint may stand on, which V-ZONE-01 judges: wholly on ${BUILDABLE_ZONES} (\`onGrass\`), wholly on ${SAND} (\`onSand\`), or across the two (\`acrossBoundary\`). An item without the trait stands wholly on ${BUILDABLE_ZONES}.`,
+    description: `The ground its footprint may stand on, which V-ZONE-01 judges: wholly on ${BUILDABLE_ZONES} (\`onGrass\`), wholly on ${SAND} (\`onSand\`), or across the two (\`acrossBoundary\`), which also lets it stand on a quarter of a shore rim cell whose nearest corner a sand cell touches. An item without the trait stands wholly on ${BUILDABLE_ZONES}.`,
     validate: passive,
   },
   // Read by `state/objects/object-geometry:hasHalfStep`; an item without it is what the fractional-position
@@ -234,7 +234,7 @@ const TRAIT_VALIDATORS: { [K in PlacementTrait['type']]: TraitEntry<K> } = {
     validate: passive,
   },
   surfaces: {
-    description: 'The surfaces it may stand on, `on`: `ground` (bare ground or a mountain top), `water` (where it stands at the water\'s own layer) or `table` (the top of an item carrying `tableTop`). Every terrain cell its footprint rests on is of one surface it allows, never part on one and part on another; on a table its footprint lies wholly within the table\'s, never partly. An item without the trait stands on ground only.',
+    description: 'The surfaces it may stand on, `on`: `ground` (bare ground or a mountain top), `water` (where it stands at the water\'s own layer) or `table` (the top of an item carrying `tableTop`). Every terrain cell its footprint rests on is of one surface it allows, never part on one and part on another; on a table its footprint lies wholly within the table\'s top, never partly. An item without the trait stands on ground only.',
     validate(_trait, { item, cmd, state, footprint, pos, fail }) {
       const terrain = terrainSurfacesOf(item);
       if (ridesTables(item)) {
@@ -253,7 +253,7 @@ const TRAIT_VALIDATORS: { [K in PlacementTrait['type']]: TraitEntry<K> } = {
   },
   // Read by `state/objects/table-top.ts`, which finds what stands on a table from footprints alone.
   tableTop: {
-    description: 'A table: an item whose `surfaces` include `table` stands on its top, `height` cells above the ground the table stands on, wherever its footprint lies wholly within the table\'s. It shares cells with that table alone, never with another item on it, and moves, turns, flips, copies and deletes with the table.',
+    description: 'A table: an item whose `surfaces` include `table` stands on its top, `height` cells above the ground the table stands on, wherever its footprint lies wholly within the top. The top is the table\'s whole footprint, or the part of it `over` names (`x`, `y`, `w`, `h` in cells from the footprint\'s top-left corner at rotation 0), which turns with the table; no item stands on the rest of such a table. An item on the top shares cells with that table alone, never with another item on it, and moves, turns, flips, copies and deletes with the table.',
     validate: passive,
   },
   // Read by V-PLACE-OVERLAP, the object index's pick order and the 2D object layer.

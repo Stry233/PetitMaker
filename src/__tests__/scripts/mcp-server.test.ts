@@ -244,11 +244,10 @@ describe('the file mode\'s rules about files', () => {
 
     expect((await called(send, 'session_open_map', { path: first })).isError).toBe(false);
     await called(send, 'paint_terrain', PAINT);
-    for (const path of [first, 'town.json', 'TOWN.json']) {
-      const refused = await called(send, 'session_save_map', { path, overwrite: true });
-      // A file system that tells capitals apart holds no such file, so that name is a new file there.
-      if (path === 'TOWN.json' && !refused.isError) { rmSync(join(dir, path)); continue; }
-      expect(refused.isError, path).toBe(true);
+    // Only a file system blind to capitals holds the opened file under TOWN.json as well.
+    const caseBlind = existsSync(join(dir, 'TOWN.json'));
+    for (const path of caseBlind ? [first, 'town.json', 'TOWN.json'] : [first, 'town.json']) {
+      expect((await called(send, 'session_save_map', { path, overwrite: true })).isError, path).toBe(true);
     }
     expect(readFileSync(first, 'utf8')).toBe(original);
     const beside = join(dir, 'town.edited.json');

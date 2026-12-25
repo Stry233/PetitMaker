@@ -45,8 +45,8 @@ import { useEditorStore } from '../../state/store';
 import { regionOf, regionOnScreen, regionToolFields } from '../../state/editing/region';
 import type { TextKey, Translate } from '../../i18n/keys';
 import { generateTerrain } from '../../tools/generation';
-import { generateDesigned, type DesignedContext } from '../../tools/generation/designer';
-import type { GenerateConfig } from '../../tools/generation/recipe';
+import type { DesignedOutcome } from '../../tools/generation/designer';
+import type { DesignedConfig, GenerateConfig } from '../../tools/generation/recipe';
 import { createRegionBrush, type RegionBrush } from '../../tools/pointer/region';
 import type { RegionRequest, RegionTool } from '../../state/editing/vocabulary';
 import { cellSet } from '../../core/grid/grids';
@@ -615,15 +615,12 @@ export class SandboxWorld {
   }
 
   /** Design a planet on this world, as Generate does; `onCommand` hears each command it lands. */
-  generateDesigned(
-    recipe: Omit<DesignedContext, 'state' | 'execute' | 'reg'>, onCommand?: (cmd: Command) => void,
-  ): ReturnType<typeof generateDesigned> {
-    return generateDesigned({
+  generateDesigned(recipe: Omit<DesignedConfig, 'algorithm'>, onCommand?: (cmd: Command) => void): DesignedOutcome {
+    return generateTerrain({
       state: this.state,
       execute: (cmd) => { onCommand?.(cmd); return this.execute(cmd); },
       reg: this.kit.registry,
-      ...recipe,
-    });
+    }, { algorithm: 'designed', ...recipe }).designed!;
   }
 
   /** Run a maze or stencil recipe on this world, as Generate does. */

@@ -6,6 +6,7 @@
  */
 import * as PIXI from 'pixi.js-legacy';
 import type { GridState } from '../../../core/model/types';
+import type { CellEdges } from '../../../core/model/annotation/dimensions';
 import { type MapFrame } from '../../../core/grid/map-chunks';
 import { cellsCaptureFrame, mapCaptureFrame } from '../../../core/grid/capture-frame';
 import { TILE_SIZE } from '../geometry/world';
@@ -90,7 +91,7 @@ export class LiveCapture {
       }
       const region = frameRegion(frame);
       if (region.width <= 0 || region.height <= 0) return null;
-      return this.bake(region, regionResolution(this.host.app.renderer, region, maxPx), this.chrome(includeGrid));
+      return this.bake(region, regionResolution(this.host.app.renderer, region, maxPx), this.chrome(includeGrid), frame);
     });
   }
 
@@ -105,7 +106,7 @@ export class LiveCapture {
       const frame = mapCaptureFrame(state.template);
       const world = new PIXI.Rectangle(region.x + frame.x * TILE_SIZE, region.y + frame.y * TILE_SIZE, region.w, region.h);
       if (world.width <= 0 || world.height <= 0) return null;
-      return this.bake(world, resolution, this.chrome(includeGrid));
+      return this.bake(world, resolution, this.chrome(includeGrid), frame);
     });
   }
 
@@ -167,9 +168,10 @@ export class LiveCapture {
   private layerCanvas(state: GridState, maxPx: number, hidden: PIXI.Container[]): HTMLCanvasElement | null {
     const recull = this.host.uncull();
     try {
-      const region = frameRegion(mapCaptureFrame(state.template));
+      const frame = mapCaptureFrame(state.template);
+      const region = frameRegion(frame);
       if (region.width <= 0 || region.height <= 0) return null;
-      return this.bake(region, regionResolution(this.host.app.renderer, region, maxPx), hidden);
+      return this.bake(region, regionResolution(this.host.app.renderer, region, maxPx), hidden, frame);
     } catch {
       return null;
     } finally {
@@ -189,9 +191,10 @@ export class LiveCapture {
   /**
    * Renders `region` of the world at `resolution` into a canvas with `hidden` off. A capture that
    * keeps the reference grid bakes the same grid the editor draws (sub, cell and chunk lines) at
-   * the capture's resolution, and the editor's own grid is put back after.
+   * the capture's resolution, and the editor's own grid is put back after. `frame` is the whole
+   * picture's, of which `region` may be one tile: the notes keep their badges inside it.
    */
-  private bake(region: PIXI.Rectangle, resolution: number, hidden: PIXI.Container[]): HTMLCanvasElement | null {
+  private bake(region: PIXI.Rectangle, resolution: number, hidden: PIXI.Container[], frame: MapFrame): HTMLCanvasElement | null {
     const { app, worldContainer: world, annotationLayer, gridLayer } = this.host;
     const grid = !hidden.includes(gridLayer.container);
     if (grid) gridLayer.drawForCapture(resolution);
@@ -204,7 +207,7 @@ export class LiveCapture {
       rotation: world.rotation, pivotX: world.pivot.x, pivotY: world.pivot.y,
     };
     hidden.forEach((c) => { c.visible = false; });
-    annotationLayer.setCellPixels(resolution * TILE_SIZE, true);
+    annotationLayer.setPictureCellPixels(resolution * TILE_SIZE, frameEdges(frame));
     world.setTransform();
     world.updateTransform(); // ensure the identity matrix is current before generateTexture bakes it
     try {
@@ -217,6 +220,11 @@ export class LiveCapture {
       this.host.requestRender();
     }
   }
+}
+
+/** A capture frame as its edges in cells. */
+export function frameEdges(frame: MapFrame): CellEdges {
+  return { left: frame.x, top: frame.y, right: frame.x + frame.width, bottom: frame.y + frame.height };
 }
 
 /** A capture frame in cells as the world px rectangle a bake renders. */
@@ -247,4 +255,47 @@ export function bakeRegion(renderer: PIXI.IRenderer, world: PIXI.Container, regi
   const rt = renderer.generateTexture(world, { resolution, region, multisample: PIXI.MSAA_QUALITY.NONE });
   try { return renderer.extract.canvas(rt) as HTMLCanvasElement; }
   finally { rt.destroy(true); }
+}
+
+/** Premultiplied RGBA bytes as straight ones, each colour held to 255. A GPU may round a saturated
+ *  colour one step above its alpha; a division that lets that wrap round turns the colour to
+ *  nothing, as the renderer's own extract does in WebKit with a zone's wash. */
+export function straightAlpha(premultiplied: Uint8Array): Uint8ClampedArray<ArrayBuffer> {
+  const out = new Uint8ClampedArray(premultiplied.length);
+  for (let i = 0; i < premultiplied.length; i += 4) {
+    const alpha = premultiplied[i + 3]!;
+    if (alpha === 0) continue;
+    const k = 255 / alpha;
+    out[i] = premultiplied[i]! * k;
+    out[i + 1] = premultiplied[i + 1]! * k;
+    out[i + 2] = premultiplied[i + 2]! * k;
+    out[i + 3] = alpha;
+  }
+  return out;
+}
+
+/** `bakeRegion` for a world drawn over nothing, its transparency kept for a picture laid over
+ *  another: the render target is read back and taken out of premultiplied form here
+ *  (`straightAlpha`). A renderer without a GL context keeps straight colour and extracts as ever. */
+export function bakeRegionClear(renderer: PIXI.IRenderer, world: PIXI.Container, region: PIXI.Rectangle, resolution: number): HTMLCanvasElement {
+  const rt = renderer.generateTexture(world, { resolution, region, multisample: PIXI.MSAA_QUALITY.NONE });
+  try {
+    const gl = (renderer as unknown as { gl?: WebGLRenderingContext }).gl;
+    if (!gl || typeof gl.readPixels !== 'function') return renderer.extract.canvas(rt) as HTMLCanvasElement;
+    (renderer as PIXI.Renderer).renderTexture.bind(rt);
+    const scale = rt.baseTexture.resolution;
+    const width = Math.max(Math.round(rt.frame.width * scale), 1);
+    const height = Math.max(Math.round(rt.frame.height * scale), 1);
+    const pixels = new Uint8Array(4 * width * height);
+    gl.readPixels(Math.round(rt.frame.x * scale), Math.round(rt.frame.y * scale), width, height, gl.RGBA, gl.UNSIGNED_BYTE, pixels);
+    const canvas = document.createElement('canvas');
+    canvas.width = width;
+    canvas.height = height;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return renderer.extract.canvas(rt) as HTMLCanvasElement;
+    ctx.putImageData(new ImageData(straightAlpha(pixels), width, height), 0, 0);
+    return canvas;
+  } finally {
+    rt.destroy(true);
+  }
 }

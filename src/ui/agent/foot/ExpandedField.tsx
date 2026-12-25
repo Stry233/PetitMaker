@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type MutableRefObject } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type ClipboardEvent, type CSSProperties, type MutableRefObject } from 'react';
 import { createPortal } from 'react-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import { useT } from '../../../i18n/context';
@@ -9,7 +9,7 @@ import { FIELD_INPUT_CLASS, FIELD_WRAP_CLASS } from '../../design/focus-source';
 import { ActionButton } from '../../primitives/controls/ActionButton';
 import { framerMotion } from '../../design/motion';
 import { visualRect } from '../../design/visual-rect';
-import { subscribeViewportSize } from '../../../platform/device/viewport-space';
+import { subscribeViewportSize } from '../../../platform/device/viewport/viewport-space';
 import { routeSurfaceKeyDown, useSurfaceScope } from '../../primitives/surface/surface-scope';
 import { roleFont } from '../../design/text-weight';
 import { FIELD_LINE, FIELD_RADIUS } from './metrics';
@@ -25,7 +25,7 @@ export interface SeatRect { left: number; top: number; width: number; height: nu
  * on close, uses an explicit reduced-motion gate for box values, and leaves the panel interactive.
  */
 export function ExpandedField({
-  anchor, open, seat, reduced, value, placeholder, disabled, onChange, onSend, onClose,
+  anchor, open, seat, reduced, value, placeholder, disabled, onChange, onPaste, onSend, onClose,
 }: {
   anchor: MutableRefObject<HTMLDivElement | null>;
   open: boolean;
@@ -36,6 +36,8 @@ export function ExpandedField({
   placeholder: string;
   disabled: boolean;
   onChange(next: string): void;
+  /** Takes what is pasted before the text does, as the field at rest does. */
+  onPaste?(event: ClipboardEvent<HTMLTextAreaElement>): void;
   onSend(): void;
   onClose(): void;
 }) {
@@ -110,6 +112,7 @@ export function ExpandedField({
                 value={value}
                 placeholder={placeholder}
                 onChange={(e) => onChange(e.target.value)}
+                {...(onPaste ? { onPaste } : {})}
                 {...composition.bind}
                 onKeyDown={(e) => { if (composition.owns(e)) e.stopPropagation(); }}
                 style={CARD_FIELD_STYLE}

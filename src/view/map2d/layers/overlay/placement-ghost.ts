@@ -47,16 +47,13 @@ export function paintItemSprite(g: PIXI.Sprite, obj: PlacedObject, valid: boolea
   return true;
 }
 
-/** One road surface layer over the ghost map: its slot, the mask that cuts it and its surfaces. */
+/** The road surface layer over the ghost map: its slot, the mask that cuts it and its surfaces. */
 interface RoadLayer { slot: PIXI.Container; mask: PIXI.Graphics; surfaces: RoadSurfaces | null }
-
-const roadLayer = (): RoadLayer => ({ slot: new PIXI.Container(), mask: new PIXI.Graphics(), surfaces: null });
 
 export class PlacementGhost {
   /** `map` is the map the overlay stands over, which a road ghost lays its tiles on. */
   constructor(private readonly host: OverlayHost, private readonly map: () => GridState | null) {
-    const { own, beside } = this.roadLayers;
-    this.laySlot.addChild(beside.slot, own.slot, beside.mask, own.mask, this.blockGraphics);
+    this.laySlot.addChild(this.roadLayer.slot, this.roadLayer.mask, this.blockGraphics);
   }
 
   /** The host's render request as a value, for callbacks that fire later. */
@@ -78,8 +75,8 @@ export class PlacementGhost {
   private roadGhostVersion = 0;
   /** The lookup the road ghost's surface reads. */
   private roadLookup: RoadLookup | null = null;
-  /** Two road surface layers over the same ghost map: the ghost's own, and the tiles it joins. */
-  private readonly roadLayers = { own: roadLayer(), beside: roadLayer() };
+  /** The road ghost's surface over the ghost map, cut to the ghost's own cells beside the map's roads. */
+  private readonly roadLayer: RoadLayer = { slot: new PIXI.Container(), mask: new PIXI.Graphics(), surfaces: null };
 
   private bodySprite: PIXI.Sprite | null = null;
 
@@ -132,8 +129,7 @@ export class PlacementGhost {
   /** Takes down what the last placement laid: its blocks and its road surfaces. */
   clearLay(): void {
     this.blockGraphics.clear();
-    this.roadLayers.own.slot.visible = false;
-    this.roadLayers.beside.slot.visible = false;
+    this.roadLayer.slot.visible = false;
   }
 
   /**
@@ -277,7 +273,9 @@ export class PlacementGhost {
     this.repaint();
   }
 
-  /** Road tiles through the road surfaces the map draws, over a copy of the map holding only them. */
+  /** Road tiles through the road surfaces the map draws, over a copy of the map holding them and
+   *  the roads round them, worn in the ghost's tint. Those roads only shape the tiles and stay as
+   *  the map draws them, so beside any the surface is cut to the tiles' own cells. */
   private paintRoads(tiles: readonly PlacedObject[], valid: boolean): void {
     const live = this.map();
     if (!live) return;
@@ -285,16 +283,7 @@ export class PlacementGhost {
     this.roadGhost = ghost.state;
     this.roadLookup = ghost.roads;
     this.roadOrigin = ghost.origin;
-    // A refused ghost is cut to its own tiles to take the tint; the tiles it joins draw again, cut
-    // to their cells, in their own colours.
-    const cut = !valid && ghost.beside.length > 0;
-    this.drawRoadLayer(this.roadLayers.own, ghostTint(valid), cut ? tiles : null);
-    this.roadLayers.beside.slot.visible = false;
-    if (cut) this.drawRoadLayer(this.roadLayers.beside, ghostTint(true), ghost.beside);
-  }
-
-  /** One road layer's surfaces, worn in `tint`, cut to `cells` (the whole surface for null). */
-  private drawRoadLayer(layer: RoadLayer, tint: number, cells: readonly PlacedObject[] | null): void {
+    const layer = this.roadLayer, tint = ghostTint(valid);
     layer.surfaces ??= new RoadSurfaces({
       container: () => layer.slot,
       requestRender: this.repaint,
@@ -311,13 +300,14 @@ export class PlacementGhost {
       if (node instanceof PIXI.Container) for (const child of node.children) wear(child);
     };
     wear(layer.slot);
+    const cut = ghost.beside.length > 0;
     layer.mask.clear();
-    if (cells) {
+    if (cut) {
       layer.mask.beginFill(0xffffff, 1);
-      for (const o of cells) layer.mask.drawRect(o.position.x * TILE_SIZE, o.position.y * TILE_SIZE, TILE_SIZE, TILE_SIZE);
+      for (const o of tiles) layer.mask.drawRect(o.position.x * TILE_SIZE, o.position.y * TILE_SIZE, TILE_SIZE, TILE_SIZE);
       layer.mask.endFill();
     }
-    layer.slot.mask = cells ? layer.mask : null;
+    layer.slot.mask = cut ? layer.mask : null;
     layer.slot.visible = true;
   }
 

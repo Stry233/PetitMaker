@@ -1,6 +1,6 @@
 /** The planet level: the Luca Arbor level whose farm plots a map may hold, stepped with − and + either
  *  side of it, the plots it allows read under it; + past the last level reaches no limit. */
-import { useEffect, useLayoutEffect, useRef, type CSSProperties, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react';
+import { useLayoutEffect, useRef, type CSSProperties, type ReactNode } from 'react';
 import { AnimatePresence, animate, motion, useIsPresent, useMotionValue, useReducedMotionConfig, useTransform, type MotionValue } from 'framer-motion';
 import { cursors, radii } from '../../../design/styles';
 import { skin } from '../../../design/window-skin';
@@ -12,7 +12,8 @@ import { pressCommand } from '../../../../editor/commands/run';
 import { useEditorStore } from '../../../../state/store';
 import { useT } from '../../../../i18n/context';
 import { FARM_PLOTS, farmPlotsAt, type PlanetLevelSetting } from '../../../../core/game/profile';
-import { GESTURE_TIMING, STEP_REPEAT_MS, modalityOf } from '../../../../platform/input/gesture-timing';
+import { STEP_REPEAT_MS } from '../../../../platform/input/gesture-timing';
+import { usePressRepeat } from '../../../primitives/controls/use-press-repeat';
 
 /** The − and + discs, in css px. */
 const DISC = 28;
@@ -169,20 +170,10 @@ export function PlanetLevelChoice() {
     pressCommand('settings.planet_level', { value: String(next) });
     return true;
   };
-  const repeat = useRef<number | undefined>(undefined);
-  const stop = () => { window.clearTimeout(repeat.current); repeat.current = undefined; };
-  useEffect(() => stop, []);
-  const press = (towards: 1 | -1) => (e: ReactPointerEvent) => {
-    if (e.button > 0) return;
-    stop();
-    if (!step(towards, false)) return;
-    const again = () => { repeat.current = step(towards, true) ? window.setTimeout(again, STEP_REPEAT_MS) : undefined; };
-    repeat.current = window.setTimeout(again, GESTURE_TIMING[modalityOf(e)].holdMs);
-  };
-  const buttonFor = (towards: 1 | -1, target: PlanetLevelSetting | null) => ({
-    'aria-label': name(target), unavailable: target === null, style: disc(target === null),
-    onPointerDown: press(towards), onPointerUp: stop, onPointerLeave: stop, onPointerCancel: stop,
-    onClick: (e: ReactMouseEvent) => { if (e.detail === 0) step(towards, false); },
+  const lowerHeld = usePressRepeat((held) => step(-1, held), STEP_REPEAT_MS);
+  const higherHeld = usePressRepeat((held) => step(1, held), STEP_REPEAT_MS);
+  const buttonFor = (repeat: typeof lowerHeld, target: PlanetLevelSetting | null) => ({
+    'aria-label': name(target), unavailable: target === null, style: disc(target === null), ...repeat,
   });
   // The way the last change went, and whether a held button made it, kept until the setting changes again.
   const last = useRef({ setting, dir: 1, held: false });
@@ -196,7 +187,7 @@ export function PlanetLevelChoice() {
     <div style={panel} role="group" aria-label={label}>
       <span style={quiet}>{label}</span>
       <span style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-        <ActionButton interaction="tile" type="button" {...buttonFor(-1, lower)}>
+        <ActionButton interaction="tile" type="button" {...buttonFor(lowerHeld, lower)}>
           <MinusIcon size={13} bold />
         </ActionButton>
         <output aria-label={unlimited ? t('modal.settings_planet_level_unlimited')
@@ -205,7 +196,7 @@ export function PlanetLevelChoice() {
             {unlimited ? <InfinityIcon size={28} /> : <RollNumber value={setting} dir={dir} held={held} height={LEVEL_LINE} />}
           </Roll>
         </output>
-        <ActionButton interaction="tile" type="button" {...buttonFor(1, higher)}>
+        <ActionButton interaction="tile" type="button" {...buttonFor(higherHeld, higher)}>
           <PlusIcon size={13} />
         </ActionButton>
       </span>

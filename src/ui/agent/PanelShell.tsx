@@ -4,7 +4,7 @@
  * the field), assembled from the session projection. Ancestors of the character's seat stay
  * untransformed, because the fixed character is placed from their measured rectangles.
  */
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { motion, useMotionValue, useReducedMotionConfig, useTransform } from 'framer-motion';
 import { callerQuiet, composerRoute, signIn, type JobView, type RepairAct, type TakeBackFacts } from '../../agent/panel';
 import { useT } from '../../i18n/context';
@@ -21,7 +21,10 @@ import { HEAD_SLOT, setHeadSeat, setPanelCarriage } from './character/seat';
 import { Field } from './foot/Field';
 import { Foot } from './foot/Foot';
 import { NoteChips } from './foot/NoteChips';
-import { RegionButton, RegionChip } from './foot/region-chip';
+import { setPictureTaker } from '../../platform/channels/picture-offer';
+import { AddMenu } from './foot/AddMenu';
+import { focusByKeyboard } from '../design/focus-source';
+import { GivenRow } from './foot/GivenRow';
 import { OutsideRow } from './foot/OutsideRow';
 import { Request } from './foot/Request';
 import { GlyphSprite } from './glyphs/Glyph';
@@ -45,6 +48,7 @@ import { incidentWords } from './derive/repair';
 import { answersWaiting, requestKey, requestOf } from './derive/request';
 import { sessionLayout } from './derive/session-layout';
 import { PanelBody } from './PanelBody';
+import { DesignNotesCell } from './stage/DesignNotesCell';
 import { PastJobs } from './stage/PastJobs';
 import type { PanelShellProps } from './panel-shell-props';
 import type { SetupHandle } from './connection/SetupScreen';
@@ -57,10 +61,14 @@ const BODY_REACH = scrollBleed(CONTROL_CLEARANCE);
 /** How far over its floor the body may stand, in px, while the window still holds the height a request asked for: whole px read under the frame's zoom are off by one. */
 const NEEDS_SLACK = 2;
 
+/** No picture chosen, and the removal a row without pictures never calls. */
+const NO_PICTURES: readonly { from: 'file' | 'view'; src: string }[] = [];
+const noPicture = (): void => {};
+
 /** No records cleared, for a caller that keeps no such marks. */
 const NONE_CLEARED: ReadonlySet<number> = new Set();
 
-export function PanelShell({ panel, connection, outside, records = {}, region: area = {}, dock = {}, verbs, pictures = {} }: PanelShellProps) {
+export function PanelShell({ panel, connection, outside, records = {}, region: area = {}, attach, dock = {}, verbs, pictures = {} }: PanelShellProps) {
   const { view, open = true, visit = 0, now, maxHeight, hosted = false, veiled = false } = panel;
   const { connected, ready = true } = connection;
   /** The name of the agent outside the app that is connected, empty where it gave none; undefined where none is. */
@@ -161,8 +169,15 @@ export function PanelShell({ panel, connection, outside, records = {}, region: a
     else dispatch(served ? { type: 'manage' } : { type: 'setup', entry: 'key' });
   };
 
+  // Measure the welcome before the plate starts moving. Its rows and connection cell must
+  // keep their final heights while the plate reveals them.
+  const [welcomeHeight, setWelcomeHeight] = useState<string>();
+  useLayoutEffect(() => {
+    if (stood.key === 'keyless' && !pinned && jobFrameRef.current) setWelcomeHeight(getComputedStyle(jobFrameRef.current).height);
+  }, [stood.key, pinned, maxHeight]);
+
   // The window changes its height as the settings or setup arrive and leave, as key entry turns to another step or form, and as a mode's panel takes or gives back room under it.
-  const { ref: rootRef } = useSizeGlide<HTMLElement>({ axis: 'height', motionId: 'panel.height', change: `${hugs ? `${stood.key} ${setupFace?.step ?? ''}${setupFace?.address ? ' address' : ''}` : 'job'} ${maxHeight}`, disabled: pinned, resetKey: viewport });
+  const { ref: rootRef, gliding } = useSizeGlide<HTMLElement>({ axis: 'height', motionId: 'panel.height', change: `${hugs ? `${stood.key} ${setupFace?.step ?? ''}${setupFace?.address ? ' address' : ''}` : 'job'} ${maxHeight}`, disabled: pinned, resetKey: viewport });
   // Only the live panel is the character host's moving carriage.
   useEffect(() => {
     if (pictured) return undefined;
@@ -170,9 +185,46 @@ export function PanelShell({ panel, connection, outside, records = {}, region: a
     return () => setPanelCarriage(null);
   }, [pictured]);
 
+  /** Whether the folded row of what the next order carries stands opened. */
+  const [givenOpen, setGivenOpen] = useState(false);
   // The page's region bounds the next order, so it is marked and cleared only where one can be typed: a job in hand keeps the region it was ordered in.
   const ordering = composerRoute(view.phase) === 'order';
-  const regionChip = region && !marking && onClearRegion ? <RegionChip bounds={region} away={!ordering} onClear={onClearRegion} /> : null;
+  const regionRow = region && !marking && onClearRegion ? { bounds: region, away: !ordering, onClear: onClearRegion } : undefined;
+  // A picture goes with an order alone, so the chosen ones and the menu's rows stand only where one can be typed.
+  const chosen = ordering && attach ? attach.chosen : NO_PICTURES;
+  // More than one thing with the order stands folded; the fold closes once nothing is left to fold.
+  const folds = chosen.length > 1 || (chosen.length === 1 && regionRow !== undefined);
+  if (givenOpen && !folds) setGivenOpen(false);
+  /** Whether an order typed now would carry the chosen pictures: a send held for one being read waits only while it would. */
+  const takesGiven = ordering && attach?.reads === true;
+  // A key that takes the last picture off loses the control it stood on: the focus goes to the region's control, else to the text.
+  const lastTaken = useRef(false);
+  const removePicture = (nth: number): void => {
+    const within = document.activeElement?.closest('[data-testid="field-given-row"], [data-testid="field-picture-row"]');
+    lastTaken.current = chosen.length === 1 && within != null && focusByKeyboard();
+    attach?.onRemove(nth);
+  };
+  useLayoutEffect(() => {
+    if (!lastTaken.current || chosen.length > 0) return;
+    lastTaken.current = false;
+    const shell = rootRef.current;
+    const home = shell?.querySelector<HTMLElement>('[data-testid="field-region-chip"] [data-testid="region-chip-clear"]')
+      ?? shell?.querySelector<HTMLElement>('[data-testid="field-input"]');
+    home?.focus();
+  });
+  // One plate stands for what goes with the words, the region's alone or the pictures' with it: one key through
+  // every form, so the plate changes its form in place.
+  const carried = attach && chosen.length > 0 ? (
+    <GivenRow
+      key="carried" pictures={chosen} onRemove={removePicture} open={givenOpen} onToggle={() => setGivenOpen(!givenOpen)}
+      {...(regionRow ? { region: regionRow } : {})}
+      {...(attach.reads ? {} : { unsent: t('agent.add_no_pictures') })}
+    />
+  ) : regionRow ? <GivenRow key="carried" pictures={NO_PICTURES} onRemove={noPicture} region={regionRow} /> : null;
+  // A picture dropped on the page that holds no map comes to the field while it can take one.
+  const takesPictures = open && ordering && !marking && connected && attach?.reads === true;
+  const takePictures = attach?.onFiles;
+  useEffect(() => (takesPictures && takePictures ? setPictureTaker((file) => takePictures([file])) : undefined), [takesPictures, takePictures]);
   const notes = view.queuedSteers.length > 0
     ? <NoteChips steers={view.queuedSteers} {...(verbs.onRecallSteer ? { onRecall: verbs.onRecallSteer } : {})} />
     : null;
@@ -263,7 +315,11 @@ export function PanelShell({ panel, connection, outside, records = {}, region: a
           variants={plateVariants}
           // Framer transitions are not inherited, so the plate repeats the holder's.
           transition={plateTransition}
-          style={{ ...(pinned ? dockedStyle(maxHeight, edge) : panelStyle(maxHeight, hugs, asking || holding)), clipPath: wipe }}
+          style={{
+            ...(pinned ? dockedStyle(maxHeight, edge) : panelStyle(maxHeight, hugs, asking || holding)), clipPath: wipe,
+            ...(gliding && stood.key === 'keyless' && welcomeHeight
+              ? { display: 'grid', gridTemplateRows: `max-content ${welcomeHeight} max-content`, gridTemplateColumns: 'minmax(0, 1fr)' } : {}),
+          }}
         >
           {/* Two hidden sprites supply every symbol the panel's icons and glyphs reference. */}
           <IconSprite />
@@ -313,6 +369,7 @@ export function PanelShell({ panel, connection, outside, records = {}, region: a
                   takeBack={takeBack}
                   proposals={layout.proposing ? panel.proposals : null}
                   pastJobs={pastJobs}
+                  designNotes={<DesignNotesCell focusField={() => focusField.current?.()} />}
                   pictures={pictures}
                   setupRef={setupRef}
                   clearable={layout.clearable}
@@ -331,7 +388,7 @@ export function PanelShell({ panel, connection, outside, records = {}, region: a
           {hugs ? null : (
             <Foot
               // The height asked of the window is among them: a request that asks for room lands with the window's own glide.
-              change={`${requestKey(request)} ${connected} ${agent !== undefined} ${view.queuedSteers.length} ${regionChip !== null} ${view.phase === 'idle'} ${needed}`}
+              change={`${requestKey(request)} ${connected} ${agent !== undefined} ${view.queuedSteers.length} ${view.phase === 'idle'} ${needed}`}
               // The caveat stands under the well only while the assistant waits for an order.
               fieldChange={view.phase === 'idle'}
               // The field stands only while a provider is connected; it arrives and leaves on the foot's glide. An agent
@@ -348,8 +405,21 @@ export function PanelShell({ panel, connection, outside, records = {}, region: a
                 away={gone}
                 marking={marking}
                 {...(notes ? { notes } : {})}
-                {...(regionChip ? { regionChip } : {})}
-                {...(onMarkRegion && ordering ? { regionSeat: <RegionButton bounds={region} marking={marking} onPress={onMarkRegion} /> } : {})}
+                {...(carried ? { carried } : {})}
+                {...(ordering && (onMarkRegion || attach) ? {
+                  addSeat: (
+                    <AddMenu
+                      {...(attach ? { pictures: attach } : {})}
+                      {...(onMarkRegion ? { region: { bounds: region, marking, onPress: onMarkRegion } } : {})}
+                    />
+                  ),
+                } : {})}
+                {...(ordering && attach?.reads ? { onPictureFiles: attach.onFiles } : {})}
+                preparing={takesGiven && attach?.reading === true}
+                // A held send stands only while an order typed now would go as the press meant it: with its pictures,
+                // to this history, from a panel that is open and shown and that the region's brush has not taken.
+                // A move to or from the dock passes through `away` and lets nothing go.
+                holds={takesGiven && !marking && open && !veiled ? `${view.jobs.length} ${view.jobs[0]?.orderSeq ?? ''}` : null}
                 // A standing question takes its answer in the field.
                 answering={settled?.question === true}
                 planning={request?.kind === 'question' && request.ask.scope === 'plan'}

@@ -37,7 +37,10 @@
     },
     {
       "type": "exclusionRadius",
-      "radius": 1
+      "radius": 1,
+      "from": [
+        "canopy"
+      ]
     },
     {
       "type": "groundZones",
@@ -47,6 +50,7 @@
     }
   ],
   "mainColors": [
-    "blue"
+    "blue",
+    "pink"
   ]
 }

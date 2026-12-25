@@ -16,6 +16,7 @@ import { carrying, serializeWithSections } from '../../../../io/save/sections';
 import type { CommandExecutor } from '../../../../core/commands/command-executor';
 import type { HistoryEntry } from '../../../../core/commands/command-apply';
 import { exportable } from '../../../_support/exportable';
+import { bareExecutor } from '../../../_support/kernel';
 
 /** The history section version this build writes. */
 const HISTORY_V = encodeHistory([], 'all').v;
@@ -73,7 +74,8 @@ describe('history codec', () => {
   });
   it('gives a road corner trim from an older save its road before and after, so undo and redo restore it', () => {
     const state = makeState(12, 12);
-    const exec = makeExecutor(state);
+    // Recorded with no rule, as an older build that cut a lone road tile recorded it.
+    const exec = bareExecutor(state);
     const road = { id: 'r-1', catalogId: 'path-overgrown-dirt', position: { x: 4, y: 4 }, rotation: 0 as const, elevation: 0 };
     const placed = structuredClone(road);
     const afterFirst = { ...placed, corners: ['fan', 'square', 'square', 'square'] };
@@ -230,9 +232,11 @@ describe('a real executor history round-trips', () => {
       afterCorners: ['fan', 'square', 'square', 'square'], patchOnly: true, terrainType: TerrainType.Mountain, elevation: 1, patchBase: 0,
     } as TrimCornersCommand).success).toBe(true));
     const road = { id: 'road1', catalogId: 'path-overgrown-dirt', position: { x: 8, y: 8 }, rotation: 0 as const, elevation: 0 };
+    stroke(() => expect(exec.execute({ type: CommandType.PlaceObject, object: { ...road, id: 'road0', position: { x: 7, y: 8 } } }).success).toBe(true));
     stroke(() => expect(exec.execute({ type: CommandType.PlaceObject, object: road }).success).toBe(true));
     const start = exec.beginStroke();
-    expect(exec.execute({ type: CommandType.TrimCorners, x: 8, y: 8, layer: 'road', objectId: road.id, afterCorners: ['fan', 'square', 'square', 'square'] }).success).toBe(true);
+    // The end of a run of two, its lower far corner cut round.
+    expect(exec.execute({ type: CommandType.TrimCorners, x: 8, y: 8, layer: 'road', objectId: road.id, afterCorners: ['square', 'square', 'square', 'fan'] }).success).toBe(true);
     start.commit({ reconcile: false });
     stroke(() => expect(exec.execute(
       { type: CommandType.PaintTerrain, cells: [{ x: 6, y: 2 }], terrainType: TerrainType.Mountain, elevation: 0, ground: CellZone.Grass },

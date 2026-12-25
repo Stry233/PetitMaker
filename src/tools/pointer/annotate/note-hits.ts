@@ -1,10 +1,11 @@
 /** What a press on the notes layer lands on, read in the order both views paint the notes. */
 import type { MacroCoord } from '../../../core/model/types';
-import { zoneCellAt, zoneCellSet, zoneGrid, zoneHasCaption, type ChipNote, type MapAnnotation, type RouteNote, type ZoneNote } from '../../../core/model/annotation/annotations';
+import { zoneCellAt, zoneCellSet, zoneGrid, zoneHasCaption, type ChipNote, type MapAnnotation, type MeasureNote, type RouteNote, type ZoneNote } from '../../../core/model/annotation/annotations';
 import { cellKey } from '../../../core/grid/rect';
 import { annotationInkScale, chipApproxHeightCells, chipApproxWidthCells, INK_CELLS, routeHitDistCells, zoneLabelApproxHeightCells, zoneLabelApproxWidthCells } from '../../../core/model/annotation/text-metrics';
 import { routeSamples, zoneLabelAnchor } from '../../../core/model/annotation/geometry';
-import { dimensionHit, measureDrawing } from '../../../core/model/annotation/dimensions';
+import { rulerHit, rulerSpan } from '../../../core/model/annotation/dimensions';
+import { REFERENCE_CELL_PX } from './route-fit';
 import type { AnnotateContext } from './channel';
 import type { CurveAnchor } from '../../../core/base/spline';
 
@@ -78,6 +79,12 @@ export function chipAt(p: MacroCoord, ctx: AnnotateContext): ChipNote | null {
   return null;
 }
 
+/** Whether a press at `p` lands on measurement `n` as its view draws it: the ruler, its badge and
+ *  its cells, at the cell size the view draws a ruler for. */
+function measureHit(p: MacroCoord, n: MeasureNote, ctx: AnnotateContext): boolean {
+  return rulerHit(p, rulerSpan(n.points, n.flipped), ctx.rulerCellPixels ?? ctx.cellPixels ?? REFERENCE_CELL_PX);
+}
+
 /** Topmost note under a press: chips and captions read over routes, routes over zone bodies, later
  *  notes over earlier. */
 export function hitAt(p: MacroCoord, ctx: AnnotateContext): MapAnnotation | null {
@@ -89,7 +96,7 @@ export function hitAt(p: MacroCoord, ctx: AnnotateContext): MapAnnotation | null
   }
   for (let i = items.length - 1; i >= 0; i--) {
     const n = items[i]!;
-    if (n.kind === 'measure' && dimensionHit(p, measureDrawing(n.points, ink, n.flipped), ink)) return n;
+    if (n.kind === 'measure' && measureHit(p, n, ctx)) return n;
     if (n.kind === 'chip') {
       if (chipContains(p, n, ink, ctx)) return n;
     } else if (n.kind === 'zone' && captionHit(p, n, ink, ctx)) {

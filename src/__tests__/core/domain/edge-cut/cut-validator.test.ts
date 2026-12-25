@@ -118,7 +118,7 @@ describe('validateCut', () => {
     expect(validateCut(state, roadLookup(state), { x: 5, y: 5 }, 'road', anycut)).toBe(false);
   });
 
-  it('endpoint road: valid if connected side preserved', () => {
+  it('endpoint road: one far corner round is valid, both far corners or a straight cut are not', () => {
     const state = makeState(10, 10);
     state.objects.set('r1', {
       id: 'r1', catalogId: 'path-overgrown-dirt',
@@ -128,8 +128,11 @@ describe('validateCut', () => {
       id: 'r2', catalogId: 'path-overgrown-dirt',
       position: { x: 4, y: 5 }, rotation: 0 as const, elevation: 0,
     });
-    const cutRight: Corners = ['square', 'fan', 'square', 'fan'];
-    expect(validateCut(state, roadLookup(state), { x: 5, y: 5 }, 'road', cutRight)).toBe(true);
+    const at = { x: 5, y: 5 };
+    expect(validateCut(state, roadLookup(state), at, 'road', ['square', 'fan', 'square', 'square'])).toBe(true);
+    expect(validateCut(state, roadLookup(state), at, 'road', ['square', 'square', 'square', 'fan'])).toBe(true);
+    expect(validateCut(state, roadLookup(state), at, 'road', ['square', 'fan', 'square', 'fan'])).toBe(false);
+    expect(validateCut(state, roadLookup(state), at, 'road', ['tri-SE', 'tri-SE', 'square', 'square'])).toBe(false);
   });
 });
 

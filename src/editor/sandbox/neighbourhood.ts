@@ -8,7 +8,6 @@
  * verbs reach the 3D scene and its model table, which no worker may carry
  * (`__tests__/ui/eager-bundle.contract.test.ts`).
  */
-import { DOOR } from '../../core/game/profile';
 import { placeObjectCommand, removeObjectCommand } from '../../core/model/command-build';
 import { findTrait } from '../../core/model/catalog/traits';
 import { getCatalogItem } from '../../state/catalog/catalog';
@@ -23,16 +22,17 @@ import { getMapTemplate } from '../../config/maps';
 import { createDefaultRegistry } from '../../rules/index';
 import { widestExclusion } from '../../rules/placement/spacing';
 import { detachedContext, paint } from '../../tools/macros';
-import { generateDesigned } from '../../tools/generation/designer';
+import { FORECOURT } from '../../tools/placement';
+import { generateTerrain } from '../../tools/generation';
 import { clearGenerated } from '../operations/generate';
 
 /** One fixed designed run, as Generate hands it to the designer, so every visit sees the same neighbourhood. */
-const SCENE_RECIPE = { seed: 20260830, richness: 0.9, maxElevation: 4, mode: 'mixed', region: null } as const;
+const SCENE_RECIPE = { algorithm: 'designed', seed: 20260830, richness: 0.9, maxElevation: 4, mode: 'mixed', region: null } as const;
 
-/** Cells cleared around a plot: the deepest reach a rule has from a placement into its
- *  surroundings, a house's doorstep, which also covers the spacing a neighbour keeps and the cell a
- *  flat footprint's sweep reaches, so no rule reaches from the neighbourhood into the scene. */
-const PLOT_MARGIN = Math.ceil(DOOR.riseDepth);
+/** Cells cleared around a plot: as deep as the forecourt the neighbourhood's houses were seated
+ *  with, which also covers the spacing a neighbour keeps and the cell a flat footprint's sweep
+ *  reaches, so no rule reaches from the neighbourhood into the scene. */
+const PLOT_MARGIN = Math.ceil(FORECOURT.open);
 
 /** The cells a scene acts on, and the one-per-map items it places, which come off the neighbourhood
  *  so they stay free to place. */
@@ -50,7 +50,7 @@ function plotClearing(cells: Rect): Rect {
 export function sceneNeighbourhood(templateId: string | undefined): GridState {
   const kit = editingOn(createGridState(getMapTemplate(templateId)));
   const stroke = kit.executor.beginStroke();
-  generateDesigned({ state: kit.state, execute: (cmd) => kit.executor.execute(cmd), reg: kit.registry, ...SCENE_RECIPE });
+  generateTerrain({ state: kit.state, execute: (cmd) => kit.executor.execute(cmd), reg: kit.registry }, SCENE_RECIPE);
   stroke.commit();
   return kit.state;
 }

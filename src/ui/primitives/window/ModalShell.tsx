@@ -12,6 +12,7 @@ import { cozyPanel, WINDOW_ICON_BUTTON } from '../../design/window-skin';
 import { useViewportSize } from '../../design/scale';
 import { useGlidingChromeLift } from '../surface/chrome-layer';
 import { useLayoutShape } from '../../design/input-mode';
+import { useStandsFrozen } from '../surface/freeze';
 import { useOverlayLock } from '../surface/use-overlay-lock';
 import { useOpenCount } from './use-open-count';
 import { SurfaceOwner, useSurfaceScope, focusableWithin } from '../surface/surface-scope';
@@ -113,8 +114,9 @@ export interface ModalShellProps {
    *  via `overflow:hidden` in `cardStyle`). Size rides on `initial` too, so the
    *  first open mounts at these values instead of tweening to them from the
    *  content's own width. `cap` still applies as a hard CSS cap on top. Omit
-   *  for a static card (every other modal). */
-  motionSize?: { width: number; height: number };
+   *  for a static card (every other modal). A height of `auto` is the height of what the card
+   *  holds, on an upright screen too, where a numbered height fills the span. */
+  motionSize?: { width: number; height: number | 'auto' };
   cardStyle?: CSSProperties;
   /** Style overrides merged onto the backdrop, after `cozyOverlay`. Omit for the plain
    *  dim/blur/click-to-close backdrop. */
@@ -273,6 +275,8 @@ function ModalCard({ helpTarget, open, onClose, onEntered, width, height, cap, c
   // fingertip. Published on the card, the one element that carries the surface's `zoom`, with the
   // weights resolved for it; every token and label inside inherits them.
   const { zoom: chrome, weights } = useGlidingChromeLift(preview ? undefined : WINDOW_ICON_BUTTON);
+  // A window its owner marked stands through a freeze of the page (`surface/freeze.tsx`).
+  const stands = useStandsFrozen();
   // A piece of the chrome's morph, so an input-mode switch carries the card to its new size: its
   // outline exactly, though its content re-flows to another shape.
   const morph = useMorph(`window-${useId()}`, 'card');
@@ -313,7 +317,7 @@ function ModalCard({ helpTarget, open, onClose, onEntered, width, height, cap, c
   const tall = height != null || motionSize != null;
   const resolvedWidth = fills ? fillW : resolveDim(width, capW);
   const resolvedHeight = fills ? (tall ? fillH : undefined) : resolveDim(height, capH);
-  const sized = fills && motionSize ? { width: fillW, height: fillH } : motionSize;
+  const sized = fills && motionSize ? { width: fillW, height: motionSize.height === 'auto' ? 'auto' as const : fillH } : motionSize;
   // A pictured window has no caps but chooses its layout for the window its figure poses.
   const room = capW ?? capRoom ?? null;
   // The height the card may take, in its own px, which decides whether its head starts tucked.
@@ -391,7 +395,7 @@ function ModalCard({ helpTarget, open, onClose, onEntered, width, height, cap, c
     : {};
 
   return (
-    <motion.div {...helpAttributes(helpTarget)} style={{ ...cozyOverlay, ...uprightBackdrop, ...previewBackdrop, ...backdropStyle }}
+    <motion.div {...helpAttributes(helpTarget)} {...stands} style={{ ...cozyOverlay, ...uprightBackdrop, ...previewBackdrop, ...backdropStyle }}
       onClick={onClose} {...overlayMotion}>
       <motion.div
         ref={cardRef}

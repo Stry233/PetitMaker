@@ -14,7 +14,7 @@
  * Nothing here draws into the map canvas, so no capture or export of the map shows the loupe.
  */
 import { createSignal } from '../../../core/base/signal';
-import { viewportRect, viewportSize } from '../../../platform/device/viewport-space';
+import { viewportRect, viewportSize } from '../../../platform/device/viewport/viewport-space';
 
 /** The loupe's geometry, in layout px. */
 export const LOUPE = {

@@ -8,10 +8,14 @@ import { useEditorStore } from '../../state/store';
 import { arrivalLoss, subscribeArrival } from '../../editor/opening/arrival';
 import { EditorWindows } from '../shell/windows/EditorWindows';
 import { LiteShareWindow } from './LiteShareWindow';
-import { LinkImport } from './LinkImport';
+import { LinkImport } from '../chrome/modals/import/LinkImport';
+import { HOST_MAP_LINK } from '../../editor/export/delivery/host-deliveries';
 import { SUPPORTS_PICTURE_IMPORT } from '../../platform/build/edition';
 
 const ImportModal = lazy(() => import('../chrome/modals/import/ImportModal').then(m => ({ default: m.ImportModal })));
+
+/** The map code the container says the page was opened with. */
+const arrivingByHost = (): string | null => HOST_MAP_LINK?.arriving() ?? null;
 
 export function LiteWindows() {
   const t = useT();
@@ -29,6 +33,6 @@ export function LiteWindows() {
       <Suspense fallback={null}><ImportModal /></Suspense>
     </RenderBoundary>}
     <LiteShareWindow />
-    <LinkImport />
+    <LinkImport arriving={arrivingByHost} />
   </>;
 }

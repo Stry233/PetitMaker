@@ -1,4 +1,5 @@
 import { ActionButton } from '../../../primitives/controls/ActionButton';
+import { useRadioKeys } from '../../../primitives/controls/use-radio-keys';
 import { BrandName } from '../../BrandName';
 import { useMemo, useState, type CSSProperties } from 'react';
 import { useLocale, useT } from '../../../../i18n/context';
@@ -25,6 +26,7 @@ import { GRID_MODES, NEW_MAP_STARTS, QUALITIES_3D } from '../../../../platform/s
 import { stepIn } from '../../../../core/base/cycle';
 import type { GridMode, MotionPref } from '../../../../platform/storage/setting-values';
 import type { I18nKey } from '../../../../i18n/keys';
+import { keptCopy } from '../../../../i18n/terms/host-copy';
 import { QualityShot, picStyle, tileStyle, capStyle, MapTile, GridOverlay, ChunkOverlay, stepStyle, stepName, MotionDemo, SYSTEM_ARROW, PAINTED_ARROW } from './settings-pictures';
 import { PlanetStill } from '../planet/PlanetStill';
 import { DEFAULT_MAP } from '../../../../config/maps';
@@ -222,13 +224,16 @@ export function SettingsModal(props: WindowProps) {
         <SettingsBody onClose={close} onReset={() => setAskedIn(opening)} />
       </ModalShell>
       <ConfirmationModal open={open && askedIn === opening} helpTarget={{ page: 'settings', anchor: 'settings-reset' }}
-        title={t('modal.settings_reset_title')} message={t('modal.settings_reset_warn')}
+        title={t('modal.settings_reset_title')} message={t(keptCopy('modal.settings_reset_warn'))}
         cancelLabel={t('delete.cancel')} confirmLabel={t('modal.settings_reset_confirm')}
         onCancel={() => setAskedIn(null)} busy={resetting}
         onConfirm={erase} />
     </>
   );
 }
+
+/** The cursor choices left to right: the painted arrow, then the system's. */
+const CURSOR_CHOICES = [false, true] as const;
 
 /** The motion tiles left to right: reduced, then the device's own setting, then full. */
 const motionOptions = ['reduced', 'system', 'full'] as const satisfies readonly MotionPref[];
@@ -254,6 +259,12 @@ function SettingsBody({ onClose, onReset }: { onClose: () => void; onReset: () =
   const cursorOnly = useMorphPresence('settings-cursor');
   const keyboardOnly = useMorphPresence('settings-keyboard');
   const [columns, bodyRef] = useWindowColumns(SETTINGS_TWO_COLUMNS_FROM);
+  // Each choice is one tab stop whose arrows choose within it.
+  const languageKeys = useRadioKeys(EDITION_LOCALES, locale, (code) => pressCommand('settings.language', { value: code }));
+  const qualityKeys = useRadioKeys(QUALITIES_3D, quality3d, (q) => pressCommand('settings.quality_3d', { value: q }));
+  const motionKeys = useRadioKeys(motionOptions, motionPref, (p) => pressCommand('settings.motion', { value: p }));
+  const startKeys = useRadioKeys(NEW_MAP_STARTS, newMapStart, (start) => pressCommand('settings.new_map_start', { value: start }));
+  const cursorKeys = useRadioKeys(CURSOR_CHOICES, systemCursors, (on) => pressCommand('settings.system_cursors', { on }));
   const resetAlone = columns === 1 && fullscreen.available;
 
   return (
@@ -270,6 +281,7 @@ function SettingsBody({ onClose, onReset }: { onClose: () => void; onReset: () =
               type="button"
               role="radio"
               aria-checked={locale === code}
+              {...languageKeys(code)}
               style={langPill(locale === code)}
               onClick={() => pressCommand('settings.language', { value: code })}
            >
@@ -310,6 +322,7 @@ function SettingsBody({ onClose, onReset }: { onClose: () => void; onReset: () =
                   type="button"
                   role="radio"
                   aria-checked={quality3d === q}
+                  {...qualityKeys(q)}
                   style={{ ...tileStyle, minWidth: 0 }}
                   onClick={() => pressCommand('settings.quality_3d', { value: q })}
                >
@@ -332,6 +345,7 @@ function SettingsBody({ onClose, onReset }: { onClose: () => void; onReset: () =
                   type="button"
                   role="radio"
                   aria-checked={motionPref === p}
+                  {...motionKeys(p)}
                   style={stepStyle(motionPref === p)}
                   onClick={() => pressCommand('settings.motion', { value: p })}
                >
@@ -352,6 +366,7 @@ function SettingsBody({ onClose, onReset }: { onClose: () => void; onReset: () =
                   type="button"
                   role="radio"
                   aria-checked={newMapStart === start}
+                  {...startKeys(start)}
                   style={pairTile(newMapStart === start)}
                   onClick={() => pressCommand('settings.new_map_start', { value: start })}
                >
@@ -371,6 +386,7 @@ function SettingsBody({ onClose, onReset }: { onClose: () => void; onReset: () =
                   type="button"
                   role="radio"
                   aria-checked={!systemCursors}
+                  {...cursorKeys(false)}
                   style={pairTile(!systemCursors)}
                   onClick={() => pressCommand('settings.system_cursors', { on: false })}
                >
@@ -381,6 +397,7 @@ function SettingsBody({ onClose, onReset }: { onClose: () => void; onReset: () =
                   type="button"
                   role="radio"
                   aria-checked={systemCursors}
+                  {...cursorKeys(true)}
                   style={pairTile(systemCursors)}
                   onClick={() => pressCommand('settings.system_cursors', { on: true })}
                >

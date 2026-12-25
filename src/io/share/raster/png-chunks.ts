@@ -33,7 +33,7 @@ export function ihdrBytes(width: number, height: number): Uint8Array {
 }
 
 /** Whether `bytes` open with the PNG signature. */
-function opensPng(bytes: Uint8Array): boolean {
+export function opensPng(bytes: Uint8Array): boolean {
   return bytes.length >= PNG_SIGNATURE.length && PNG_SIGNATURE.every((byte, i) => bytes[i] === byte);
 }
 

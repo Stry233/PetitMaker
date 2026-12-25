@@ -10,12 +10,10 @@ import { host } from '../../../editor/host/host';
 import { newMap } from '../../../editor/operations';
 import { editorPort } from '../../../editor/live/context';
 import { startPlanetEditing, stopPlanetEditing } from '../../../editor/planet/planet-editing';
-import {
-  __setRestoreOffer, acceptRestoreOffer, declineRestoreOffer, publishChosenSurfaces, restoreOffer, subscribeRestoreOffer,
-  whenRestoreBegins, whenRestoreDeclined,
-} from '../../../editor/opening/restore';
+import { __setRestoreOffer, acceptRestoreOffer, declineRestoreOffer, restoreOffer, subscribeRestoreOffer, whenRestoreBegins, whenRestoreDeclined } from '../../../editor/opening/restore';
+import { publishChosenSurfaces } from '../../../editor/opening/visitor-engaged';
 import { useEditorStore } from '../../../state/store';
-import type { RestoredAutosave } from '../../../io/storage/autosave';
+import type { RestoredAutosave } from '../../../io/storage/stored-save';
 import { createGridState } from '../../../core/model/planet/template';
 import { getMapTemplate } from '../../../config/maps';
 

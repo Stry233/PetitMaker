@@ -1,4 +1,4 @@
-import { clientPoint } from '../../platform/device/viewport-space';
+import { clientPoint } from '../../platform/device/viewport/viewport-space';
 /**
  * Pointer gestures → camera verbs. The one mapping from what the hand does to how the camera
  * moves, shared by the editor's pointer machine and the export shot editor.
@@ -16,7 +16,7 @@ import { clientPoint } from '../../platform/device/viewport-space';
  */
 import type { ViewCamera } from '../../tools/pointer/runtime';
 import type { DragKind } from './cursor-controller';
-import { pinchWheelFactor, WheelClassifier, type PinchDelta } from './gestures';
+import { pinchWheelFactor, TrackpadTwist, WheelClassifier, type PinchDelta } from './gestures';
 import { holdsNoButton, isNavButton } from './press/pointer-buttons';
 import { travelledPast, timingFor } from '../../platform/input/gesture-timing';
 import { navDragVerb, wheelVerb, type CameraCaps } from './press/camera-verbs';
@@ -29,6 +29,50 @@ export type GestureCamera = Omit<ViewCamera, 'zoomStepAnimated' | 'turnStep' | '
 export function pinchZoom(camera: GestureCamera, e: WheelEvent): void {
   const at = clientPoint(e);
   camera.zoomBy(pinchWheelFactor(e.deltaY), at.x, at.y);
+}
+
+/**
+ * A trackpad's two-finger rotate where the browser reports one (WebKit's `gesturestart`,
+ * `gesturechange` and `gestureend`; Chromium and Firefox report none): over `target`, every event
+ * of a gesture that `reaches` turns `camera()` with the fingers. It reads the rotation alone and
+ * stops nothing, so the pinch of the same gesture stays the browser's and the wheel's. Returns the
+ * unbind.
+ */
+export function bindTrackpadTwist(
+  target: EventTarget, camera: () => GestureCamera | null, reaches: (e: Event) => boolean = () => true,
+): () => void {
+  const twist = new TrackpadTwist();
+  // Fingers on a touch screen raise the same events, and theirs is the touch gesture's.
+  const fingers = new Set<number>();
+  const onFinger = (e: Event): void => {
+    const p = e as PointerEvent;
+    if (p.pointerType !== 'touch') return;
+    if (e.type === 'pointerdown') fingers.add(p.pointerId); else fingers.delete(p.pointerId);
+  };
+  /** Whether the gesture in progress began with no finger on a touch screen. */
+  let fromTrackpad = false;
+  const onStart = (): void => {
+    fromTrackpad = fingers.size === 0;
+    twist.begin();
+  };
+  const onChange = (e: Event & { readonly rotation?: number }): void => {
+    // Every reading is taken, so the map never jumps to catch up; whether it turns is asked of
+    // every event, as of a pinch: a window that opens during the gesture stops the map behind it.
+    const by = twist.step(e.rotation ?? 0);
+    if (by !== 0 && fromTrackpad && fingers.size === 0 && reaches(e)) camera()?.orbitTwist?.(by);
+  };
+  const onEnd = (): void => { twist.end(); };
+  const fingerEvents = ['pointerdown', 'pointerup', 'pointercancel'] as const;
+  if (typeof window !== 'undefined') for (const type of fingerEvents) window.addEventListener(type, onFinger, { capture: true, passive: true });
+  target.addEventListener('gesturestart', onStart, { passive: true });
+  target.addEventListener('gesturechange', onChange, { passive: true });
+  target.addEventListener('gestureend', onEnd, { passive: true });
+  return () => {
+    if (typeof window !== 'undefined') for (const type of fingerEvents) window.removeEventListener(type, onFinger, { capture: true });
+    target.removeEventListener('gesturestart', onStart);
+    target.removeEventListener('gesturechange', onChange);
+    target.removeEventListener('gestureend', onEnd);
+  };
 }
 
 /** What a camera can do, as the verb functions ask it. */
@@ -66,6 +110,10 @@ export interface CameraGestures {
   wheel(e: WheelEvent): void;
   /** A two-finger touch delta: zoom, pan and twist together. */
   touch(delta: PinchDelta): void;
+  /** Whether the camera tilts, so two fingers sliding up or down together may tilt it. */
+  touchTilts(): boolean;
+  /** Two fingers slid `dy` screen px up or down together: the tilt a right drag of that travel gives. */
+  touchTilt(dy: number): void;
   /** Drop any armed gesture without applying it (pointercancel, a second finger). */
   cancel(): void;
   /** The window lost focus. A nav drag still armed here never got its release: that is the
@@ -187,6 +235,12 @@ export function createCameraGestures(host: CameraGestureHost): CameraGestures {
       if (delta.scale !== 1) cam.zoomBy(delta.scale, delta.midX, delta.midY);
       if (delta.panX !== 0 || delta.panY !== 0) cam.pan(delta.panX, delta.panY);
       if (delta.twist !== 0) cam.orbitTwist?.(delta.twist);
+    },
+
+    touchTilts: () => host.camera()?.tilt !== undefined,
+
+    touchTilt(dy) {
+      host.camera()?.orbit?.(0, dy);
     },
 
     cancel() {

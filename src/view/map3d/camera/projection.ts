@@ -1,4 +1,4 @@
-import { viewportRect } from '../../../platform/device/viewport-space';
+import { viewportRect } from '../../../platform/device/viewport/viewport-space';
 /**
  * The 3D editor's ViewProjection: pointer → cell via visible-surface picking,
  * cell → screen via camera projection. Tools receive exactly the coordinate
@@ -25,6 +25,7 @@ interface CameraHost {
   pickObjectAt(sx: number, sy: number): string | null;
   pickAnnotationLabel?(sx: number, sy: number): string | null;
   annotationLabelBox?(id: string): { x: number; y: number; w: number; h: number } | null;
+  rulerCellPixels?(): number;
   /** World selection bounds: occupied footprint in X/Z, rendered body extent in Y. */
   objectBoundingBox(id: string): THREE.Box3 | null;
 }
@@ -110,6 +111,10 @@ export class Projection3D implements ViewProjection {
 
   annotationLabelBox(id: string): { x: number; y: number; w: number; h: number } | null {
     return this.host.annotationLabelBox?.(id) ?? null;
+  }
+
+  rulerCellPixels(): number | undefined {
+    return this.host.rulerCellPixels?.();
   }
 
   objectScreenBox(id: string): { x: number; y: number; w: number; h: number } | null {

@@ -90,11 +90,6 @@ export function sameCorners(a: Readonly<Corners>, b: Readonly<Corners>): boolean
  *  to BL, counter-clockwise (`-1`) the reverse. */
 const TURNED: Readonly<Record<1 | -1, readonly number[]>> = { 1: [1, 3, 0, 2], [-1]: [2, 0, 3, 1] };
 
-/** The index of the corner a quarter turn (`turn` as in `TURNED`) carries corner `i` to. */
-export function turnedCorner(i: number, turn: 1 | -1): number {
-  return TURNED[turn][i]!;
-}
-
 /** `corners` after the cell turns a quarter (`turn` as in `TURNED`): each trim moves to the corner
  *  the turn carries its own to, and a triangle keeps the quadrant it named, turned with it. */
 export function turnCorners(corners: Readonly<Corners>, turn: 1 | -1): Corners {

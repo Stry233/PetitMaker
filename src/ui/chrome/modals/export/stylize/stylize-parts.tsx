@@ -6,7 +6,7 @@
  * primary verb that pulses at the moment it becomes pressable, the picture box that is drawn at the
  * map's own ratio and never at its own.
  */
-import { ActionButton } from '../../../../primitives/controls/ActionButton';
+import { ActionButton, type PressVariants } from '../../../../primitives/controls/ActionButton';
 import { useEffect, useLayoutEffect, useRef, type CSSProperties, type ReactNode } from 'react';
 import { motion, useAnimationControls, useReducedMotionConfig } from 'framer-motion';
 import { radii } from '../../../../design/styles';
@@ -22,7 +22,6 @@ import { paintSampleArt, type SampleArt } from './sample-art';
 import { STYLE_SAMPLE_ASPECT } from '../../../../../assets/style-sample-urls';
 import { amplitude, framerMotion, staggerDelay } from '../../../../design/motion';
 import type { I18nKey } from '../../../../../i18n/keys';
-import { useInteractionProfiles } from '../../../../design/input-mode';
 import { useNameReveal } from '../../../../primitives/callout/use-name-reveal';
 
 /** What the status slot can say: a dialect's classified refusal, or the one house-made outcome
@@ -155,27 +154,14 @@ export function GhostVerb({ onClick, children }: { onClick: () => void; children
 export function IconVerb({ label, onClick, children }: {
   label: string; onClick: () => void; children: ReactNode;
 }) {
-  const tile = useInteractionProfiles().tile;
   const name = useNameReveal(label);
-  // The pressable growth as variants rather than spread props, so a glyph inside can answer the
-  // same hover (the gear's wink) instead of only the button's outline growing around it.
+  // Grouped, so a glyph inside answers the same hover (the gear's wink) rather than only the button's outline growing around it.
   return (
-    <motion.button
-      type="button"
-      {...name.bind}
-      onClick={onClick}
-      aria-label={label}
-      initial="rest"
-      animate="rest"
-      whileHover="hover"
-      whileTap="tap"
-      variants={{ rest: { scale: 1 }, ...(tile.whileHover ? { hover: tile.whileHover } : {}), tap: tile.whileTap }}
-      transition={tile.transition}
-      style={{ ...windowIconButton, color: skin.plateInk }}
-   >
+    <ActionButton interaction="tile" group {...name.bind} onClick={onClick} aria-label={label}
+      style={{ ...windowIconButton, color: skin.plateInk }}>
       {children}
       {name.bubble}
-    </motion.button>
+    </ActionButton>
   );
 }
 
@@ -213,7 +199,7 @@ export function GearGlyph() {
   return (
     <motion.span
       aria-hidden
-      variants={{ rest: { rotate: 0 }, hover: { rotate: 32 }, tap: { rotate: 48 } }}
+      variants={{ rest: { rotate: 0 }, hover: { rotate: 32 }, press: { rotate: 48 } } satisfies PressVariants}
       style={{ display: 'flex' }}
    >
       <GearIcon size={16} />

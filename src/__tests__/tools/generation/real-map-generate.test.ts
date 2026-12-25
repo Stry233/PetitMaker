@@ -10,6 +10,8 @@ import { CellZone } from '../../../core/game/zones';
 import { getMapStats } from '../../../state/map/map-stats';
 import { CHUNK_LOAD_LIMIT } from '../../../core/game/profile';
 import { ANCHOR_LANDMARK } from '../../_support/anchor';
+import { getCatalogItem } from '../../../state/catalog/catalog';
+import { groundZonesOf } from '../../../core/model/catalog/traits';
 import { makeExecutor } from '../../_support/map-state';
 import { generateWith } from '../../_support/generation';
 
@@ -38,10 +40,12 @@ function generate(file: string, mode: PlanetKind, seed = 42) {
     const t = state.cells[y]![x]!.terrain;
     if (t?.type === TerrainType.Mountain) mtn++; else if (t?.type === TerrainType.Water) water++;
   }
-  // Snapped ramps and bridges remain subject to the final grass-zone placement rule.
+  // Snapped ramps and bridges, and every item the ground rule keeps to grass, stand on grass only.
   let onNonGrass = 0;
   for (const o of state.objects.values()) {
     if (o.locked) continue;
+    const item = getCatalogItem(o.catalogId);
+    if (item && groundZonesOf(item).onSand) continue;
     const r = objectRect(o), sz = getPlacedObjectSize(o);
     for (let yy = Math.floor(r.y); yy < Math.ceil(r.y + sz.h); yy++)
       for (let xx = Math.floor(r.x); xx < Math.ceil(r.x + sz.w); xx++)

@@ -6,6 +6,7 @@
 import { ActionButton } from '../../../primitives/controls/ActionButton';
 import { AnimatePresence, motion } from 'framer-motion';
 import { useRef, type CSSProperties, type ReactNode } from 'react';
+import { WATER_COLOR } from '../../../../core/game/palette';
 import { useT } from '../../../../i18n/context';
 import { LoadingDots } from '../../../primitives/marks/LoadingDots';
 import { btnReset, cursors, radii } from '../../../design/styles';
@@ -122,8 +123,18 @@ const CREAM_PLATE: CSSProperties = {
 };
 
 /** The two plates and the picture between them, filling whatever box the caller gives. */
-export function CardFace({ shot, waited, placeholder, bare = false, face }: {
+export function CardFace({ shot, waited, placeholder, bare = false, whole = false, wholeIn, over = null, face }: {
   shot: string | null | undefined;
+  /** The picture has a shape of its own, a map centred in sea: it stands whole in the frame, the
+   *  sea's colour round it, where any other picture is framed to the frame's shape and fills it. */
+  whole?: boolean;
+  /** The box a whole picture stands in, as multiples of the frame's width and height about its
+   *  centre: the frame itself when absent. A picture that stands for one built at another shape
+   *  takes the box that one fills when it covers the frame, so its map lands on the same pixels. */
+  wholeIn?: { w: number; h: number };
+  /** A picture of the same shape laid over the first and arriving with it: a map's notes over a
+   *  picture of the map taken without them. */
+  over?: string | null;
   /** What the picture with its plate wears where a morph finds it as another arrangement's picture (`primitives/morph:MORPH_FACE_ATTR`). */
   face?: Record<string, string>;
   /** The picture alone, filling the box with `radii.field` corners, without the two plates. */
@@ -141,6 +152,31 @@ export function CardFace({ shot, waited, placeholder, bare = false, face }: {
   const frame: CSSProperties = bare
     ? { position: 'absolute', inset: 0, borderRadius: radii.field, background: PLATE }
     : framed ? { position: 'absolute', inset: 0, borderRadius: PICTURE_CORNER } : { ...PICTURE, borderRadius: PICTURE_CORNER };
+  /** The picture, and the one laid over it, each filling the box it is given. */
+  const pictures = shot ? (
+    <>
+      <motion.img
+        src={shot}
+        alt=""
+        draggable={false}
+        initial={waited ? { opacity: 0, scale: 1 + SHOT_RISE } : false}
+        animate={{ opacity: 1, scale: 1 }}
+        transition={shotMotion}
+        style={{ width: '100%', height: '100%', objectFit: whole ? 'contain' : 'cover' }}
+      />
+      {over ? (
+        <motion.img
+          src={over}
+          alt=""
+          draggable={false}
+          initial={waited ? { opacity: 0, scale: 1 + SHOT_RISE } : false}
+          animate={{ opacity: 1, scale: 1 }}
+          transition={shotMotion}
+          style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: whole ? 'contain' : 'cover' }}
+        />
+      ) : null}
+    </>
+  ) : null;
   const picture = (
     <>
       {bare ? null : <Plate src={picturePlate} style={framed ? { inset: 0, width: '100%', height: '100%' } : PICTURE} />}
@@ -153,18 +189,13 @@ export function CardFace({ shot, waited, placeholder, bare = false, face }: {
           ...frame,
           display: 'flex', alignItems: 'center', justifyContent: 'center',
           pointerEvents: 'none', overflow: 'hidden',
+          ...(whole && shot ? { background: WATER_COLOR } : {}),
         }}
       >
         {shot ? (
-          <motion.img
-            src={shot}
-            alt=""
-            draggable={false}
-            initial={waited ? { opacity: 0, scale: 1 + SHOT_RISE } : false}
-            animate={{ opacity: 1, scale: 1 }}
-            transition={shotMotion}
-            style={{ width: '100%', height: '100%', objectFit: 'cover' }}
-          />
+          whole && wholeIn ? (
+            <span style={{ flex: '0 0 auto', position: 'relative', width: `${wholeIn.w * 100}%`, height: `${wholeIn.h * 100}%` }}>{pictures}</span>
+          ) : pictures
         ) : shot === undefined ? <LoadingDots color={PLATE_INK} size={LOADING_DOT * SHELF_SCALE} /> : placeholder ?? null}
       </span>
     </>

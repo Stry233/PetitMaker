@@ -10,8 +10,10 @@
  */
 export type ToastType = 'error' | 'info' | 'warning';
 
-/** A press a toast offers beside its text, such as Undo; `label` is already translated. */
-export interface ToastAction { label: string; run: () => void }
+/** A press a toast offers beside its text, such as Undo; `label` is already translated. With `shelf`
+ *  the notice stands across the window's lower edge instead, its press beside a second one that puts
+ *  it away: for a press that leads out of what the player is doing, to a window or a copied link. */
+export interface ToastAction { label: string; run: () => void; shelf?: boolean }
 
 type ToastPresenter = (text: string, type: ToastType, action?: ToastAction) => void;
 

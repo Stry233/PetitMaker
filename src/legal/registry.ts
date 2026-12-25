@@ -11,7 +11,7 @@ import { brandName } from '../i18n/terms/brand';
 import { parseLegalMarkdown, type Inline, type MdNode } from './markdown';
 import { agentProviderDisclosureList, illustrationProviderDisclosureList, type DisclosedProviders } from './provider-disclosure';
 import { loadedTable } from '../i18n/translations';
-import { IS_LITE } from '../platform/build/edition';
+import { IS_LITE, WEB_HOST_ID } from '../platform/build/edition';
 import { editionWording } from './edition-wording';
 
 // Canonical repository and generated document sources.
@@ -149,15 +149,22 @@ const copy = (lang: 'en' | 'zh') => loadedTable(lang);
 function teamTable(lang: 'en' | 'zh', team: LegalConfig['team']): string {
   const header = `| ${copy(lang)['legal.team_name']} | ${copy(lang)['legal.team_link']} |`;
   const sep = '| --- | --- |';
-  const rows = teamInReadingOrder(team).map((m) => `| ${m.name} | [${memberSite(m, lang)}](${memberUrl(m)}) |`);
+  const rows = teamInReadingOrder(team).map((m) => `| ${m.name} | ${memberLink(m, lang)} |`);
   return [header, sep, ...rows].join('\n');
+}
+
+/** A roster row's link cell: the member's page under its site's name, and empty for a person who has no page. */
+function memberLink(member: LegalConfig['team'][number], lang: 'en' | 'zh'): string {
+  const url = memberUrl(member);
+  const site = memberSite(member, lang);
+  return url === null || site === null ? '' : `[${site}](${url})`;
 }
 
 /** Markdown list for the Contact document's `{team}` token. */
 function teamContactList(lang: 'en' | 'zh', team: LegalConfig['team']): string {
   const colon = copy(lang)['legal.label_colon'];
   return teamInReadingOrder(team)
-    .map((m) => { const url = memberUrl(m); return `- ${m.name}${colon}[${url.replace(/^https?:\/\//, '')}](${url})`; })
+    .map((m) => { const url = memberUrl(m); return url === null ? `- ${m.name}` : `- ${m.name}${colon}[${url.replace(/^https?:\/\//, '')}](${url})`; })
     .join('\n');
 }
 
@@ -226,7 +233,7 @@ export function docBody(id: DocId, lang: 'en' | 'zh', cfg: LegalConfig, disclose
 export function docBody(id: DocId, lang: 'en' | 'zh', cfg: LegalConfig, disclosed?: DisclosedProviders): string {
   const meta = DOCS[id];
   const src = lang === 'zh' ? (meta.source.zh ?? meta.source.en) : meta.source.en;
-  return substituteTokens(editionWording(src, IS_LITE), tokensFor(id, lang, cfg, disclosed));
+  return substituteTokens(editionWording(src, IS_LITE, WEB_HOST_ID), tokensFor(id, lang, cfg, disclosed));
 }
 
 // Root-relative document paths that have a Chinese source.

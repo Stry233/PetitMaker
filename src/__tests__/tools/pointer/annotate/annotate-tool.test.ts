@@ -15,7 +15,7 @@ import type { MacroCoord } from '../../../../core/model/types';
 import { makeToolCtx, type ToolCtxOver } from '../../../_support/tool-ctx';
 import type { HostedToolContext } from '../../../../tools/pointer/manager/host';
 import type { ChipNote, MeasureNote, RouteNote, ZoneNote } from '../../../../core/model/annotation/annotations';
-import { cellEdges, measureDrawing } from '../../../../core/model/annotation/dimensions';
+import { cellEdges, rulerSpan } from '../../../../core/model/annotation/dimensions';
 import { __resetCurveSession, isCurveSessionOpen, moveCurveAnchor } from '../../../_support/curve-session';
 import { brushCells, line4, splineCells } from '../../../../core/grid/shapes';
 import { dragShapeCells } from '../../../../core/grid/drag-shapes';
@@ -1064,7 +1064,7 @@ describe('half-cell steps', () => {
     click(tool, 9.6, 5.2);
     const m = items()[0] as MeasureNote;
     expect(m.points).toEqual([at(2.5, 4.5), at(9, 4.5)]);
-    expect(measureDrawing(m.points, 1).labels[0]!.value).toBe(7.5);
+    expect(rulerSpan(m.points).value).toBe(7.5);
   });
 
   it('a dragged measurement ends half a cell over, and moves in half-cell steps', () => {
@@ -1076,6 +1076,21 @@ describe('half-cell steps', () => {
     click(tool, 6, 5);
     drag(tool, [6, 5], [6.6, 5]);
     expect((items()[0] as MeasureNote).points).toEqual([at(3.5, 5), at(12, 5)]);
+  });
+
+  it('a press on a measurement is judged at the cell size its view draws rulers for', () => {
+    s().addAnnotation({ kind: 'measure', id: 'm', points: [at(10, 10), at(12, 10)], color: '#FF8A7A' });
+    s().setAnnotationTool('none');
+    const pressed = (x: number, y: number, sizes: { cellPixels: number; rulerCellPixels?: number }): string[] => {
+      s().setAnnotationSelection([]);
+      const ctx = () => liveCtx({ point: point(at(x, y)), ...sizes });
+      tool.onPointerDown(cell(at(Math.floor(x), Math.floor(y))), point(at(0, 0)), ctx());
+      tool.onPointerUp(cell(at(Math.floor(x), Math.floor(y))), point(at(0, 0)), ctx());
+      return s().annotationSelection;
+    };
+    // Drawn for 5 px a cell, the three cells' badge makes way to about five cells under their row.
+    expect(pressed(11.5, 15.8, { cellPixels: 40, rulerCellPixels: 5 }), 'a view that sizes its rulers by the map').toEqual(['m']);
+    expect(pressed(11.5, 15.8, { cellPixels: 40 }), 'a view that draws them for a cell on screen').toEqual([]);
   });
 });
 

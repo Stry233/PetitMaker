@@ -1,13 +1,13 @@
 /*
- * The field: a capsule holding what goes with the words (the queued notes, the painted region) and,
- * beneath them, one textarea with its round seats. The textarea serves every route and expands into
+ * The field: a capsule holding what goes with the words (the queued notes, the painted region and the
+ * chosen pictures) and, beneath them, one textarea with its round seats. The textarea serves every route and expands into
  * a floating editor past the inline capacity; both forms share one value. Inline Enter sends;
  * modified Enter and expanded Enter insert line breaks, and an empty value with no suggestion sends nothing.
  * Suggestions are overlays: Escape drops one, Tab copies it into the value, and Send on an empty field sends it as typed. Row count is derived
  * from the value because Blink counts wrapped placeholder text in `scrollHeight`.
  */
 import { type ComposerRoute, displayAgentText } from '../../../agent/panel';
-import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type MutableRefObject, type ReactNode } from 'react';
+import { isValidElement, useEffect, useRef, useState, type ClipboardEvent, type CSSProperties, type KeyboardEvent, type MutableRefObject, type ReactNode } from 'react';
 import { AnimatePresence, useIsPresent, useReducedMotionConfig } from 'framer-motion';
 import { useT } from '../../../i18n/context';
 import { Icon } from '../parts/sprite';
@@ -24,6 +24,7 @@ import { visualRect } from '../../design/visual-rect';
 import { useObservedSize } from '../../primitives/render/use-observed-size';
 import { ExpandedField, type SeatRect } from './ExpandedField';
 import { useComposition } from './use-composition';
+import { Disclosure } from '../../primitives/controls/Disclosure';
 import { FIELD_LINE, FIELD_MAX_LINES, FIELD_RADIUS, SEAT, SEAT_STYLE, WELL_LEAD_IN, WELL_PAD } from './metrics';
 import type { I18nKey } from '../../../i18n/keys';
 import { useEffectEvent } from '../../primitives/render/use-effect-event';
@@ -130,10 +131,21 @@ interface FieldProps {
   marking?: boolean;
   /** The queued notes, standing above the text while there are any. */
   notes?: ReactNode;
-  /** The painted region as a row, standing above the text. */
-  regionChip?: ReactNode;
-  /** The region seat, only where a new order can be typed. */
-  regionSeat?: ReactNode;
+  /** What goes with the words besides the notes, as one row above the text: the painted region, or the pictures
+   *  chosen for the next order with it. It unfolds as it arrives and folds away as it leaves, and a row of
+   *  another key takes its place the same way, the one leaving as the other arrives. */
+  carried?: ReactNode;
+  /** The Add seat, only where a new order can be typed. */
+  addSeat?: ReactNode;
+  /** Takes the picture files pasted into the text; absent where the field takes none. */
+  onPictureFiles?(files: readonly File[]): void;
+  /** Whether something that goes with the words is still being made ready, as a chosen picture being read is:
+   *  a send asked meanwhile waits for it with the words in place, the Send seat busy, and goes once it is ready. */
+  preparing?: boolean;
+  /** What a send held for `preparing` is asked under, as one value, or null where what is being made ready cannot
+   *  go with the words. The held send stands only while the value stays as it was at the press: once it changes
+   *  or is null, the send is let go, nothing is sent, the seat is at rest and the words stay for another press. */
+  holds?: string | null;
   /** Whether the order-route placeholder should invite an answer to a settled question. */
   answering?: boolean;
   /** The open question is a plan, so typed words guide the next plan. */
@@ -165,8 +177,11 @@ export function Field({
   blocked,
   marking = false,
   notes,
-  regionChip,
-  regionSeat,
+  carried,
+  addSeat,
+  onPictureFiles,
+  preparing = false,
+  holds = '',
   answering = false,
   planning = false,
   onDraftChange,
@@ -191,6 +206,9 @@ export function Field({
   const [seat, setSeat] = useState<{ height: number; rect: SeatRect } | null>(null);
   /** Whether the draft exceeds the inline line limit. */
   const [overflows, setOverflows] = useState(false);
+  /** A send was asked while what goes with the words was still being made ready, and what it was asked under. */
+  const [queued, setQueued] = useState(false);
+  const heldUnder = useRef<string | null>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const composition = useComposition();
   const wellRef = useRef<HTMLDivElement>(null);
@@ -280,9 +298,27 @@ export function Field({
     // Sending is itself the yes to a suggestion still showing: it goes as typed text.
     const words = showGhost && suggestion ? suggestion.trim() : value.trim();
     if (words === '') return;
+    if (preparing) { heldUnder.current = holds; setQueued(true); return; }
     if (showGhost) onDropSuggestion();
     onSend(words);
     setValue('');
+  }
+  // A send held for what was being made ready goes as that lands, with the words as they then stand.
+  const sendQueued = useEffectEvent(() => { setQueued(false); submit(); });
+  useEffect(() => {
+    if (!queued) return;
+    if (holds === null || holds !== heldUnder.current) setQueued(false);
+    else if (!preparing) sendQueued();
+  }, [queued, preparing, holds]);
+
+  /** Pasted picture files go with the order. Pasted text is the textarea's own, also where the
+   *  clipboard holds a picture of it beside the words, as a copy from a spreadsheet does. */
+  function onPaste(e: ClipboardEvent<HTMLTextAreaElement>): void {
+    if (e.clipboardData.getData('text/plain') !== '') return;
+    const files = Array.from(e.clipboardData.files).filter((entry) => entry.type.startsWith('image/'));
+    if (files.length === 0) return;
+    e.preventDefault();
+    onPictureFiles?.(files);
   }
 
   function onKeyDown(e: KeyboardEvent<HTMLTextAreaElement>): void {
@@ -337,8 +373,12 @@ export function Field({
           className={FIELD_WRAP_CLASS}
           style={off ? OFF_WELL_STYLE : WELL_STYLE}
         >
-          {/* What goes with the words stands inside the capsule; the foot's glide makes its room. */}
-          {(notes || regionChip) && <div style={ABOVE_STYLE}>{notes}{regionChip}</div>}
+          {/* What goes with the words stands inside the capsule: the foot's glide makes the notes' room, and the
+              row of the region and the pictures makes and gives up its own. */}
+          {notes && <div style={ABOVE_STYLE}>{notes}</div>}
+          <AnimatePresence initial={false}>
+            {carried ? <Disclosure key={isValidElement(carried) ? carried.key ?? 'carried' : 'carried'} spaceAfter={WELL_PAD}>{carried}</Disclosure> : null}
+          </AnimatePresence>
           <div style={ROW_STYLE}>
             {/* The wrapper title exposes an ellipsized suggestion while preserving textarea pointer input. */}
             <div
@@ -357,6 +397,7 @@ export function Field({
                 // The suggestion overlay replaces the ordinary placeholder while visible.
                 placeholder={showGhost ? '' : t(placeholderKey)}
                 onChange={(e) => setValue(e.target.value)}
+                {...(onPictureFiles ? { onPaste } : {})}
                 {...composition.bind}
                 onKeyDown={onKeyDown}
                 style={{
@@ -393,12 +434,13 @@ export function Field({
                 </ActionButton>
               )}
             </AnimatePresence>
-            {regionSeat}
+            {addSeat}
             <ActionButton
               data-testid="field-send"
               aria-label={t('agent.action_send')}
               {...sendName.bind}
               disabled={off}
+              busy={queued}
               // With nothing to send the press does nothing, and the seat says so without leaving the tab order.
               unavailable={!sendable}
               dim="caller"
@@ -421,6 +463,7 @@ export function Field({
         placeholder={t(placeholderKey)}
         disabled={off}
         onChange={setValue}
+        {...(onPictureFiles ? { onPaste } : {})}
         onSend={() => { setExpanded(false); submit(); }}
         onClose={() => setExpanded(false)}
       />

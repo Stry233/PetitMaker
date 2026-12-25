@@ -131,6 +131,25 @@ describe('serializeWithSections', () => {
     expect(pretty.length).toBeGreaterThan(mini.length);
     expect(() => deserialize(pretty, s.template)).not.toThrow();
   });
+  it.each([false, true])('[FILE-67] measures each part as the file writes it, so the parts add up to the file less its seal (pretty %s)', (pretty) => {
+    const s = edited();
+    const executor = makeExecutor(s);
+    for (let step = 0; step < 6; step++) {
+      const cells = [{ x: 2 + step, y: 10 }, { x: 2 + step, y: 11 }];
+      expect(executor.execute({ type: CommandType.PaintTerrain, cells, terrainType: TerrainType.Mountain, elevation: 1 }).success).toBe(true);
+    }
+    s.notes = { title: 'Harbour', description: 'Boats\nand nets' };
+    const opts: ExportJsonOptions = {
+      carry: carrying('annotations', 'notes', 'provenance', 'history', 'session', 'stats', 'catalog'),
+      history: { entries: executor.getUndoEntries(), depth: 'all' }, session: { lockedLayers: [1] }, pretty,
+    };
+    const sizes = sizesOf(s, opts, pretty);
+    const parts = Object.values(sizes).reduce((sum, size) => sum + size, 0);
+    const file = new Blob([serializeWithSections(exportable(s), opts)]).size;
+    // The seal is the manifest's integrity code, written as the file is.
+    expect(file - parts).toBeGreaterThanOrEqual(0);
+    expect(file - parts).toBeLessThan(64);
+  });
   it('measures larger sections pretty-printed than compact (so the estimate tracks Pretty-print)', () => {
     const s = edited();
     const opts = { ...BASE, carry: with_(['stats']) };

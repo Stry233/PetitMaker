@@ -5,13 +5,18 @@ import { spec } from '../../_support/spec';
 import { world, type SpecWorld } from '../_world';
 import { dragObject, objectsOf, picture, placeItem, plateau, pointAt } from './_editing';
 import { clearAllObjects } from '../../../tools/generation';
-import { candidateObject, groupBounds } from '../../../tools/objects';
+import { candidateObject, flipGroup, groupBounds } from '../../../tools/objects';
 import { placeObjectCommand } from '../../../core/model/command-build';
 import { getCatalogItem } from '../../../state/catalog/catalog';
 import type { Corners, MacroCoord, PlacedObject } from '../../../core/model/types';
+import { CORNER_POS } from '../../../core/model/corners';
+import { roadCellShape, roadCutOnMap } from '../../../core/domain/edge-cut/road-cut-states';
+import { roadLookup } from '../../../state/objects/object-index';
 
 const TREE = 'tree-apple';
 const ROAD = 'path-overgrown-dirt';
+/** A road tile's stored cut that reads as its lower left corner cut round on a tile joined on its north and east. */
+const BL_ROUND: Corners = ['square', 'square', 'square', 'fan'];
 const CABIN = 'building-bamboo-cabin';
 const RAMP = 'ramp-park-steps';
 /** A 1 by 1 table and a 1 by 1 item that stands on one; both may stand on half cells. */
@@ -179,20 +184,31 @@ describe('rotating objects', () => {
     }
   });
 
-  spec('EDIT-28', 'a road tile turned with its selection turns its corner cuts with it', () => {
+  spec('EDIT-28', 'a road tile turned or flipped with its selection carries its corner cut with it', () => {
     const w = world();
-    const at = w.openGround(8, 6);
-    const cut: Corners = ['fan', 'square', 'square', 'square'];
-    const road: PlacedObject = { ...candidateObject(getCatalogItem(ROAD)!, at, 0, w.state, { id: 'cut-road' }), corners: cut };
-    expect(w.sandbox.execute(placeObjectCommand(road)).success).toBe(true);
-    const flower = place(w, 'flower-rose', shift(at, 1, 0));
-    const ids = [road.id, flower.id];
-    expect(w.sandbox.rotateGroup(ids, 1).moved).toBe(2);
-    // A quarter clockwise carries the top-left corner to the top-right.
-    expect(w.object(road.id)!.corners).toEqual(['square', 'fan', 'square', 'square']);
-    for (let i = 0; i < 3; i++) w.sandbox.rotateGroup(ids, 1);
-    expect(w.object(road.id)!.position).toEqual(at);
-    expect(w.object(road.id)!.corners, 'four turns bring the cuts home').toEqual(cut);
+    const at = w.openGround(8, 8);
+    // An L of three: (0,0), (0,1) and (1,1), its corner tile cut round at its outer corner, the lower left.
+    const cells = [shift(at, 2, 2), shift(at, 2, 3), shift(at, 3, 3)];
+    const ids = cells.map((c, i) => {
+      const road: PlacedObject = { ...candidateObject(getCatalogItem(ROAD)!, c, 0, w.state, { id: `road-${i}` }), ...(i === 1 ? { corners: BL_ROUND } : null) };
+      expect(w.sandbox.execute(placeObjectCommand(road)).success).toBe(true);
+      return road.id;
+    });
+    const cut = (): string => {
+      const roads = roadLookup(w.state);
+      const shape = roadCellShape(roads, w.object(ids[1]!)!);
+      const held = roadCutOnMap(shape.state, shape.conn);
+      return held ? `${CORNER_POS[held.corner]} ${held.kind}` : 'whole';
+    };
+    expect(cut()).toBe('BL round');
+    const home = { corners: w.object(ids[1]!)!.corners, position: w.object(ids[1]!)!.position };
+    // A quarter clockwise carries the lower left corner to the upper left.
+    const seen: string[] = [];
+    for (let i = 0; i < 4; i++) { expect(w.sandbox.rotateGroup(ids, 1).moved).toBe(3); seen.push(cut()); }
+    expect(seen).toEqual(['TL round', 'TR round', 'BR round', 'BL round']);
+    expect({ corners: w.object(ids[1]!)!.corners, position: w.object(ids[1]!)!.position }, 'four turns bring the tile and its cut home').toEqual(home);
+    expect(flipGroup(w.sandbox.executor, w.state, ids, { quarters: 0, mirror: true }).moved).toBe(3);
+    expect(cut(), 'a mirror carries the cut to the lower right').toBe('BR round');
   });
 
   spec('EDIT-29', 'a turn is refused whole when a member is locked', () => {

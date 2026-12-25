@@ -9,6 +9,7 @@ import { carrying, serializeWithSections } from '../../../io/save/sections';
 import { exportable } from '../../_support/exportable';
 import { makeState } from '../../_support/map-state';
 import { BLUEPRINT_FOLDER_LABEL_MAX } from '../../../io/blueprint/format';
+import { admitBlueprintBody } from '../../../io/blueprint/codec';
 import { CORNER_TRIMS, TerrainType } from '../../../core/model/types';
 import { encodePlanetTerrain } from '../../../core/model/terrain-text';
 import { saveCellsAndObjects } from '../../../io/save/json-codec';
@@ -348,5 +349,16 @@ describe('blueprint files', () => {
     ];
     const r = record('a', { body: { w: 2, h: 2, cells, objects } });
     expect(ok(encodeBlueprints([r])).records[0]!.body.objects.map((o) => o.rise)).toEqual([0, 1, 1]);
+  });
+});
+
+describe('a blueprint body writing one object many times over', () => {
+  it('reads each standing once, keeping objects that differ in any way', () => {
+    const rose = { catalogId: 'flower-rose', x: 1, y: 1, rotation: 0, rise: 0 };
+    const body = admitBlueprintBody({
+      w: 4, h: 4, cells: Array(25).fill(null),
+      objects: [...Array.from({ length: 8 }, () => rose), { ...rose, rotation: 90 }, { ...rose, x: 2 }],
+    });
+    expect(body?.objects).toEqual([rose, { ...rose, rotation: 90 }, { ...rose, x: 2 }]);
   });
 });

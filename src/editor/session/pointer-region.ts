@@ -4,7 +4,7 @@
  * region of the map before. Its identity changes only on a crossing.
  */
 import { createSignal } from '../../core/base/signal';
-import { clientPoint } from '../../platform/device/viewport-space';
+import { clientPoint } from '../../platform/device/viewport/viewport-space';
 import { useEditorStore } from '../../state/store';
 import { chunkAtClient } from '../host/map-pointer';
 

@@ -11,7 +11,7 @@
  * silent, and as stopped when the caller leaves or at the user's stop.
  */
 import type { Adapter, ProviderMessage } from '../core/adapter';
-import { MAP_LEFT, type JobStopCause, type StreamEvent } from '../core/types';
+import { MAP_LEFT, MAP_TAKEN, type JobStopCause, type StreamEvent } from '../core/types';
 import { oneLine } from '../../core/base/text';
 import { CALLER_QUIET_MS } from '../core/view/job-readings';
 import type { HostAnswer } from './tool-host';
@@ -27,6 +27,11 @@ export function seatTaken(): string {
   return 'Not run: the PetitMaker assistant has a job of its own on this map, running or paused. Tell the user; once they have ended it in PetitMaker, call again.';
 }
 
+/** Answered to a call that reaches a tab whose map another tab took over: nothing it changed would be saved. */
+export function mapOpenElsewhere(): string {
+  return 'Not run: this map is open in another PetitMaker tab, so nothing changed in this tab would be saved. Tell the user; once they choose to edit the map in this tab again, read the map and call again.';
+}
+
 /** What ended a job with calls unanswered: the user's stop, another map, the caller's own withdrawal of the call the
  *  loop held, or nothing the seat knows of (a fault, or a result that halts the job). */
 type Ending = JobStopCause | 'stop' | 'withdrawn' | undefined;
@@ -34,6 +39,7 @@ type Ending = JobStopCause | 'stop' | 'withdrawn' | undefined;
 function endingWords(by: Ending): string {
   if (by === 'stop') return 'The user stopped this work in PetitMaker';
   if (by === MAP_LEFT) return 'The user opened another map in PetitMaker, so this work ended';
+  if (by === MAP_TAKEN) return 'The user opened this map in another PetitMaker tab, so this work ended in this one';
   if (by === 'withdrawn') return 'This work ended in PetitMaker because a call of it was withdrawn (cancelled by its caller, or left unanswered until its wait ran out)';
   return 'This work ended in PetitMaker';
 }

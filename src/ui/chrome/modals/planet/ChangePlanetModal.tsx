@@ -16,21 +16,18 @@ import {
   downloadPlanetFile, importPlanetFile, shownPlanetEntries, type PlanetEntry,
 } from '../../../../editor/planet/planet-library';
 import { useMapDerived } from '../../../session/readings/use-map-derived';
-import { useUndoDepth } from '../../../session/readings/use-undo-depth';
-import { hasUnsavedEdits } from '../../../../state/slices/engine';
 import { radii } from '../../../design/styles';
 import { RenderBoundary } from '../../../primitives/render/RenderBoundary';
 import { ChunkNotice } from '../../guards/FailureNotice';
 import { ActionButton } from '../../../primitives/controls/ActionButton';
-import { useNameReveal } from '../../../primitives/callout/use-name-reveal';
 import { ModalShell } from '../../../primitives/window/ModalShell';
 import { DuplicateIcon, EditIcon, ExportFileIcon, RenameIcon, TrashIcon } from '../../../primitives/marks/line-glyphs';
 import { useSizeGlide } from '../../../primitives/motion/use-size-glide';
-import { WindowBody, WindowFooter, WindowHeader, windowColumn, windowFrame } from '../../../primitives/window/Window';
+import { WindowBody, WindowFooter, WindowHeader, WindowIconButton, windowColumn, windowFrame } from '../../../primitives/window/Window';
 import { useOpenCount } from '../../../primitives/window/use-open-count';
 import { useLatch } from '../../../primitives/render/use-latch';
 import { useFilePick } from '../../../primitives/controls/use-file-pick';
-import { skin, windowIconButton } from '../../../design/window-skin';
+import { skin } from '../../../design/window-skin';
 import { ERROR, PANEL_EDGE } from '../../../design/tokens';
 import { MOTIONS } from '../../../design/motion/registry';
 import { seconds } from '../../../design/motion';
@@ -45,9 +42,13 @@ import { usePlanetLibrary, usePlanetName } from '../../../session/readings/use-p
 import { loadPlanetImportWindow } from '../../loaders';
 import { useHandedImport } from '../import/use-handed-import';
 import { ExportFirstButton } from '../ExportFirstButton';
+import { keepsOpenMap } from '../../../../editor/opening/map-library';
+import { storedMapOpening } from '../../../../editor/opening/restore';
 import { useWindowColumns } from '../use-window-columns';
 import { useAway } from '../../../primitives/surface/away';
-import { pressCommand } from '../../../../editor/commands/run';
+import { showToast } from '../../../../platform/channels/toast-bus';
+import { pausedTabOpens } from '../../../../editor/commands/commands';
+import { pressAndAwait, pressCommand } from '../../../../editor/commands/run';
 
 interface ChangePlanetModalProps extends WindowProps {
   /** Stands in for the switch (`editor/opening/planet-switch.ts:changePlanet`) where the window is a
@@ -92,7 +93,6 @@ const primaryStyle: CSSProperties = { flex: '0 0 auto', minWidth: 200 };
 /** In one column the confirming action takes the footer's remaining width instead. */
 const stackedPrimaryStyle: CSSProperties = { flex: '1 1 auto', minWidth: 0 };
 /** The saved planet's tools: window icon buttons standing on the toolbar's own plate. */
-const iconButton: CSSProperties = { ...windowIconButton, background: 'transparent' };
 const toolsStyle: CSSProperties = {
   display: 'flex', gap: 4, padding: 4, background: skin.plate, borderRadius: radii.pill, border: PANEL_EDGE,
 };
@@ -155,12 +155,9 @@ function ChangePlanetBody(
 ) {
   const t = useT();
   const locale = useLocale();
-  // The undo stack's length at the last export is the mark; anything past it lives only here.
-  const exportedAt = useEditorStore((s) => s.exportedAt);
   const liveState = useEditorStore((s) => s.gridState);
   const gridState = subject ?? liveState;
   const setModal = useEditorStore((s) => s.setModal);
-  const unsaved = hasUnsavedEdits(useUndoDepth(0), exportedAt);
   const library = usePlanetLibrary();
 
   // Null stands for the planet the map is on.
@@ -220,8 +217,22 @@ function ChangePlanetBody(
     else { setStart(defaultStart(offered, preferred)); toStep('start'); }
   };
 
-  // The press on Export first closes this window; the export window opens in its place.
-  const exportFirst = () => { close(); pressCommand('window.open', { window: 'share', section: 'keep' }); };
+  // The press on Export first closes this window; the export window opens in its place. A tab whose
+  // map another tab took over opens no window that writes the map out, so it first takes its map
+  // back, as its notice's own button does. While another saved map is still being opened in the tab
+  // nothing is taken back, so the window stays and says why; and where the map taken back asks the
+  // repair's question, that question stands alone, with its own Export first.
+  const exportFirst = () => {
+    const openExport = () => pressCommand('window.open', { window: 'share', section: 'keep' });
+    if (pausedTabOpens('share')) { close(); openExport(); return; }
+    if (storedMapOpening()) { showToast(t('maps.resume_busy'), 'error'); return; }
+    close();
+    void pressAndAwait('maps.resume', { from: 'export_first' }).then((took) => {
+      // A map opened apart stands with Save and share already open, under the toast that says so.
+      const s = useEditorStore.getState();
+      if (took.ok && s.repairSession?.phase !== 'choose' && !s.modals.share) openExport();
+    });
+  };
 
   const importFile = async (file: File) => {
     const entry = await importPlanetFile(file, locale);
@@ -254,11 +265,15 @@ function ChangePlanetBody(
   };
 
   const chunks = chunkCount(chosen.template);
-  const footer = switchFooter({ step, offered, startingOver, hasBuild, unsaved });
+  // Read at each render: the page's library is settled before any window opens.
+  const keeps = keepsOpenMap();
+  const footer = switchFooter({ step, offered, startingOver, hasBuild, keeps });
   const showExportFirst = footer.exportFirst;
-  const verb = footer.verb === 'switch' ? t('planet.switch_to', { name: chosen.name })
-    : footer.verb === 'start-over' ? t('planet.start_over_on', { name: chosen.name })
-      : t('planet.next');
+  // On the open map's own planet the press starts over where the map is replaced, and makes another map where the earlier one stays.
+  const startTitle = startingOver
+    ? t(keeps ? 'planet.new_map_on' : 'planet.start_over_on', { name: chosen.name })
+    : t('planet.switch_to', { name: chosen.name });
+  const verb = footer.verb === 'next' ? t('planet.next') : startTitle;
   const verbDisabled = footer.disabled;
 
   const picker = (
@@ -271,7 +286,7 @@ function ChangePlanetBody(
     <PreviewSwap key="preview" choiceKey={chosen.key} {...(columns === 1 ? { style: stackedPreview } : {})}>
       <PlanetPreview template={chosen.template}
         {...(startingOver && gridState ? { state: gridState } : hasOriginalTerrain(chosen.template) ? { start: 'original' as const } : {})}
-        label={chosen.name} size={t('planet.chunks', chunks)}
+        size={t('planet.chunks', chunks)}
         toolbar={(
           <AnimatePresence initial={false}>
             {entry && (
@@ -294,7 +309,7 @@ function ChangePlanetBody(
           <AnimatePresence mode="popLayout" initial={false}>
             <PlanetStep key={step}>
               <WindowHeader reserve titleId={step === 'start' ? titleId : undefined}
-                title={step === 'pick' ? t('modal.new_title') : startingOver ? t('planet.start_over_on', { name: chosen.name }) : t('planet.switch_to', { name: chosen.name })}
+                title={step === 'pick' ? t('modal.new_title') : startTitle}
                 {...(step === 'start' ? { back: { label: t('planet.back'), onPress: () => toStep('pick') } } : {})}
                 close={{ label: t('hint.close'), onPress: close }} />
 
@@ -302,12 +317,12 @@ function ChangePlanetBody(
                 columns === 2 ? (
                   <div ref={splitRef} data-columns={columns} style={splitStyle}>{[picker, preview]}</div>
                 ) : (
-                  <WindowBody clipped={body.gliding}>
+                  <WindowBody>
                     <div ref={splitRef} data-columns={columns} style={stackedSplitStyle}>{[preview, picker]}</div>
                   </WindowBody>
                 )
               ) : (
-                <WindowBody clipped={body.gliding}>
+                <WindowBody>
                   <PlanetStartStep target={chosen.template} offered={offered} preview={carryPreview} start={start} onStart={setStart}
                     hasBuild={hasBuild} labelledBy={titleId} />
                 </WindowBody>
@@ -316,9 +331,9 @@ function ChangePlanetBody(
           </AnimatePresence>
         </div>
 
-        <WindowFooter
+        <WindowFooter primaryOver={columns === 1}
           tertiary={showExportFirst ? <ExportFirstButton testId="planet-export-first" onPress={exportFirst} /> : undefined}
-          cancel={<ActionButton appearance="tertiary" hoverFill={skin.inset} onClick={close}>{t('delete.cancel')}</ActionButton>}
+          cancel={<ActionButton appearance="tertiary" onClick={close}>{t('delete.cancel')}</ActionButton>}
           primary={(
             <ActionButton appearance="primary" data-testid="planet-switch" busy={busy} disabled={verbDisabled} style={columns === 2 ? primaryStyle : stackedPrimaryStyle}
               onClick={() => (step === 'start' ? go(offered.includes(start) ? start : defaultStart(offered, preferred)) : primary())}>
@@ -367,17 +382,13 @@ function SwapLayer({ children }: { children: React.ReactNode }) {
   );
 }
 
-/** One glyph tool of a planet's row, named by `label` (`useNameReveal`). */
+/** One glyph tool of a planet's row, named by `label`. */
 function ToolTile({ label, icon, onClick, buttonRef, disabled, color }: {
   label: string; icon: React.ReactNode; onClick: () => void; buttonRef?: RefObject<HTMLButtonElement>; disabled?: boolean; color?: string;
 }) {
-  const name = useNameReveal(label);
   return (
-    <ActionButton ref={buttonRef} interaction="tile" {...name.bind} aria-label={label} disabled={disabled} onClick={onClick}
-      style={{ ...iconButton, ...(color ? { color } : {}) }}>
-      {icon}
-      {name.bubble}
-    </ActionButton>
+    <WindowIconButton ref={buttonRef} label={label} side="above" glyph={icon} disabled={disabled} onPress={onClick}
+      style={{ background: 'transparent', ...(color ? { color } : {}) }} />
   );
 }
 

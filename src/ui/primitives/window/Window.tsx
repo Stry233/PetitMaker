@@ -8,7 +8,7 @@
  * where that body is the window's whole width: a column beside another leaves the title as it is.
  */
 import {
-  createContext, forwardRef, useCallback, useContext, useId, useLayoutEffect, useMemo, useRef, useState,
+  forwardRef, useCallback, useContext, useId, useLayoutEffect, useMemo, useRef, useState,
   type CSSProperties, type HTMLAttributes, type ReactNode, type RefObject,
 } from 'react';
 import { createPortal } from 'react-dom';
@@ -19,11 +19,12 @@ import { framerMotion } from '../../design/motion';
 import { roleSize } from '../../design/text-weight';
 import { WINDOW_ICON_BUTTON, skin, windowCard, windowIconButton, windowTitle } from '../../design/window-skin';
 import { TouchReach } from '../controls/TouchReach';
+import { ActionButton } from '../controls/ActionButton';
 import { BackIcon, CloseIcon } from '../marks/line-glyphs';
-import { useInteractionProfiles } from '../../design/input-mode';
 import { useNameReveal } from '../callout/use-name-reveal';
 import { ScrollArea } from '../scroll/ScrollArea';
 import type { ScrollChange, ScrollGeometry } from '../scroll/scroll-geometry';
+import { WindowPartsContext, type BodyRoom, type WindowParts } from './window-parts';
 
 /** The card padding at each side every window shares, in css px. */
 export const WINDOW_PADDING_X = 24;
@@ -71,33 +72,6 @@ const TUCKED_ROW = 32;
 /** The least room, in css px, a second column and its gap take beside a body: a body leaving the card's
  *  content at least this much of its width is a column, whose scroll does not tuck the title. */
 const BESIDE_LEAST = 120;
-
-/**
- * What one card's head, body and footer share: how far the body has scrolled into the title's tuck
- * (0 to 1), and where the footer stands. `ModalShell` provides it per card; outside one (a pictured
- * window) there is none and each part stands as it is.
- */
-interface WindowParts {
-  tuck: MotionValue<number>;
-  /** The card, whose content width tells a body spanning it from a column beside another. */
-  card: RefObject<HTMLElement | null>;
-  /** The card is short (`SHORT_CARD`), so the head stands tucked from the start. */
-  short: boolean;
-  /** The body's slot the footer joins, its shown and its content height in css px, and whether the
-   *  footer is in it. */
-  slot: HTMLElement | null;
-  setSlot: (el: HTMLElement | null) => void;
-  body: BodyRoom;
-  setBody: (room: BodyRoom) => void;
-  joined: boolean;
-  setJoined: (joined: boolean) => void;
-  /** Hears the id of the title heading `WindowHeader` stands in the card, and when it leaves. */
-  nameTitle?: (id: string, shown: boolean) => void;
-}
-
-interface BodyRoom { shown: number; content: number }
-
-const WindowPartsContext = createContext<WindowParts | null>(null);
 
 const NO_ROOM: BodyRoom = { shown: 0, content: 0 };
 
@@ -161,10 +135,7 @@ export const WindowBody = forwardRef<HTMLDivElement, HTMLAttributes<HTMLDivEleme
   bleed?: number;
   /** Hears the scroller's geometry as it lays out and scrolls. */
   onGeometry?: (geometry: ScrollGeometry) => void;
-  /** While true the body shows no scroll bar: its box travels under a clip (`useSizeGlide`), and a
-   *  classic bar shown mid-travel narrows the text enough to keep itself after the box lands. */
-  clipped?: boolean;
-}>(function WindowBody({ children, style, contentStyle, surface = skin.plate, bleed = BODY_BLEED, onGeometry, clipped = false, ...props }, ref) {
+}>(function WindowBody({ children, style, contentStyle, surface = skin.plate, bleed = BODY_BLEED, onGeometry, ...props }, ref) {
   const parts = useContext(WindowPartsContext);
   const outer = useRef<HTMLDivElement | null>(null);
   const setRefs = useCallback((el: HTMLDivElement | null) => {
@@ -206,14 +177,13 @@ export const WindowBody = forwardRef<HTMLDivElement, HTMLAttributes<HTMLDivEleme
   return (
     <ScrollArea ref={setRefs} gutter="auto" fade="both" surface={surface} data-window-body=""
       style={{ flex: '1 1 auto', minHeight: 0, margin: -bleed, ...style }}
-      contentStyle={{ padding: bleed, ...contentStyle }} {...(clipped ? { viewportStyle: CLIPPED_VIEWPORT } : {})} onGeometry={hear} {...props}>
+      contentStyle={{ padding: bleed, ...contentStyle }} onGeometry={hear} {...props}>
       {children}
-      {parts && <div ref={parts.setSlot} data-window-foot-slot="" />}
+      {/* Laid out only while a footer stands in it: an empty box would take the content's gap after the last row. */}
+      {parts && <div ref={parts.setSlot} data-window-foot-slot="" style={parts.joined ? undefined : { display: 'none' }} />}
     </ScrollArea>
   );
 });
-
-const CLIPPED_VIEWPORT: CSSProperties = { overflowY: 'hidden' };
 
 const titleRow: CSSProperties = { position: 'relative', display: 'flex', justifyContent: 'center', alignItems: 'center', minHeight: 40 };
 /** The head's title and aside: centred on the edge buttons' line, wrapping the aside under the title. */
@@ -224,6 +194,8 @@ interface HeaderAction {
   /** The accessible name and tooltip, already translated. */
   label: string;
   onPress: () => void;
+  /** The action cannot be taken now: the button keeps its place, dimmed, and takes no press. */
+  disabled?: boolean;
   'data-testid'?: string;
 }
 
@@ -276,11 +248,6 @@ export function WindowHeader({ title, titleId, back, close, reserve = false, sty
   );
 }
 
-/** Whether this render stands inside a window's card. */
-export function useInWindow(): boolean {
-  return useContext(WindowPartsContext) !== null;
-}
-
 /** The card this render stands in, or null outside a window. */
 export function useWindowCard(): RefObject<HTMLElement | null> | null {
   return useContext(WindowPartsContext)?.card ?? null;
@@ -319,18 +286,23 @@ function TuckedTitle({ id, align, children }: { id: string; align?: 'start'; chi
 
 type EdgeButtonProps = HeaderAction & { style?: CSSProperties };
 
-/** A header edge button: a glyph-only tile named by `label`, at the window glyph size. */
-const WindowEdgeButton = forwardRef<HTMLButtonElement, EdgeButtonProps & { glyph: ReactNode }>(
-  function WindowEdgeButton({ label, onPress, style, glyph, 'data-testid': testId }, ref) {
-    const tile = useInteractionProfiles().tile;
-    const name = useNameReveal(label, 'below');
+/** A window's glyph-only button: a tile named by `label` (its accessible name), drawn as the header's
+ *  Back and Close are. Its revealed name is `name` (by default `label`), hung on `side`, with `title`
+ *  as the hover title where it says more, as a shortcut does. */
+export const WindowIconButton = forwardRef<HTMLButtonElement, EdgeButtonProps & {
+  glyph: ReactNode; name?: string; title?: string; side?: 'above' | 'below';
+}>(
+  function WindowIconButton({ label, onPress, disabled = false, style, glyph, name: named = label, title = named, side = 'below', 'data-testid': testId }, ref) {
+    const name = useNameReveal(named, side, title);
+    // `ActionButton` gives a window's controls their reach; outside a card (an assistant sheet) the button brings its own.
+    const inWindow = useContext(WindowPartsContext) !== null;
     return (
-      <motion.button ref={ref} type="button" {...tile} {...name.bind} aria-label={label}
+      <ActionButton ref={ref} interaction="tile" {...name.bind} aria-label={label} disabled={disabled}
         data-testid={testId} style={{ position: 'relative', ...windowIconButton, ...style }} onClick={onPress}>
         {glyph}
-        <TouchReach w={WINDOW_ICON_BUTTON} h={WINDOW_ICON_BUTTON} />
+        {!inWindow && <TouchReach w={WINDOW_ICON_BUTTON} h={WINDOW_ICON_BUTTON} />}
         {name.bubble}
-      </motion.button>
+      </ActionButton>
     );
   },
 );
@@ -338,13 +310,13 @@ const WindowEdgeButton = forwardRef<HTMLButtonElement, EdgeButtonProps & { glyph
 /** The header's Back on its own, for a window whose head is not a title row (Help): the caller places
  *  it, at the same size and glyph as `WindowHeader`'s Back. */
 export const WindowBack = forwardRef<HTMLButtonElement, EdgeButtonProps>(
-  function WindowBack(props, ref) { return <WindowEdgeButton ref={ref} {...props} glyph={<BackIcon size={WINDOW_GLYPH} />} />; },
+  function WindowBack(props, ref) { return <WindowIconButton ref={ref} {...props} glyph={<BackIcon size={WINDOW_GLYPH} />} />; },
 );
 
 /** The header's Close on its own, for a window whose head is a picture rather than a title row (About):
  *  the caller places it, at the same size and glyph as every other window's Close. */
 export function WindowClose(props: EdgeButtonProps) {
-  return <WindowEdgeButton {...props} glyph={<CloseIcon size={WINDOW_GLYPH} />} />;
+  return <WindowIconButton {...props} glyph={<CloseIcon size={WINDOW_GLYPH} />} />;
 }
 
 /**
@@ -352,14 +324,17 @@ export function WindowClose(props: EdgeButtonProps) {
  * action (`primary`) at the end, in that order in every window. A row too wide for the card wraps
  * rather than pushing an action out of it. `lead` stands on a line of its own over them, across the
  * footer's width. `stack` lays the actions one under another across the footer's width instead, the
- * confirming ones (`primary` may hold several) over the way out.
+ * confirming ones (`primary` may hold several) over the way out. `primaryOver` is a one-column
+ * window's footer with a `tertiary`: the confirming action stands first, across the footer's width,
+ * and `tertiary` and the way out share the row under it, so the row's weight stands at its head.
  */
-export function WindowFooter({ lead, cancel, primary, tertiary, stack = false, style }: {
+export function WindowFooter({ lead, cancel, primary, tertiary, stack = false, primaryOver = false, style }: {
   lead?: ReactNode;
   cancel?: ReactNode;
   primary?: ReactNode;
   tertiary?: ReactNode;
   stack?: boolean;
+  primaryOver?: boolean;
   style?: CSSProperties;
 }) {
   const parts = useContext(WindowPartsContext);
@@ -383,6 +358,7 @@ export function WindowFooter({ lead, cancel, primary, tertiary, stack = false, s
     const next = parts.body.shown > 0 && scrolls && shown < (parts.joined ? least + BODY_SLACK : least);
     if (next !== parts.joined) parts.setJoined(next);
   });
+  const over = primaryOver && !!tertiary;
   const content = stack ? (
     <div ref={row} data-window-footer={joined ? 'joined' : 'apart'}
       style={{ display: 'flex', flexDirection: 'column', alignItems: 'stretch', gap: WINDOW_STACK_GAP, flex: 'none', ...style }}>
@@ -395,9 +371,10 @@ export function WindowFooter({ lead, cancel, primary, tertiary, stack = false, s
     <div ref={row} data-window-footer={joined ? 'joined' : 'apart'}
       style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'flex-end', gap: WINDOW_FOOTER_GAP, flex: 'none', ...style }}>
       {lead ? <div style={{ flex: '1 0 100%', minWidth: 0, display: 'flex' }}>{lead}</div> : null}
+      {over ? <div style={{ flex: '1 0 100%', minWidth: 0, display: 'flex' }}>{primary}</div> : null}
       {tertiary ? <div style={{ marginInlineEnd: 'auto', display: 'flex' }}>{tertiary}</div> : null}
       {cancel}
-      {primary}
+      {over ? null : primary}
     </div>
   );
   return joined ? createPortal(content, parts!.slot!) : content;

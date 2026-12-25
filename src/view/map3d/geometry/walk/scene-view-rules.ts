@@ -35,9 +35,9 @@ const ENTRY = { room: 0.85, clear: 2, turn: Math.PI / 12 };
 export const isLarge = (box: WorldBox): boolean =>
   box.maxY - box.minY >= LARGE.height && (box.maxX - box.minX) * (box.maxZ - box.minZ) >= LARGE.area;
 
-/** The photo lens's field of view at `lens` (half to double), in degrees. */
+/** The walking views' field of view at `lens` (half to double), in degrees. */
 export function lensFov(lens: number): number {
-  const { half, plain, double } = SCENE_VIEWS.photo.fov;
+  const { half, plain, double } = SCENE_VIEWS.lens;
   const k = Math.log2(clamp(lens, LENS_RANGE.least, LENS_RANGE.most));
   return k < 0 ? plain + (half - plain) * -k : plain + (double - plain) * k;
 }

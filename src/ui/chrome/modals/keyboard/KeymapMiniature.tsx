@@ -13,6 +13,7 @@ import { COMMAND_BY_ID } from '../../../../editor/commands/commands';
 import { inkTint } from '../../../design/tokens';
 import { skin } from '../../../design/window-skin';
 import { CATEGORY_COLOR, KEY_ROWS, comboFor, type Layer } from './layout';
+import { useLayoutRows } from './use-layout-rows';
 
 const BASE: Layer = { ctrl: false, alt: false, shift: false };
 
@@ -28,21 +29,22 @@ const STROKE = 1.2;
 // falls outside a viewBox drawn to the key grid alone. The drawing carries its own margin instead.
 const PAD = STROKE / 2;
 
-// The typing block: KEY_ROWS minus the function row. The F-row is almost entirely unbound, so at
-// stamp scale it adds a strip of blank caps and no information.
-const ROWS = KEY_ROWS.slice(1);
+// The typing block: the main rows minus the function row. The F-row is almost entirely unbound, so
+// at stamp scale it adds a strip of blank caps and no information.
+const ROW_COUNT = KEY_ROWS.length - 1;
 
 const VIEW_W = 15 * U + 14 * G + PAD * 2;
-const VIEW_H = ROWS.length * KEY_H + (ROWS.length - 1) * ROW_G + PAD * 2;
+const VIEW_H = ROW_COUNT * KEY_H + (ROW_COUNT - 1) * ROW_G + PAD * 2;
 
 export function KeymapMiniature({ style }: { style?: CSSProperties }) {
   const overrides = useKeybinds((s) => s.overrides);
   const context = useToolbarContext();
   const index = useMemo(() => bindingIndex(overrides, context), [overrides, context]);
   const aliases = useMemo(() => aliasIndex(), []);
+  const rows = useLayoutRows().slice(1);
 
   const keys: ReactNode[] = [];
-  ROWS.forEach((row, ri) => {
+  rows.forEach((row, ri) => {
     let x = PAD;
     const y = PAD + ri * (KEY_H + ROW_G);
     row.forEach((key, ki) => {

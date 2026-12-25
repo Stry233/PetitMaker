@@ -88,7 +88,7 @@ export const BUILD_PAGES: readonly HelpPage[] = [
       { kind: 'prose', anchor: 'objects-ramp', titleKey: 'help.objects.ramp_t', bodyKeys: ['help.objects.ramp_b1', 'help.objects.ramp_b2'] },
       { kind: 'prose', anchor: 'objects-planting', titleKey: 'help.objects.planting_t', bodyKeys: ['help.objects.planting_b1'] },
       { kind: 'prose', anchor: 'objects-crops', titleKey: 'help.objects.crops_t', bodyKeys: ['help.objects.crops_b1'] },
-      { kind: 'prose', anchor: 'objects-houses', titleKey: 'help.objects.houses_t', bodyKeys: ['help.objects.houses_b1', 'help.objects.houses_b2', 'help.objects.houses_b3'] },
+      { kind: 'prose', anchor: 'objects-houses', titleKey: 'help.objects.houses_t', bodyKeys: ['help.objects.houses_b1', 'help.objects.houses_b3'] },
       { kind: 'callout', bodyKey: 'help.objects.co1' },
     ],
     qa: [

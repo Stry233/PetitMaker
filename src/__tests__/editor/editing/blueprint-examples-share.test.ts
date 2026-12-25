@@ -12,11 +12,14 @@ vi.mock('../../../io/export/run/blueprint-image', async (original) => {
   return {
     ...real,
     renderBlueprintImages: vi.fn(async (request: Parameters<typeof real.renderBlueprintImages>[0]) => {
-      const parts = await real.blueprintImageParts(request.records, request.options, request.meta);
-      return parts.map((part) => ({
-        blob: new Blob([new Uint8Array([0])], { type: 'image/png' }), width: 1, height: 1,
-        records: part.records, carriesCode: true, omitted: part.omitted, codeDense: false,
-      }));
+      const parts = request.split?.parts ?? (await real.blueprintImageSplit(request.records, request.options, request.meta, request.template)).parts;
+      return {
+        images: parts.map((part, index) => ({
+          blob: new Blob([new Uint8Array([0])], { type: 'image/png' }), width: 1, height: 1, index,
+          records: part.records, carriesCode: true, omitted: part.omitted,
+        })),
+        missing: [],
+      };
     }),
   };
 });

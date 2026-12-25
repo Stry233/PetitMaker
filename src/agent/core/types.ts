@@ -15,12 +15,14 @@ export interface TurnError { cls: ErrorClass; detail: string; retryAfterMs?: num
 /** `refused`: the provider declined to answer, by its content filter or the model's own refusal. */
 export type StopReason = 'stop' | 'tool-calls' | 'length' | 'error' | 'aborted' | 'refused';
 
-/** Why a job stopped where the user did not stop it: another map took its map's place, the page
- *  was reloaded under it, the key it ran on was removed, or the provider declined to answer a turn.
- *  The runner aborts its signal with one of the first three and `stopJob` records it; the loop ends
- *  a job on the last itself. A record with none was stopped by the user. */
-export type JobStopCause = 'map-left' | 'reload' | 'key-removed' | 'refused';
+/** Why a job stopped where the user did not stop it: another map took its map's place, another tab
+ *  took its map over, the page was reloaded under it, the key it ran on was removed, or the provider
+ *  declined to answer a turn. The runner aborts its signal with one of the first four and `stopJob`
+ *  records it; the loop ends a job on the last itself. A record with none was stopped by the user. */
+export type JobStopCause = 'map-left' | 'map-taken' | 'reload' | 'key-removed' | 'refused';
 export const MAP_LEFT: JobStopCause = 'map-left';
+/** Another tab took the map over: this tab saves nothing it changes until it takes the map back. */
+export const MAP_TAKEN: JobStopCause = 'map-taken';
 
 /** Why a job is held, to be continued as the same job: it was stopped, it spent its turn allowance,
  *  or it ended on an error a continuation can retry. */
@@ -238,6 +240,18 @@ export interface HelperRecord extends HelperIdentity { events: readonly SessionE
  *  stored with bounds alone says that a region stood and not where its cells were. */
 export interface OrderRegion extends RegionBounds { spans?: readonly number[] }
 
+/** A picture the user gave with an order: one they chose (`file`) or the view on screen (`view`), as a data
+ *  URL redrawn at most `ORDER_PICTURE_PX` on its long side. `image` is absent in a log read from storage,
+ *  which keeps that a picture stood and never its pixels. */
+export interface OrderPicture { from: 'file' | 'view'; image?: string }
+
+/** The long side an order's picture is redrawn to, in px: the size of the assistant's own looks. */
+export const ORDER_PICTURE_PX = 1024;
+
+/** The most pictures one order takes: one batch of the replay's picture shedding (`request/project-messages.ts`),
+ *  since an order's pictures ride every request of its job and that rule never sheds them. */
+export const ORDER_PICTURES_MAX = 4;
+
 /** What a question is about: a call to approve, a plan to approve, or a choice the model put to the
  *  user (`ask`), whose `summary` is the question and whose `quickAnswers` are the answers offered. */
 export type GateScope = 'tool' | 'plan' | 'ask';
@@ -252,7 +266,11 @@ export type SessionEvent = Base & (
    *  conversation up to there is what its requests open with, and is never copied into the helper's own log. */
   /** `outside` is on the order of a job a caller outside the app works: the name that caller gave itself, on one line.
    *  No user typed such an order; its `text` is the harness's own sentence for a later model that replays it. */
-  | { kind: 'order'; text: string; mapContext: string; region?: OrderRegion; mapId?: string; forkedAt?: number; outside?: string }
+  /** `pictures` are what the user gave with the order, kept with the page alone. `carried` is on an order a map file
+   *  brought in (`session/carried.ts`): its job ran in another browser, so it names no map and nothing of the open
+   *  map's history is its own. */
+  | { kind: 'order'; text: string; mapContext: string; region?: OrderRegion; mapId?: string; forkedAt?: number; outside?: string;
+      pictures?: readonly OrderPicture[]; carried?: true }
   // `rawModel` binds provider-specific raw blocks to the model allowed to receive them again.
   // `local` marks the reply the app wrote to an order its text check refused: no request carries
   // that order or this reply (`core/loop/job/job-reads.ts:unsentSeqs`).
@@ -288,7 +306,9 @@ export type SessionEvent = Base & (
   | { kind: 'resumed'; note?: string; memoryLost?: true }
   // Persistent loop-authored instruction replayed as a user message on the next turn.
   // Its tag also enforces at-most-once delivery, review and unfinished-plan nudges per job.
-  | { kind: 'systemNote'; text: string; note: 'delivery' | 'review' | 'plan-close' | 'plan-sketch' }
+  // `picture-shed` and `picture-blocked` mark where the order's pictures stop being sent: after a request
+  // refused for its size, or after the device's check did not pass one a continued job would have sent.
+  | { kind: 'systemNote'; text: string; note: 'delivery' | 'review' | 'plan-close' | 'plan-sketch' | 'picture-shed' | 'picture-blocked' }
   | { kind: 'retry'; attempt: number; cls: ErrorClass; delayMs: number }
   | { kind: 'compaction'; summary: string; retainedFromSeq: number }
   // `on` is absent in records written before incidents kept it.

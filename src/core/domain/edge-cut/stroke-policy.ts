@@ -25,11 +25,11 @@ export function terrainStrokePolicy(roadAt: RoadLookup): StrokePolicy {
     // A road rides the terrain change under it as it happens: the settle-only pass carries a road
     // whose footprint stands uniform at a new level and leaves a mixed one for the commit's full
     // pass (mid-stroke, mixed usually means the stroke has not finished covering the footprint).
-    // Edge cuts repair on the same beat, so the map is right under the moving pointer.
+    // Terrain cuts repair on the same beat, so the map is right under the moving pointer.
     afterCommand(kernel, cmd) {
       if (cmd.type !== CommandType.PaintTerrain && cmd.type !== CommandType.EraseTerrain) return;
       reconcileRoads(cmd.cells, kernel, roadAt, { settleOnly: true, removedPool: parked });
-      reconcileCuts(cmd.cells, kernel, roadAt);
+      reconcileCuts(cmd.cells, kernel, roadAt, true);
     },
     pending: () => parked.size > 0,
     // Road re-places are validated, and revertable, with the stroke.

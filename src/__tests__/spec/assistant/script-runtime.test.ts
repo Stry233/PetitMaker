@@ -69,6 +69,14 @@ function world(shortlist?: AgentToolDeps['shortlist'], admit?: AgentToolDeps['ad
 
 afterEach(() => { vi.restoreAllMocks(); });
 
+/** Runs `work` on a clock that reads `step` ms later each time it is read and otherwise stands still: a script's
+ *  running time and the kit's turns are charged by the clock, so they follow its readings and never the machine. */
+async function onClock<T>(step: number, work: () => Promise<T>): Promise<T> {
+  let at = Date.now();
+  const clock = vi.spyOn(Date, 'now').mockImplementation(() => (at += step));
+  try { return await work(); } finally { clock.mockRestore(); }
+}
+
 describe('where a script runs', () => {
   spec('ASST-78', 'a script edits the map through the kit and reads back what it built', async () => {
     const w = world();
@@ -312,12 +320,13 @@ describe('where a script runs', () => {
 
   spec('ASST-78', 'what one script may keep for later steps is bounded, since it is kept on the page\'s side', async () => {
     const w = world();
-    const result = await w.run([
+    // Copying this much takes a busy machine longer than a script may run, so the clock stands still.
+    const result = await onClock(0, () => w.run([
       'let kept = 0;',
       'try { for (let i = 0; i < 40; i++) { S["k" + i] = new Array(100000).fill(i); kept++; } } catch (err) { print("refused"); }',
       'print(kept < 40 ? "bounded" : "all kept");',
       'S.small = [1, 2, 3];',
-    ].join('\n'));
+    ].join('\n')));
     expect(result.content).toContain('refused\nbounded');
   });
 
@@ -414,16 +423,21 @@ describe('where a script runs', () => {
     const w = world();
     await w.run('print(1);');
 
-    const many = await w.run('for (let i = 0; i < 20000; i++) raise(R(40, 40, 41, 41), 1);\nprint("queued them all");');
+    // The clock stands still, so the count of what was asked ends the script and never its running time.
+    const many = await onClock(0, () => w.run('for (let i = 0; i < 20000; i++) raise(R(40, 40, 41, 41), 1);\nprint("queued them all");'));
     expect(many.isError).toBe(true);
     expect(many.content).not.toContain('queued them all');
 
-    let turns = 0;
-    const timer = setInterval(() => { turns++; }, 0);
-    const slow = await w.run('const far = R(40, 40, 300, 300);\nconst f = raise;\nfor (let i = 0; i < 8; i++) f(far);');
+    // Eight edits on a clock that passes the kit's fifty milliseconds between any two, whatever the machine's
+    // speed: the page gets its turns among them, and sees the map with some of them landed.
+    const before = w.commands.getUndoEntries().length;
+    const seen = new Set<number>();
+    const timer = setInterval(() => { seen.add(w.commands.getUndoEntries().length); }, 0);
+    const spread = await onClock(25, () => w.run('const f = raise;\nfor (let i = 0; i < 8; i++) f(R(4 + 2 * i, 12, 5 + 2 * i, 13), 1);'));
     clearInterval(timer);
-    expect(slow.isError).toBeFalsy();
-    expect(turns).toBeGreaterThan(0);
+    expect(spread.isError).toBeFalsy();
+    const after = w.commands.getUndoEntries().length;
+    expect([...seen].some((depth) => depth > before && depth < after), 'the page had a turn between two of the edits').toBe(true);
 
     // Each reading of the clock is a second later: the kit's own work uses the running time up.
     const real = Date.now.bind(Date);
@@ -444,12 +458,13 @@ describe('where a script runs', () => {
     expect(printed.content.length).toBeLessThan(20_000);
 
     // S keeps a copy of each list written into it, so the shape that shares its parts is refused where it is built.
-    const kept = await w.run(`${build(4)}\nprint("built");`);
+    // Refusing a shape this large takes a busy machine longer than a script may run, so the clock stands still for both scripts.
+    const kept = await onClock(0, () => w.run(`${build(4)}\nprint("built");`));
     expect(kept.isError).toBe(true);
     expect(kept.content).toContain('S holds');
 
     // Built of the script's own lists, it is refused where it would cross; and no list S holds contains itself.
-    const own = await w.run([
+    const own = await onClock(0, () => w.run([
       'const l = [];',
       'let prev = l;',
       'for (let k = 0; k < 4; k++) { const cur = []; for (let i = 0; i < 30; i++) cur.push(prev); prev = cur; }',
@@ -460,7 +475,7 @@ describe('where a script runs', () => {
       'S.self.push(S.self);',
       'try { free(S.self); tried.push("walked"); } catch (err) { tried.push("refused"); }',
       'print(tried.join(" "), S.self[0].length);',
-    ].join('\n'));
+    ].join('\n')));
     expect(own.content).toContain('refused refused walked 0');
   });
 
@@ -656,26 +671,27 @@ describe('where a script runs', () => {
 
   spec('ASST-78', 'a list or object taken out of S is the script\'s own again: it neither frees room in S nor uses it up', async () => {
     const w = world();
-    const freed = await w.run([
+    // Copying lists this long takes a busy machine longer than a script may run, so the clock stands still for both scripts.
+    const freed = await onClock(0, () => w.run([
       'const big = new Array(100000).fill(1);',
       'let i = 0;',
       'try {',
       '  for (; i < 25; i++) { S["r" + i] = big; S.decoy = { big }; const out = S.decoy; S.decoy = 0; out.big = 0; }',
       '  print("stored all", i);',
       '} catch (err) { print("refused at", i); }',
-    ].join('\n'));
+    ].join('\n')));
     expect(freed.content).toMatch(/refused at \d+/);
     expect(freed.content).not.toContain('stored all');
 
     const filled = world();
     await filled.run('S.a = {};');
-    const after = await filled.run([
+    const after = await onClock(0, () => filled.run([
       'const big = new Array(100000).fill(1);',
       'const out = S.a; delete S.a;',
       'try { for (let i = 0; i < 25; i++) out["l" + i] = big; } catch (err) { print("its own object is full"); }',
       'S.next = 1;',
       'print("kept", S.next, Object.keys(S).length);',
-    ].join('\n'));
+    ].join('\n')));
     expect(after.isError).toBeFalsy();
     expect(after.content).toContain('kept 1 1');
     // Taken out by a script that then fails, it is part of S again.

@@ -4,6 +4,7 @@
  * dropped, so `tool-deps.test.ts` pins the set. Plan storage stays unwired: the loop keeps the plan
  * as log events.
  */
+import { shownDesignNotes } from '../../state/text-check/text-verdicts';
 import { localizedName } from '../../i18n/context';
 import { getCatalogItem } from '../../state/catalog/catalog';
 import { singleSelection } from '../../state/selection/selection';
@@ -51,6 +52,7 @@ export function makeToolDeps(opts: {
       return item ? localizedName(item.name, useEditorStore.getState().locale) : undefined;
     },
     interfaceLanguage: () => useEditorStore.getState().locale,
+    designNotes: () => shownDesignNotes(gridState),
     getState: () => gridState,
     getExecutor: () => commandExecutor,
     editAnnotations: (edit) => editAnnotationsOn(gridState, edit),
@@ -79,7 +81,9 @@ export function makeToolDeps(opts: {
       ...(toolCallId !== undefined ? { toolCallId } : {}),
       userApproved: toolCallId !== undefined && callApproved(session.log(), toolCallId),
     }),
-    listAppActions: () => listCommands(),
+    // A command that carries a file beside the call is a caller outside the app's alone: only its connection carries
+    // the file, and a job of the app's own model would put the file's text in its record.
+    listAppActions: () => listCommands().filter((command) => opts.outside !== undefined || command.handsFile === undefined),
     runAppAction: (id, args) => runCommand(id, args),
   };
   const layer = liveAnnotationsLayer();

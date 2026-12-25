@@ -54,6 +54,11 @@ img {
   .pw-scroll-balanced { padding-left: var(--scrollbar-size); }
 }
 
+/* A scroller inside a box changing size keeps the bar it has at the box's destination
+   (`ui/primitives/scroll/scroll-hold.ts`). */
+[data-scroll-hold='bar'] { overflow-y: scroll !important; }
+[data-scroll-hold='none'] { overflow-y: hidden !important; }
+
 /* Cozy rounded scrollbars: a thin pill thumb on a transparent track, warm brown by default,
    recolourable per container through --sb-thumb / --sb-thumb-hover. Drawn from the pseudo-elements
    on every device: Chromium ignores them once `scrollbar-width` or `scrollbar-color` is set on the
@@ -97,6 +102,14 @@ html[data-input-mode='touch'] *::-webkit-scrollbar-thumb {
    React renders as JS animation). */
 @keyframes spin {
   to { transform: rotate(360deg); }
+}
+
+/* The mark of the start's cover (ui/chrome/guards/MapHold.tsx), the breath index.html gives the
+   same mark before any script has arrived: transform and opacity only, so the compositor plays it
+   and the page's thread, which is opening the map, never does. */
+@keyframes pw-boot-pulse {
+  0%, 100% { transform: scale(1); opacity: 0.55; }
+  50% { transform: scale(1.45); opacity: 1; }
 }
 
 /* ── Site Log (agent v2) shared keyframes ─────────────────────────────

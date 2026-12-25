@@ -24,6 +24,11 @@ export function parkCamera<K extends keyof ViewCameras>(state: GridState, view: 
   parked.set(state, { ...parked.get(state), [view]: pose });
 }
 
+/** One view's pose parked for `state`, left waiting there. */
+export function parkedCamera<K extends keyof ViewCameras>(state: GridState, view: K): ViewCameras[K] | null {
+  return parked.get(state)?.[view] ?? null;
+}
+
 /** Takes one view's pose parked for `state`, once. */
 export function takeParkedCamera<K extends keyof ViewCameras>(state: GridState, view: K): ViewCameras[K] | null {
   const cameras = parked.get(state);

@@ -6,7 +6,7 @@
  */
 import { useRef, useState, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent } from 'react';
 import { timingFor, travelledPast } from '../../../../platform/input/gesture-timing';
-import { clientPoint } from '../../../../platform/device/viewport-space';
+import { clientPoint } from '../../../../platform/device/viewport/viewport-space';
 import { boxBase, boxPicks, pressPicks } from '../../../../state/blueprint/blueprint-explorer-selection';
 import { visualRect } from '../../../design/visual-rect';
 import type { BlueprintShelfModel } from './use-blueprint-shelf';

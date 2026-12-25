@@ -6,7 +6,9 @@ import { afterEach, expect, vi } from 'vitest';
 import { spec } from '../../_support/spec';
 import { deserialize } from '../../_support/save-file';
 import { useEditorStore } from '../../../state/store';
-import { getCatalogItem } from '../../../state/catalog/catalog';
+import { getAllItems, getCatalogItem } from '../../../state/catalog/catalog';
+import { tableTopPart } from '../../../core/model/catalog/traits';
+import { tableTopRect, tableUnder } from '../../../state/objects/table-top';
 import { groupRefs } from '../../../state/selection/placed-groups';
 import { armBlueprint, flipSelectedGroup, moveSelectedGroup, placeArmedAt, saveBlueprint, selectedGroupDrag } from '../../../editor/editing/blueprint';
 import { COMMAND_BY_ID, type CommandContext } from '../../../editor/commands/commands';
@@ -17,7 +19,7 @@ import { buildSaveFile } from '../../../io/save/json-codec';
 import { createDefaultRegistry } from '../../../rules';
 import { footprintTerrain } from '../../../core/grid/footprint';
 import { liveMembers, mapGroups, type PlacedGroup } from '../../../core/model/placed-group';
-import { CommandType, type GridState, type PlacedObject, type TerrainCell } from '../../../core/model/types';
+import { CommandType, type GridState, type PlacedObject, type Rotation, type TerrainCell } from '../../../core/model/types';
 import type { Rect } from '../../../core/grid/rect';
 import { orientBody, standingBody, standingRecipe, type BlueprintBody } from '../../../tools/blueprint';
 import { PRESETS } from '../../../state/keymap/registry';
@@ -27,10 +29,17 @@ import { setStoreState } from '../../_support/store';
 import { world, type SpecWorld } from '../_world';
 import { Pointer, placeItem, plateau } from '../editing/_editing';
 import { ToolType } from '../../../state/editing/vocabulary';
+import { CORNER_POS } from '../../../core/model/corners';
+import { roadCellShape, roadCutOnMap } from '../../../core/domain/edge-cut/road-cut-states';
+import { roadLookup } from '../../../state/objects/object-index';
 import { blueprintEditor, open, roads, scene, shift } from './_blueprints';
+
+/** A road surface whose tiles take cuts. */
+const CUT_ROAD = 'path-overgrown-dirt';
 import { act, renderHook } from '@testing-library/react';
 import { useEditorShortcuts } from '../../../ui/shell/use-editor-shortcuts';
 import { useKeybinds } from '../../../state/keymap/store';
+import { slotSink } from '../../_support/slot-sink';
 
 const editor = blueprintEditor();
 const s = () => useEditorStore.getState();
@@ -228,8 +237,12 @@ spec('BLUE-14', 'terrain cells, their corner cuts and a road\'s corner cuts are 
   new Pointer(w, { tool: ToolType.EdgeCut }).click(corner);
   const cut = w.state.cells[corner.y]![corner.x]!.terrain!.corners!;
   expect(cut[3]).not.toBe('square');
-  const right = roads(w).find((o) => o.position.x === sc.frame.x + 1)!;
-  const res = w.sandbox.execute({ type: CommandType.TrimCorners, layer: 'road', objectId: right.id, x: right.position.x, y: right.position.y, afterCorners: ['square', 'square', 'square', 'tri-SE'] });
+  // A run of two of a surface that takes cuts, in the frame's fourth row: its right end, joined on
+  // its west, has its lower far corner cut round.
+  const run = [2, 3].map((dx) => w.place(CUT_ROAD, sc.frame.x + dx, sc.frame.y + 3));
+  expect(run.every((r) => r.ok)).toBe(true);
+  const right = w.object(run[1]!.id!)!;
+  const res = w.sandbox.execute({ type: CommandType.TrimCorners, layer: 'road', objectId: right.id, x: right.position.x, y: right.position.y, afterCorners: ['square', 'square', 'square', 'fan'] });
   expect(res.success).toBe(true);
   const record = await saveFrame(w, sc.frame);
   armBlueprint(record.id);
@@ -248,8 +261,10 @@ spec('BLUE-14', 'terrain cells, their corner cuts and a road\'s corner cuts are 
   };
   expect(rows).toEqual(startRows.map((row) => row.map(mirrorCut)));
   expect(rows.flat().some((c) => c?.corners && c.corners.some((t) => t !== 'square')), 'a cut corner came along').toBe(true);
-  const road = roads(w).find((o) => o.position.x === frame.x + 2 && o.position.y === frame.y + 4);
-  expect(road?.corners).toEqual(['square', 'square', 'tri-SW', 'square']);
+  const road = [...w.state.objects.values()].find((o) => o.catalogId === CUT_ROAD && o.position.x === frame.x && o.position.y === frame.y + 3)!;
+  const shape = roadCellShape(roadLookup(w.state), road);
+  const held = roadCutOnMap(shape.state, shape.conn);
+  expect(held && `${CORNER_POS[held.corner]} ${held.kind}`, 'the mirrored end, joined on its east, is cut at its lower left').toBe('BL round');
 });
 
 spec('BLUE-14', 'a part the flip cannot land is skipped and said, what stands in its way stays, and the next move lays it', async () => {
@@ -343,7 +358,7 @@ spec('BLUE-14', 'a flipped group reopened or restored lays flipped when moved or
   flipSelectedGroup();
   expect(inOrder(standingBody(s().gridState!, theGroup(s().gridState!)))).toEqual(inOrder(record.body));
 
-  const autosave = createAutosave({ camera: () => undefined, history: () => undefined });
+  const autosave = createAutosave({ sink: slotSink, camera: () => undefined, history: () => undefined });
   autosave.schedule(sc.w.state);
   autosave.flush();
   const offer = readRestorableAutosave();
@@ -403,6 +418,75 @@ spec('BLUE-14', 'a selection whose flip would land a member where the rules refu
   stop();
   expect(w.fingerprint()).toBe(before);
   expect(refused).toHaveBeenCalledTimes(1);
+});
+
+/** A one-cell item that stands on a table. */
+const CUP = 'decoration-gray-coffee-cup';
+
+/** The catalog's table whose top is part of its footprint at (x, y) of `w`, turned `rotation`, with a
+ *  cup on that top; their ids. */
+function partTableWithCup(w: SpecWorld, x: number, y: number, rotation: Rotation): { table: string; cup: string } {
+  const item = getAllItems().find((i) => tableTopPart(i));
+  if (!item) throw new Error('the catalog holds no table whose top is part of its footprint');
+  const table = w.place(item.id, x, y, { rotation });
+  if (!table.ok) throw new Error(`table refused: ${table.refusedBy.join(', ')}`);
+  const top = tableTopRect(w.object(table.id!)!);
+  const cup = w.place(CUP, top.x, top.y);
+  if (!cup.ok) throw new Error(`cup refused: ${cup.refusedBy.join(', ')}`);
+  return { table: table.id!, cup: cup.id! };
+}
+
+/** The cups standing in `frame`, and whether each stands on a table's top. */
+const cupsOnTops = (state: GridState, frame: Rect): boolean[] => [...state.objects.values()]
+  .filter((o) => o.catalogId === CUP && o.position.x >= frame.x && o.position.x < frame.x + frame.w)
+  .filter((o) => o.position.y >= frame.y && o.position.y < frame.y + frame.h)
+  .map((o) => tableUnder(state, o) !== null);
+
+spec('BLUE-14', 'a table whose top is part of its footprint keeps what stands on it on that top through every press, however it is turned', () => {
+  for (const rotation of [0, 90, 180, 270] as Rotation[]) {
+    const w = world();
+    const at = w.openGround(8, 8);
+    const { table, cup } = partTableWithCup(w, at.x + 3, at.y + 3, rotation);
+    setStoreState({ gridState: w.state, commandExecutor: w.sandbox.executor, selection: [{ kind: 'object', id: table }, { kind: 'object', id: cup }] });
+    const refused = vi.fn();
+    const stop = s().eventBus.on('validation-failed', refused);
+    const start = w.fingerprint();
+    for (let press = 1; press <= 4; press++) {
+      key('selection.flip');
+      expect(tableUnder(w.state, w.object(cup)!)?.obj.id, `turned ${rotation}, press ${press}`).toBe(table);
+    }
+    stop();
+    expect(refused, `turned ${rotation}: no press is refused`).not.toHaveBeenCalled();
+    expect(w.fingerprint(), `turned ${rotation}: four presses end as it began`).toBe(start);
+  }
+});
+
+spec('BLUE-14', 'a blueprint holding such a table lays mirrored with the item on the table\'s top, and its placed group steps through the cycle with it there', async () => {
+  for (const rotation of [0, 90, 180, 270] as Rotation[]) {
+    const w = world();
+    const at = w.openGround(26, 10);
+    partTableWithCup(w, at.x + 1, at.y + 1, rotation);
+    const frame = { x: at.x, y: at.y, w: 4, h: 4 };
+    const record = await saveFrame(w, frame, `Counter ${rotation}`);
+
+    // Laid mirrored from the armed blueprint.
+    armBlueprint(record.id);
+    key('selection.flip');
+    const mirrored = { ...frame, x: frame.x + 8 };
+    placeArmedAt({ x: mirrored.x, y: mirrored.y });
+    expect(cupsOnTops(w.state, mirrored), `turned ${rotation}: laid mirrored`).toEqual([true]);
+
+    // The placed group through the rest of the cycle and back to the mirror it was laid as.
+    selectGroup();
+    editor.toasts().length = 0;
+    for (let press = 1; press <= 4; press++) {
+      expect(flipSelectedGroup(), `turned ${rotation}, press ${press}`).toBe(true);
+      expect(cupsOnTops(w.state, mirrored), `turned ${rotation}, press ${press}`).toEqual([true]);
+    }
+    expect(inOrder(standingBody(w.state, theGroup(w.state))), `turned ${rotation}: four presses end as it was laid`)
+      .toEqual(inOrder(orientBody(record.body, { quarters: 0, mirror: true })));
+    expect(editor.toasts(), `turned ${rotation}: nothing is skipped`).toEqual([]);
+  }
 });
 
 spec('BLUE-14', 'pressing F flips the armed blueprint, and under the Pro style the slash does', async () => {

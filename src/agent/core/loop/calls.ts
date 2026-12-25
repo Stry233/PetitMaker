@@ -14,7 +14,7 @@ import { loopNoteResult } from '../tool-result';
 import { append, type SessionLog } from '../log';
 import { PROTOCOL } from '../protocol';
 import {
-  allows, MAP_LEFT, parseStages,
+  allows, MAP_LEFT, MAP_TAKEN, parseStages,
   type JobOutcome, type JobStopCause, type NestedAdmission, type NestedCallRef, type Part, type ToolPart, type ToolResultDetail, type TurnError,
 } from '../types';
 import { createSkippableSleeper } from './stream/skippable-sleep';
@@ -74,7 +74,7 @@ export function endJob(
   append(log, { kind: 'jobEnd', ...end, undoIndex: deps.undoStackSize() });
 }
 
-const STOP_CAUSES: ReadonlySet<unknown> = new Set<JobStopCause>([MAP_LEFT, 'reload', 'key-removed']);
+const STOP_CAUSES: ReadonlySet<unknown> = new Set<JobStopCause>([MAP_LEFT, MAP_TAKEN, 'reload', 'key-removed']);
 
 /** What stopped the job, read off the reason its signal was aborted with; undefined for the user. */
 export function stopCause(signal: AbortSignal): JobStopCause | undefined {

@@ -2,7 +2,6 @@ import { describe, it, expect } from 'vitest';
 import { CommandType, type Corners, type PlacedObject, type TrimCornersCommand } from '../../../core/model/types';
 import { CommandExecutor } from '../../../core/commands/command-executor';
 import { makeState, makeExecutor } from '../../_support/map-state';
-import { executeToolCall, type AgentToolDeps } from '../../../agent/tools';
 import { createExecutor } from '../../../state/executor';
 import { repairsOnly } from '../../_support/kernel';
 
@@ -72,23 +71,6 @@ describe('road corner trim to all-empty', () => {
 
     ex.undo();
     expect(state.objects.get(road.id)?.corners).toBeUndefined();
-    ex.redo();
-    expect(state.objects.has(road.id)).toBe(false);
-  });
-
-  it('the agent trim_corner tool can empty a road and undo brings it back', async () => {
-    const state = makeState(10, 10);
-    const ex = makeExecutor(state);
-    const road = placeRoad(ex, 5, 5);
-    const deps: AgentToolDeps = { getState: () => state, getExecutor: () => ex, getRegion: () => [] };
-    for (const corner of ['TL', 'TR', 'BL', 'BR']) {
-      const r = await executeToolCall({ id: 't', name: 'trim_corner', input: { x: 5, y: 5, corner, layer: 'road', style: 'empty' } }, deps);
-      expect(r.isError, r.content).toBe(false);
-    }
-    expect(state.objects.has(road.id)).toBe(false);
-
-    ex.undo();
-    expect(state.objects.get(road.id)?.corners).toEqual(['empty', 'empty', 'empty', 'square']);
     ex.redo();
     expect(state.objects.has(road.id)).toBe(false);
   });

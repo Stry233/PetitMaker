@@ -3,7 +3,7 @@
  *  button the picture was readied under, or opens its note composer, through the SDK the container
  *  injects and nothing else. */
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { HOST_DELIVERIES } from '../../../editor/export/host-deliveries';
+import { HOST_DELIVERIES } from '../../../editor/export/delivery/host-deliveries';
 import { readyHostAlbum, postHostNote } from '../../../platform/host/host-bridge-xhs';
 import type { HostAlbumTap } from '../../../platform/host/host-bridge';
 

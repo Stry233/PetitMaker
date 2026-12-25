@@ -1,7 +1,7 @@
 import type { CSSProperties } from 'react';
 import { APP_FONT_FAMILY as FONT_FAMILY } from '../../assets/fonts/family';
 import { DOM_CURSORS } from '../../assets/cursors/cursor-spec';
-import { BLEED_VARS } from '../../platform/device/viewport-space';
+import { BLEED_VARS } from '../../platform/device/viewport/viewport-space';
 import { roleFont } from './text-weight';
 import { FOCUS_RING, OVERLAY_DIM, inkTint, rgbaOf } from './tokens';
 
@@ -114,6 +114,9 @@ export const z = {
                       // opened must never be covered by a control that follows the camera.
   filing: 90,        // the main map's filing links: above the canvas and its controls, under every
                      // piece of real chrome, which they never compete with.
+  shelfPlate: 95,    // the plate a notice at the lower edge lays under the upright bar
+                     // (`chrome/notices/NoticeShelf.tsx`): over the map and its links, under the standing
+                     // chrome, whose tiles stand on it.
   panel: 100,        // the standing chrome: the bottom bars, the mode row, the corner cluster, the
                      // assistant's panel. What is simply there while the map is being built.
   column: 120,       // the right-hand column. It is the way out of whatever a bar is showing, and a
@@ -140,6 +143,10 @@ export const z = {
   heldName: 9996,    // a held control's name bubble: above every surface that can hold a named
                      // control, Help included. It takes no pointer and stands only while a finger
                      // holds the control, so it can cover nothing a press needs.
+  frozen: 9998,      // the cover of a tab whose map another tab took over: over everything the page
+                     // showed as the map was taken, windows, Help and menus included, which stands
+                     // still under it. What stands through the freeze is lifted over it by rule
+                     // (`primitives/surface/freeze.tsx`).
   splash: 10005,     // the boot splash: the app is not ready to be used, so it stands over every
                      // surface a user could reach, under only the unmissable build mark
   unmissable: 10010, // the top of the ladder: a mark that must be readable whatever is open, and
@@ -223,7 +230,7 @@ export type PwStyle = CSSProperties & Record<`--pw-${string}`, string>;
 /* ── Helpers ─────────────────────────────────────────────── */
 
 /** How far each edge of the screen stands past the page's box, as css lengths: the safe areas an
- *  installed app draws under (`platform/device/safe-area.ts`), 0 everywhere else. */
+ *  installed app draws under (`platform/device/viewport/safe-area.ts`), 0 everywhere else. */
 export const SCREEN_BLEED = {
   top: `var(${BLEED_VARS.top}, 0px)`, right: `var(${BLEED_VARS.right}, 0px)`,
   bottom: `var(${BLEED_VARS.bottom}, 0px)`, left: `var(${BLEED_VARS.left}, 0px)`,

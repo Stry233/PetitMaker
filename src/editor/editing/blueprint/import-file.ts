@@ -14,7 +14,7 @@ import { showToast } from '../../../platform/channels/toast-bus';
 import { useEditorStore } from '../../../state/store';
 import { lastBlueprintAuthor } from './authorship';
 import { editorBlueprintLibrary, sayWriteFailed, shownOpenFolder } from './library';
-import { blueprintFolderName, builtInFolderCalled } from './names';
+import { blueprintFolderName, blueprintNamesHeld, builtInFolderCalled, freeBlueprintName } from './names';
 import { thumbKindsNow, type BlueprintThumbs } from './pictures';
 
 const store = () => useEditorStore.getState();
@@ -92,11 +92,15 @@ export async function importBlueprints(sets: readonly ReceivedBlueprints[]): Pro
     // A folder's name reads as the app's own in any language, so every table is read.
     if (sets.some((set) => set.file.records.some((r) => r.folder !== null))) await Promise.allSettled(LOCALES.map(loadLocale));
     const records: BlueprintRecord[] = [];
+    // Each record takes a name no blueprint holds, those landing before it in this import included.
+    const taken = blueprintNamesHeld(editorBlueprintLibrary().records());
     for (const { file } of sets) {
       for (const r of file.records) {
         const folder = r.folder !== null ? folderCalled(r.folder, r.author) : file.unfiled === 'author-folder' ? authorFolder(r.author) : null;
         const thumbs = template ? await blueprintThumbs(r.body, template, framingOn(r.framing, r.body, template), thumbKindsNow()) : NO_THUMBS;
-        records.push({ ...r, folder, thumbs });
+        const name = freeBlueprintName(r.name, taken);
+        taken.push(name);
+        records.push({ ...r, name, folder, thumbs });
       }
     }
     const { added, skipped, folder } = await editorBlueprintLibrary().importRecords(records, into);

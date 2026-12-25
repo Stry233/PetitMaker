@@ -1,10 +1,16 @@
-import { describe, expect, it } from 'vitest';
-import { decodeMapPayload, encodeMapPayload } from '../../../../io/share/codec/payload';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { decodeMapPayload, encodeMapPayload, __setMixFrame } from '../../../../io/share/codec/payload';
 import { ImportError } from '../../../../io/save/admission/import-error';
 import { createGridState } from '../../../../core/model/planet/template';
 import { getMapTemplate } from '../../../../config/maps';
 import { TerrainType, type GridState } from '../../../../core/model/types';
 import { CellZone } from '../../../../core/game/zones';
+
+// These tests hold frames 3 to 9: how each is laid out, read and refused. The writer still writes them
+// for a map frame 10 refuses, which this switch stands in for; frame 10 has its own tests (`mix-frame.test.ts`).
+beforeEach(() => __setMixFrame(false));
+afterEach(() => __setMixFrame(true));
+
 
 const META = { appVersion: '1.0-test', saveVersion: 3 };
 
@@ -104,6 +110,40 @@ describe('damaged share payloads', () => {
         expect(JSON.stringify(decoded.canonical), `bit ${bit}`).toBe(reference);
       } catch (e) {
         expect(e).toBeInstanceOf(ImportError);
+      }
+    }
+  });
+
+  it('flipping any single bit of a code with zones never yields other annotations', async () => {
+    const state = edited();
+    state.annotations = {
+      items: [
+        { kind: 'zone', id: 'z1', cells: Array.from({ length: 12 * 9 }, (_, i) => ({ x: 51 - (i % 12), y: 40 + Math.floor(i / 12) })), color: '#FF8A7A', tag: 'homes', num: 1, size: 'm' },
+        { kind: 'zone', id: 'h1', cells: [{ x: 7, y: 9 }, { x: 5, y: 6 }, { x: 6, y: 6 }], grid: 'half', color: '#FFB347', tag: null, num: 2, size: 'none' },
+        { kind: 'zone', id: 's1', cells: [{ x: 900, y: -700 }, { x: -3, y: 2 }], color: '#2FBF9B', tag: 'dock', num: 3, size: 'l' },
+      ],
+      visible: true,
+      locked: false,
+    };
+    const bytes = await encodeMapPayload(state, null, META);
+    expect(bytes[2]).toBe(9);
+    const reference = JSON.stringify((await decodeMapPayload(bytes)).annotations);
+    let offset = 5;
+    offset += 1 + bytes[offset]!;
+    offset += 8;
+    offset += 1 + bytes[offset]!;
+    offset += 32;
+    // The generation note, the annotations and the five records after them, the zones' cells last.
+    let end = offset;
+    for (let record = 0; record < 7; record++) end += 2 + (bytes[end]! | (bytes[end + 1]! << 8));
+    for (let bit = offset * 8; bit < end * 8; bit++) {
+      const damaged = bytes.slice();
+      damaged[bit >> 3]! ^= 1 << (bit & 7);
+      try {
+        const decoded = await decodeMapPayload(damaged);
+        expect(JSON.stringify(decoded.annotations), `bit ${bit}`).toBe(reference);
+      } catch (e) {
+        expect(e, `bit ${bit}`).toBeInstanceOf(ImportError);
       }
     }
   });

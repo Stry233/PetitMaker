@@ -1,0 +1,189 @@
+{
+  "format": "petitmaker.map",
+  "version": 3,
+  "templateId": "hexia",
+  "cells": "10895*_,21*t1:1,148*_,21*t1:1,148*_,21*t1:1,148*_,21*t1:1,148*_,21*t1:1,148*_,21*t1:1,148*_,21*t1:1,148*_,21*t1:1,148*_,21*t1:1,148*_,21*t1:1,148*_,21*t1:1,148*_,21*t1:1,148*_,21*t1:1,148*_,21*t1:1,148*_,21*t1:1,148*_,21*t1:1,148*_,21*t1:1,148*_,21*t1:1,148*_,21*t1:1,148*_,21*t1:1,148*_,21*t1:1,148*_,21*t1:1,148*_,21*t1:1,148*_,21*t1:1,148*_,21*t1:1,148*_,21*t1:1,148*_,21*t1:1,148*_,21*t1:1,8181*_",
+  "objects": [
+    {
+      "id": "seq0",
+      "catalogId": "path-tilled-soil",
+      "x": 102,
+      "y": 70,
+      "rotation": 0,
+      "elevation": 0,
+      "corners": "SSSF"
+    },
+    {
+      "id": "seq1",
+      "catalogId": "path-tilled-soil",
+      "x": 106,
+      "y": 70,
+      "rotation": 0,
+      "elevation": 0,
+      "corners": "44SS"
+    },
+    {
+      "id": "seq2",
+      "catalogId": "path-tilled-soil",
+      "x": 110,
+      "y": 70,
+      "rotation": 0,
+      "elevation": 0,
+      "corners": "SFSF"
+    },
+    {
+      "id": "seq3",
+      "catalogId": "path-tilled-soil",
+      "x": 102,
+      "y": 74,
+      "rotation": 0,
+      "elevation": 0
+    },
+    {
+      "id": "seq4",
+      "catalogId": "path-tilled-soil",
+      "x": 103,
+      "y": 74,
+      "rotation": 0,
+      "elevation": 0,
+      "corners": "44SS"
+    },
+    {
+      "id": "seq5",
+      "catalogId": "path-tilled-soil",
+      "x": 106,
+      "y": 74,
+      "rotation": 0,
+      "elevation": 0
+    },
+    {
+      "id": "seq6",
+      "catalogId": "path-tilled-soil",
+      "x": 107,
+      "y": 74,
+      "rotation": 0,
+      "elevation": 0,
+      "corners": "SFSF"
+    },
+    {
+      "id": "seq7",
+      "catalogId": "path-tilled-soil",
+      "x": 110,
+      "y": 74,
+      "rotation": 0,
+      "elevation": 0
+    },
+    {
+      "id": "seq8",
+      "catalogId": "path-tilled-soil",
+      "x": 111,
+      "y": 74,
+      "rotation": 0,
+      "elevation": 0,
+      "corners": "SSSF"
+    },
+    {
+      "id": "seq9",
+      "catalogId": "path-tilled-soil",
+      "x": 102,
+      "y": 78,
+      "rotation": 0,
+      "elevation": 0
+    },
+    {
+      "id": "seqa",
+      "catalogId": "path-tilled-soil",
+      "x": 102,
+      "y": 79,
+      "rotation": 0,
+      "elevation": 0,
+      "corners": "SSSF"
+    },
+    {
+      "id": "seqb",
+      "catalogId": "path-tilled-soil",
+      "x": 103,
+      "y": 79,
+      "rotation": 0,
+      "elevation": 0
+    },
+    {
+      "id": "seqc",
+      "catalogId": "path-tilled-soil",
+      "x": 106,
+      "y": 78,
+      "rotation": 0,
+      "elevation": 0
+    },
+    {
+      "id": "seqd",
+      "catalogId": "path-tilled-soil",
+      "x": 106,
+      "y": 79,
+      "rotation": 0,
+      "elevation": 0,
+      "corners": "SS22"
+    },
+    {
+      "id": "seqe",
+      "catalogId": "path-tilled-soil",
+      "x": 107,
+      "y": 79,
+      "rotation": 0,
+      "elevation": 0
+    },
+    {
+      "id": "seqf",
+      "catalogId": "path-pink-board",
+      "x": 110,
+      "y": 78,
+      "rotation": 0,
+      "elevation": 0
+    },
+    {
+      "id": "seqg",
+      "catalogId": "path-pink-board",
+      "x": 110,
+      "y": 79,
+      "rotation": 0,
+      "elevation": 0,
+      "corners": "SSSF"
+    },
+    {
+      "id": "seqh",
+      "catalogId": "path-pink-board",
+      "x": 111,
+      "y": 79,
+      "rotation": 0,
+      "elevation": 0
+    },
+    {
+      "id": "seqi",
+      "catalogId": "path-pink-board",
+      "x": 102,
+      "y": 82,
+      "rotation": 0,
+      "elevation": 0
+    },
+    {
+      "id": "seqj",
+      "catalogId": "path-pink-board",
+      "x": 103,
+      "y": 82,
+      "rotation": 0,
+      "elevation": 0,
+      "corners": "SSSF"
+    }
+  ],
+  "metadata": {
+    "savedAt": "2026-12-23T17:58:42.006Z"
+  },
+  "manifest": {
+    "appVersion": "0.0.0",
+    "saveVersion": 3,
+    "templateHash": 3695399512,
+    "catalogHash": 1020305887,
+    "exportedAt": "2026-12-23T17:58:42.007Z",
+    "integrity": "def80cbf"
+  }
+}

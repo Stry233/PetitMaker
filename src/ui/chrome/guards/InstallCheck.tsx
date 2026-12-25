@@ -1,11 +1,11 @@
 /**
- * A development build's readout for checks on real phones (`platform/device/install-check.ts`),
+ * A development build's readout for checks on real phones (`platform/device/install/install-check.ts`),
  * opened with `?install-check` on a development site, never in a release (`App.tsx`). Its words are a
  * developer's readout, not product copy.
  */
 import { useEffect, useState, type CSSProperties } from 'react';
-import { onInstallWayChange } from '../../../platform/device/app-install';
-import { installCheckFacts, watchInstallCheck } from '../../../platform/device/install-check';
+import { onInstallWayChange } from '../../../platform/device/install/app-install';
+import { installCheckFacts, watchInstallCheck } from '../../../platform/device/install/install-check';
 import { z } from '../../design/styles';
 import { roleFont } from '../../design/text-weight';
 

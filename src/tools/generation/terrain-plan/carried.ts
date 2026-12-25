@@ -6,7 +6,6 @@ import { copyCorners } from '../../../core/model/corners';
 import { patchSupport, structuralTop } from '../../../core/domain/terrain/terrain-surface';
 import { cutWithinLocks } from '../../../core/domain/edge-cut/trim-lock';
 import { getCell } from '../../../core/model/grid-model';
-import { roadLookup } from '../../../state/objects/object-index';
 import { TerrainType, type GridState, type MacroCoord, type TerrainCell, type TrimCornersCommand } from '../../../core/model/types';
 
 /** The mass a source cell carries: a real block's full height, a Γ patch's real base (the fillet is
@@ -39,7 +38,7 @@ function carriedCut(state: GridState, t: TerrainCell, at: MacroCoord, open: () =
   // The islet cut carries no mass: anything standing here is not what it rounds.
   if (t.type === TerrainType.None) return now || !open() ? null : cut;
   if (!now || now.patchOnly || now.type !== t.type || now.elevation !== t.elevation) return null;
-  return trimTerrainCommand(at.x, at.y, cutWithinLocks(state, roadLookup(state), at, 'terrain', cut.afterCorners));
+  return trimTerrainCommand(at.x, at.y, cutWithinLocks(state, at, cut.afterCorners));
 }
 
 /** A carried cell whose cut is to land at `at`; `open()` says whether the cell, empty, may take terrain. */

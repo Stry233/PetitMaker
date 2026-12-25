@@ -9,6 +9,7 @@
 import { LOCALES, type Locale } from '../../core/model/locale.ts';
 import { activeLiteHost } from './lite-hosts';
 import { activeWebHost } from './web-hosts';
+import { placeTraits } from '../host/web-host-place';
 
 /** The offline edition is selected at build time. Defined here, beside the constants derived from
  *  it, so the build folds them and drops what the edition cannot use. */
@@ -17,6 +18,10 @@ export const IS_LITE = typeof __PETIT_LITE__ !== 'undefined' && __PETIT_LITE__;
 const LITE_HOST = IS_LITE ? activeLiteHost() : null;
 /** The platform a web build is packaged for (`web-hosts.ts`); null on the site and in Lite. */
 const WEB_HOST = IS_LITE ? null : activeWebHost();
+
+/** The id of the platform this build is packaged for, which a document's words for that platform alone are
+ *  marked with (`legal/edition-wording.ts`); null on the site and in Lite. Interface code asks a capability. */
+export const WEB_HOST_ID: string | null = WEB_HOST ? WEB_HOST.id : null;
 
 // Named constants keep unavailable imports removable from the offline bundle.
 export const SUPPORTS_ASSISTANT = !IS_LITE;
@@ -42,13 +47,26 @@ export const SUPPORTS_OUTSIDE_AGENT = SUPPORTS_ASSISTANT && ON_OWN_SITE;
 /** Advising a visitor in an app's built-in view or an older engine to open the site in another browser;
  *  a host's container is the browser its package is built for. */
 export const ADVISES_OTHER_BROWSER = ON_OWN_SITE;
+/** Whether the page's origin is shared with pages that are not the app's, as a host that serves every
+ *  package from one origin makes it. Nothing secret is written to a browser store there: a provider key
+ *  lives in memory for the visit. */
+export const SHARES_ORIGIN = !!WEB_HOST && WEB_HOST.sharedOrigin;
 export const SUPPORTS_DOWNLOADS = !IS_LITE;
+/** About's sponsorship links: outside links, and left out where a host's rules for a tool forbid an
+ *  entry to a payment outside it. */
+export const SHOWS_SUPPORT_LINKS = SUPPORTS_EXTERNAL_LINKS && (!WEB_HOST || WEB_HOST.supportLinks);
+/** Keeping several maps in the browser as separate records, one a tab; the offline edition keeps the
+ *  one saved map, since its containers' engines go back to ones without Web Locks. */
+export const KEEPS_SEVERAL_MAPS = !IS_LITE;
 /** The welcome tips' reels: the offline package cannot hold them, and its container has no fetch. */
 export const SUPPORTS_TOUR_REELS = !IS_LITE;
 /** Reading a planet from a recorded game video: a worker and a full-size video decode. */
 export const SUPPORTS_VIDEO_IMPORT = SUPPORTS_WORKERS;
 /** The licence texts travel inside the bundle where the edition cannot link out to them. */
 export const BUNDLES_LICENSE_TEXTS = !SUPPORTS_EXTERNAL_LINKS;
+/** Whether the page asks the browser to keep its storage when space runs low (`storage/keep.ts`); a
+ *  Lite host's container may turn that request off. */
+export const ASKS_TO_KEEP_STORAGE = LITE_HOST ? LITE_HOST.storageKeeping : true;
 /** Reading a map from its exported picture, which the visitor picks from the device. */
 export const SUPPORTS_PICTURE_IMPORT = LITE_HOST ? LITE_HOST.pictureImport : true;
 /** Letter generation, which lays words the visitor may type. */
@@ -83,6 +101,20 @@ const NEEDS = {
   pictureImport: SUPPORTS_PICTURE_IMPORT,
   letterGeneration: SUPPORTS_LETTER_GENERATION,
   pictureGeneration: SUPPORTS_PICTURE_GENERATION,
+  mapLibrary: KEEPS_SEVERAL_MAPS,
+  /** A provider key is kept in the browser from one visit to the next. */
+  keptKeys: !SHARES_ORIGIN,
+  /** A file or a picture may reach the player another way than by a download: the package is also
+   *  shown by clients of its host (`web-hosts.ts:WebHost.places`), or the page stands where a
+   *  download's arrival is unknown, which only the page itself tells (`host/web-host-place.ts`). */
+  get linkDelivery(): boolean {
+    return (!!WEB_HOST && WEB_HOST.places.length > 0) || (SUPPORTS_DOWNLOADS && placeTraits().downloads === 'untold');
+  },
+  /** "A browser" names somewhere else than where the page stands: not so where the place is a browser
+   *  of the player's own (`PlaceTraits.ownBrowser`), which only the page itself tells. */
+  get browserElsewhere(): boolean {
+    return !placeTraits().ownBrowser;
+  },
 } as const;
 export type EditionNeed = keyof typeof NEEDS;
 

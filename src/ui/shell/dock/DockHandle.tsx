@@ -9,7 +9,7 @@
  */
 import { useRef } from 'react';
 import { useT } from '../../../i18n/context';
-import { viewportSizeSnapshot } from '../../../platform/device/viewport-space';
+import { viewportSizeSnapshot } from '../../../platform/device/viewport/viewport-space';
 import { z } from '../../design/styles';
 import { BOTTOM_DOCK, bottomDockHeight } from './panel-frame';
 import { SEAM_HANDLE, SeamHandle } from '../../primitives/controls/SeamHandle';

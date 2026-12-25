@@ -30,7 +30,9 @@ const REFUSED: Record<ImportErrorCode, string> = {
   'future-version': 'a newer version of the app wrote it',
   corrupt: 'its contents fail their check or pass a safety bound',
   'decode-failed': 'it could not be decoded',
+  downscaled: 'its share picture was shrunk too small to decode; the original picture or the map file is needed',
   'incompatible-template': 'its planet is unknown, or its data was made for another planet',
+  'missing-planet': 'it names a planet of a player\'s own that it does not carry and this device does not have',
 };
 
 function refusalWords(refusal: ImportRefusal): string {
@@ -76,7 +78,11 @@ function withFileErrors(words: string, run: OwnTool['run']): OwnTool['run'] {
  * that open a map file, begin a new map, save and say where the file is. A path is followed through
  * its links before it is judged, and one outside `dirs` is refused whatever it is asked for.
  */
-export function createFileSession(opts: FileSessionOptions): { host(): ToolHost; tools: OwnTool[]; instructions: string; handle: SessionHandle } {
+export function createFileSession(opts: FileSessionOptions): {
+  host(): ToolHost; tools: OwnTool[]; instructions: string; handle: SessionHandle;
+  /** The map in hand as the map file session_save_map writes, under the name of its file, or why there is none. */
+  mapFile(): { text: string; name: string } | { refusal: string };
+} {
   const dirs = opts.dirs.map((dir) => {
     const real = statSync(resolve(dir), { throwIfNoEntry: false })?.isDirectory() ? realpathSync(resolve(dir)) : undefined;
     if (real === undefined) throw new Error(`not a directory: ${dir}`);
@@ -245,5 +251,11 @@ export function createFileSession(opts: FileSessionOptions): { host(): ToolHost;
     stale: 'Not run: no map in hand has that handle. Another map was opened or begun since, or none was named. Call session_where for the handle that stands.',
     rule: 'Every tool but the session_ ones takes "handle", which names the map in hand: session_where gives it, and opening or beginning a map makes a new one. The map\'s reading is listed under it.',
   };
-  return { host: () => map.host, tools, instructions, handle };
+  const mapFile = (): { text: string; name: string } | { refusal: string } => {
+    const file = map.save();
+    if ('refused' in file) return { refusal: `The map file would be over the ${MAX_IMPORT_BYTES / (1024 * 1024)} MB the app's import reads.` };
+    const from = savedTo ?? opened;
+    return { text: file.text, name: from ? basename(from) : 'map.json' };
+  };
+  return { host: () => map.host, tools, instructions, handle, mapFile };
 }

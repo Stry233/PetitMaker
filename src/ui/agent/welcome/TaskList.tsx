@@ -3,6 +3,7 @@ import { AnimatePresence } from 'framer-motion';
 import { useUiPreview } from '../../design/preview';
 import { useEffectEvent } from '../../primitives/render/use-effect-event';
 import { observeScrollGeometry } from '../../primitives/scroll/scroll-geometry';
+import { CONTROL_CLEARANCE, scrollBleed } from '../../primitives/scroll/use-scroll-row';
 import { useObservedSize } from '../../primitives/render/use-observed-size';
 import { Arrive } from '../parts/Arrive';
 import { PictureRow } from './PictureRow';
@@ -25,8 +26,12 @@ const ROOM_ROUNDING = 1;
 /** From this many rows up, a turn exchanges two of them. */
 const TWO_SWAPS_FROM = 4;
 
-/** The list and, under it, the room its rows leave. */
-const SEAT: CSSProperties = { position: 'relative', flex: '1 0 auto', display: 'flex', flexDirection: 'column' };
+/** The last row's entrance can extend the panel's scroll range. Clip its travel beyond the focus ring. */
+const SEAT: CSSProperties = {
+  position: 'relative', flex: '1 0 auto', display: 'flex', flexDirection: 'column',
+  overflowY: 'clip',
+  ...scrollBleed({ top: CONTROL_CLEARANCE, right: 0, bottom: CONTROL_CLEARANCE, left: 0 }),
+};
 const ROWS: CSSProperties = { flex: 'none', display: 'flex', flexDirection: 'column', gap: ROW_GAP };
 /** Takes the height the body has over under the rows, and none of its own. */
 const REST: CSSProperties = { flex: '1 1 0', minHeight: 0 };
@@ -93,7 +98,10 @@ export function TaskList({ rows, lead = 0, beat, chosen = null, onPick, onPointe
     // The room must read the same however many rows stand, or a row it lets in would put itself out again.
     setRoom((was) => (Math.abs(read - was) <= ROOM_ROUNDING ? was : read));
   };
-  useObservedSize(() => [list.current, rest.current], readRoom, []);
+  // A view swap can mount the foot after the list, before the first paint. A resize notification
+  // alone would leave one frame of rows measured without the foot.
+  useLayoutEffect(readRoom);
+  useObservedSize(() => [list.current, rest.current], readRoom, [], { immediate: false });
   useLayoutEffect(() => {
     const viewport = list.current?.closest<HTMLElement>('[data-scroll-viewport]');
     return viewport ? observeScrollGeometry(viewport, readRoom) : undefined;

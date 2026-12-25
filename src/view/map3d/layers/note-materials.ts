@@ -10,6 +10,7 @@ import * as THREE from 'three';
 import { isAnnotationInk } from '../../../config/annotation-palette';
 import { ANNOTATION_LINE, NOTE_LABEL, annotationLineColor } from '../../shared/annotation/annotation-line';
 import { rasterNoteLabel, type LabelPainter } from '../draw/note-label-raster';
+import { MAP_TEXT } from '../../../assets/brand-palette';
 
 /** The 3D wash is a pastel plate rather than the 2D layer's thin tint: this view's ground is
  *  textured, side-lit, part-shadowed and changes colour per terrace, so a low-alpha tint takes a
@@ -80,6 +81,16 @@ export class NoteMaterials {
         transparent: true, opacity: ANNOTATION_LINE.alpha, side: THREE.DoubleSide, depthWrite: false, depthTest: false,
       });
       this.keep(key, mat);
+    }
+    return mat;
+  }
+
+  /** The cream of a ruler's beads, its badge's plate colour. */
+  plate(): THREE.Material {
+    let mat = this.mats.get('plate');
+    if (!mat) {
+      mat = new THREE.MeshBasicMaterial({ color: new THREE.Color(MAP_TEXT), transparent: true, side: THREE.DoubleSide, depthWrite: false, depthTest: false });
+      this.keep('plate', mat);
     }
     return mat;
   }

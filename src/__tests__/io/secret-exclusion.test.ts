@@ -26,6 +26,9 @@ import { createGrid } from '../../core/model/grid-model';
 import { CommandType, TerrainType, type GridState, type MapTemplate, type PlaceObjectCommand } from '../../core/model/types';
 import { exportable } from '../_support/exportable';
 import { ItemCategory } from '../../config/catalog/categories';
+import { append, createLog } from '../../agent/core/log';
+import { conversationForFile } from '../../agent/session/carried';
+import { unpackConversation } from '../../io/save/sections/conversation';
 
 // jsdom's built-in localStorage is unreliable under this Node version, so a Map backs it.
 const backing = new Map<string, string>();
@@ -131,6 +134,20 @@ describe('secret exclusion — codecs never touch storage', () => {
       pretty: true,
     };
     const json = serializeWithSections(exportable(state), allSections);
+    for (const c of CANARIES) expect(json).not.toContain(c);
+  });
+
+  it('[FILE-07] a save file that carries the assistant\'s conversation excludes the fake key, a provider\'s raw block and the failed connection', () => {
+    const log = createLog();
+    append(log, { kind: 'order', text: 'a farm by the river', mapContext: '', mapId: 'the-map' });
+    append(log, { kind: 'assistant', parts: [{ kind: 'text', text: 'Laid.', done: true }], stop: 'stop', raw: { key: MARKER }, rawModel: MARKER });
+    append(log, { kind: 'toolResult', callId: 'c', name: 'view_map', content: 'seen', isError: false, image: `data:image/png;base64,${AUTOSAVE_CANARY}` });
+    append(log, { kind: 'incident', error: { cls: 'auth', detail: 'refused' }, on: { provider: 'custom', model: LOCALE_CANARY, endpoint: `https://endpoint.example/${MARKER}`, keyStamp: 1 } });
+    append(log, { kind: 'jobEnd', outcome: 'done' });
+    const written = JSON.parse(serializeWithSections(exportable(buildStateWithObjects()), { carry: carrying('conversation'), conversation: conversationForFile(log, 'the-map')!, pretty: true })) as Record<string, unknown>;
+    // The file holds the conversation packed: it is read here unpacked, as whoever has the file can read it.
+    const json = JSON.stringify({ ...written, conversation: unpackConversation(written.conversation) });
+    expect(json).toContain('a farm by the river');
     for (const c of CANARIES) expect(json).not.toContain(c);
   });
 

@@ -2,7 +2,7 @@
 import { cssMotion } from '../../../design/motion';
 import { MUTED, rgbaOf } from '../../../design/tokens';
 import { radii, cursors } from '../../../design/styles';
-import { clientPoint } from '../../../../platform/device/viewport-space';
+import { clientPoint } from '../../../../platform/device/viewport/viewport-space';
 import { useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
 import { visualRect } from '../../../design/visual-rect';
 

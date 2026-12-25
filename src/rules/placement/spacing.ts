@@ -6,7 +6,7 @@
 import type { CatalogItem, GridState, MacroCoord } from '../../core/model/types';
 import { footprintCells } from '../../core/grid/footprint';
 import { rectGap, type Rect } from '../../core/grid/rect';
-import { findTrait, spacesFrom } from '../../core/model/catalog/traits';
+import { findTrait, isYoungPlant, spacesFrom } from '../../core/model/catalog/traits';
 import { getAllItems, itemRole } from '../../state/catalog/catalog';
 import { entriesNear, getObjectIndex } from '../../state/objects/object-index';
 import type { RuleMessageKey } from '../messages';
@@ -65,25 +65,19 @@ export function spacingClash(
 }
 
 /**
- * Whether `item` standing at `rect` is the one of a spaced pair that gives way: it stands too close
- * to an object it is spaced from only because its own trait names roles (`from`), where the other
- * spaces from every carrier. A repair moves the one that gives way and leaves the other standing.
+ * Whether `item` standing at `rect` is the one of a spaced pair that gives way: a plant's young stage
+ * too close to something it is spaced from. A repair moves the one that gives way and leaves the
+ * other standing; of any other pair neither gives way.
  */
 export function yieldsSpacing(state: GridState, item: CatalogItem, rect: Rect, selfId?: string): boolean {
-  const own = findTrait(item, 'exclusionRadius');
-  if (!own?.from) return false;
-  const reach = Math.max(own.radius, widestExclusion());
-  const near = entriesNear(getObjectIndex(state), { x: rect.x - reach, y: rect.y - reach, w: rect.w + 2 * reach, h: rect.h + 2 * reach });
-  return near.some((e) => !!e.item && e.obj.id !== selfId
-    && !findTrait(e.item, 'exclusionRadius')?.from && rectGap(rect, e.rect) < pairSpacing(item, e.item));
+  return isYoungPlant(item) && spacingClash(state, item, rect, selfId) !== null;
 }
 
-/** The refusal two spaced items too close give: two homes, a home and a tree, a facility and a home
- *  or facility, a facility and a tree, or two of one kind. */
+/** The refusal two spaced items too close give: a home and a tree, a facility and a tree, or two of
+ *  one kind. */
 function spacingMessage(a: CatalogItem, b: CatalogItem): RuleMessageKey {
   const roles = new Set([itemRole(a), itemRole(b)]);
-  if (roles.has('amenity')) return roles.has('canopy') ? 'error.building_tree_too_close' : 'error.building_too_close';
-  if (roles.size === 1 && roles.has('home')) return 'error.house_too_close';
+  if (roles.has('amenity') && roles.has('canopy')) return 'error.building_tree_too_close';
   if (roles.has('home') && roles.has('canopy')) return 'error.house_tree_too_close';
   return 'error.too_close_same_kind';
 }

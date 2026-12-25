@@ -4,12 +4,17 @@ import { MAP_TEMPLATES } from '../../../../config/maps';
 import { isBuildableZone } from '../../../../core/game/zones';
 import { createGridState } from '../../../../core/model/planet/template';
 import { TerrainType, type GridState } from '../../../../core/model/types';
-import { createExcelMap, excelMapRange, paintExcelMap, rangeLabels } from '../../../../io/export/run/excel-map';
+import { createExcelMap, excelMapRange, paintExcelMap, rangeLabels, wholeMapFrame, wholeMapLabels } from '../../../../io/export/run/excel-map';
 import { inspectImportFile } from '../../../../io/import/file';
 import { readTerrainSheet, terrainSheetMap } from '../../../../io/import/terrain-sheet';
 import { makeState } from '../../../_support/map-state';
 import { createDefaultRegistry } from '../../../../rules';
 import { isLegalMap } from '../../../../rules/legality';
+import { exportable } from '../../../_support/exportable';
+import { shapedPlanet, worstCasePlanet } from '../../../_support/planet';
+import { savePlanet } from '../../../../io/storage/planet-library';
+import { planetTerrain } from '../../../../core/model/planet/template';
+import type { MapTemplate } from '../../../../core/model/types';
 
 const words = {
   title: 'Terrain', info: 'Info', legend: 'Legend', land: 'Land', beach: 'Beach', water: 'Water', waterfall: 'Waterfall',
@@ -60,13 +65,31 @@ function savedAgain(bytes: Uint8Array, edit: (sheet: string) => string = (s) => 
   return zipSync(parts);
 }
 
+/** The layers a whole-map sheet of `state` shows along row `y` from `x` to `to`, inclusive. */
+async function sheetRow(state: GridState, y: number, x: number, to: number): Promise<(number | undefined)[]> {
+  const sheet = readTerrainSheet(await bytesOf(createExcelMap(exportable(state), wholeMapFrame(HEXIA), { words, credit })));
+  const from = (y - sheet.y) * sheet.columns - sheet.x;
+  return sheet.squares.slice(from + x, from + to + 1).map((square) => square?.layer);
+}
+
 describe('Excel Terrain', () => {
+  it('[FILE-43] numbers a coast square only where a terrain block fits on grass, as the brush paints', async () => {
+    const state = createGridState(HEXIA);
+    // Hexia's south shore: three grass cells (x 21 to 23) reach into the rim on row 123. A block sits
+    // half a cell up and left of its square, so only the squares at x 22 and 23 rest wholly on grass.
+    expect(await sheetRow(state, 123, 20, 24)).toEqual([undefined, undefined, 1, 1, undefined]);
+    expect(await sheetRow(state, 122, 20, 24)).toEqual([1, 1, 1, 1, 1]);
+  });
+
   it('[FILE-43] resolves inclusive load region labels against the template origin', () => {
     const { template } = makeState(24, 24);
     template.chunkGrid = { origin: { x: -3, y: -5 }, columns: 3, rows: 2 };
     expect(excelMapRange(template, ' b2 ', 'a1')).toEqual({ x: -3, y: -5, width: 32, height: 32 });
-    expect(excelMapRange(template, '', '')).toEqual({ x: -3, y: -5, width: 48, height: 32 });
     expect(excelMapRange(template, 'A4', 'B2')).toBeNull();
+    expect(excelMapRange(template, '', 'B2')).toBeNull();
+    expect(excelMapRange(template, 'A1', '')).toBeNull();
+    expect(wholeMapLabels(template)).toEqual({ from: 'A1', to: 'B3' });
+    expect(wholeMapFrame(template)).toEqual({ x: -3, y: -5, width: 48, height: 32 });
   });
 
   it('[FILE-45] names a range framed on the map by its first and last load regions', () => {
@@ -104,7 +127,7 @@ describe('Excel Terrain', () => {
 
   it('[FILE-44] imports the terrain it exported, with the map\'s title and description', async () => {
     const { state, cells } = terrainMap();
-    const blob = createExcelMap(state, excelMapRange(HEXIA, '', '')!, { words, credit });
+    const blob = createExcelMap(exportable(state), wholeMapFrame(HEXIA), { words, credit });
     const { state: imported } = terrainSheetMap(readTerrainSheet(await bytesOf(blob)));
     expect(imported.template.id).toBe('hexia');
     expect(cells.map((c) => surface(imported, c))).toEqual(cells.map((c) => surface(state, c)));
@@ -114,8 +137,8 @@ describe('Excel Terrain', () => {
 
   it('[FILE-44] imports land or water typed over a square in a spreadsheet app and saved again', async () => {
     const { state, cells } = terrainMap();
-    const frame = excelMapRange(HEXIA, '', '')!;
-    const exported = await bytesOf(createExcelMap(state, frame, { words, credit }));
+    const frame = wholeMapFrame(HEXIA);
+    const exported = await bytesOf(createExcelMap(exportable(state), frame, { words, credit }));
     const sheet = readTerrainSheet(exported);
     const at = cells.find((c) => surface(state, c) === `${TerrainType.Mountain}@3`)!;
     const [left, top] = gridAnchor(exported);
@@ -134,14 +157,14 @@ describe('Excel Terrain', () => {
     const frame = excelMapRange(HEXIA, labels.from, labels.to)!;
     const inside = cells.filter(([x, y]) => x >= frame.x && x < frame.x + frame.width && y >= frame.y && y < frame.y + frame.height);
     expect(inside.length).toBeLessThan(cells.length);
-    const { state: imported } = terrainSheetMap(readTerrainSheet(await bytesOf(createExcelMap(state, frame, { words, credit }))));
+    const { state: imported } = terrainSheetMap(readTerrainSheet(await bytesOf(createExcelMap(exportable(state), frame, { words, credit }))));
     expect(inside.filter((c) => surface(imported, c) !== surface(state, c)).map((c) => `${c} ${surface(state, c)}->${surface(imported, c)}`)).toEqual([]);
     expect(isLegalMap(imported, createDefaultRegistry())).toBe(true);
   });
 
   it('[FILE-44] opens a terrain sheet from the import window, and refuses a workbook that is none', async () => {
     const { state } = terrainMap();
-    const blob = createExcelMap(state, excelMapRange(HEXIA, '', '')!, { words, credit });
+    const blob = createExcelMap(exportable(state), wholeMapFrame(HEXIA), { words, credit });
     const inspection = await inspectImportFile(new File([blob], 'harbor.xlsx'), 'harbor.xlsx');
     expect(inspection.status).toBe('ready');
     if (inspection.status === 'ready') expect(inspection.preview.source).toBe('sheet');
@@ -151,6 +174,37 @@ describe('Excel Terrain', () => {
     const parts = unzipSync(await bytesOf(blob));
     parts['xl/worksheets/sheet2.xml'] = strToU8(strFromU8(parts['xl/worksheets/sheet2.xml']!).replace(/<c r="B2" s="0"><v>1<\/v><\/c>/, '<c r="B2" s="0"><v>99</v></c>'));
     expect(await inspectImportFile(new File([zipSync(parts)], 'newer.xlsx'), 'newer.xlsx')).toMatchObject({ status: 'failed', code: 'future-version' });
+  });
+
+  it('[FILE-44] imports a workbook of a map on a planet of the player\'s own, in My planets or not', async () => {
+    for (const planet of [shapedPlanet(), worstCasePlanet()]) {
+      localStorage.clear();
+      const state = createGridState(planet);
+      const blob = createExcelMap(exportable(state), wholeMapFrame(planet), { words, credit });
+      const longest = Math.max(...[...strFromU8(unzipSync(await bytesOf(blob))['xl/worksheets/sheet2.xml']!).matchAll(/<t>([^<]*)<\/t>/g)].map((m) => m[1]!.length));
+      expect(longest).toBeLessThanOrEqual(32767);
+      for (const installed of [false, true]) {
+        if (installed) savePlanet('Bay', planet);
+        const inspection = await inspectImportFile(new File([blob], 'bay.xlsx'), 'bay.xlsx');
+        if (inspection.status !== 'ready') throw new Error(`refused: ${JSON.stringify(inspection)}`);
+        expect(inspection.preview.state.template.id).toBe(planet.id);
+        expect(planetTerrain(inspection.preview.state.template)).toEqual(planetTerrain(planet));
+      }
+    }
+  });
+
+  it('[FILE-44] imports a workbook that names its planet only by id when that planet is in My planets, and says which planet is missing otherwise', async () => {
+    localStorage.clear();
+    const planet: MapTemplate = shapedPlanet();
+    const parts = unzipSync(await bytesOf(createExcelMap(exportable(createGridState(planet)), wholeMapFrame(planet), { words, credit })));
+    // A workbook written before it carried the planet: only the id on its Info sheet.
+    parts['xl/worksheets/sheet2.xml'] = strToU8(strFromU8(parts['xl/worksheets/sheet2.xml']!).replace(/<row r="\d+">(?:(?!<row).)*?<t>planet record[^<]*<\/t>.*?<\/row>/g, ''));
+    const bare = new File([zipSync(parts)], 'bay.xlsx');
+    expect(await inspectImportFile(bare, 'bay.xlsx')).toMatchObject({ status: 'failed', code: 'missing-planet', source: 'sheet' });
+    savePlanet('Bay', planet);
+    const inspection = await inspectImportFile(bare, 'bay.xlsx');
+    expect(inspection.status).toBe('ready');
+    if (inspection.status === 'ready') expect(inspection.preview.state.template.id).toBe(planet.id);
   });
 });
 

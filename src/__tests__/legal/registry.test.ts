@@ -5,7 +5,7 @@ import { DOCS, docBody, docNodes, localizeZhSlug } from '../../legal/registry';
 import { DOC_IDS } from '../../legal/site-paths';
 import type { DocId } from '../../state/slices/shell';
 import type { Inline, MdNode } from '../../legal/markdown';
-import { LEGAL, memberUrl } from '../../legal/config';
+import { LEGAL, memberSite, memberUrl, type LegalConfig } from '../../legal/config';
 import { agentProviderDisclosureList, illustrationProviderDisclosureList } from '../../legal/provider-disclosure';
 import { PROVIDER_IDS, PROVIDER_META } from '../../agent/providers/defaults';
 import { DISCLOSED_PROVIDERS } from '../../agent/providers/disclosed';
@@ -416,8 +416,8 @@ describe('zh slug localization (docNodes / localizeZhSlug)', () => {
 describe('privacy — required substance tokens', () => {
   const PRIVACY_TOKENS_EN = [
       "Maps are edited and saved in the current browser",
-      "image includes a PetitGlyph ribbon",
-      "Turning off Show annotations does not remove annotations from the code",
+      "whether an image includes a PetitGlyph ribbon",
+      "Turning off Show annotations does not remove annotations from the PetitGlyph ribbon",
       "After you submit or resume a task",
       "cannot establish these conditions from a key alone",
       "malicious extensions, a compromised device",
@@ -429,7 +429,7 @@ describe('privacy — required substance tokens', () => {
 
   const PRIVACY_TOKENS_ZH = [
       "地图在当前浏览器中编辑和保存",
-      "图片会包含 PetitGlyph 色带",
+      "「分享图片」会包含 PetitGlyph 地图码",
       "关闭「显示标注」",
       "提交或恢复任务",
       "无法仅凭密钥",
@@ -511,7 +511,7 @@ describe('terms — required substance tokens', () => {
       "account, region, age and permitted-use requirements",
       "Content Rules and User Responsibility",
       "You retain the rights you lawfully hold in your original contributions",
-      "recover its map and annotations",
+      "recover its map and planning annotations",
       "discontinue",
       "backups",
       "available",
@@ -658,12 +658,50 @@ describe('contact — required substance tokens', () => {
     }
   });
 
-  it('links each of the four Bilibili community spaces', () => {
+  it('names each team member, linked to their page where they have one', () => {
     for (const lang of ['en', 'zh'] as const) {
       const body = docBody('contact', lang, LEGAL);
       for (const member of LEGAL.team) {
-        expect(body, `contact.${lang} missing Bilibili space ${memberUrl(member)}`).toContain(memberUrl(member));
+        expect(body, `contact.${lang} missing ${member.name}`).toContain(member.name);
+        const url = memberUrl(member);
+        if (url !== null) expect(body, `contact.${lang} missing ${url}`).toContain(url);
       }
+    }
+  });
+});
+
+describe('a credited person without a page of their own', () => {
+  type Member = LegalConfig['team'][number];
+  const noPage: Member = { name: 'Sam Roe', sort: 'samroe', profileId: 'samroe', home: 'none' };
+  const linked: Member = { name: 'Jane Doe', sort: 'janedoe', profileId: '101' };
+  const cfg: LegalConfig = { ...LEGAL, team: [linked, noPage], acknowledgements: [noPage, linked] };
+  /** The lines of a document's body that name `member`. */
+  const linesNaming = (id: 'about' | 'contact', lang: 'en' | 'zh', member: Member) =>
+    docBody(id, lang, cfg).split('\n').filter((line) => line.includes(member.name));
+
+  it('has no address and no site, where a member with a page has both', () => {
+    expect(memberUrl(noPage)).toBeNull();
+    expect(memberSite(noPage, 'en')).toBeNull();
+    expect(memberSite(noPage, 'zh')).toBeNull();
+    expect(memberUrl(linked)).toBe('https://space.bilibili.com/101');
+    expect(memberSite(linked, 'en')).toBe('Bilibili');
+  });
+
+  it('is named in both rosters of the About document, with no link', () => {
+    for (const lang of ['en', 'zh'] as const) {
+      const rows = linesNaming('about', lang, noPage);
+      expect(rows, `about.${lang}`).toHaveLength(2);
+      for (const row of rows) expect(row).not.toMatch(/\]\(|https?:|null/);
+      for (const row of linesNaming('about', lang, linked)) expect(row).toContain('(https://space.bilibili.com/101)');
+    }
+  });
+
+  it('is named in the Contact document, with no link', () => {
+    for (const lang of ['en', 'zh'] as const) {
+      const rows = linesNaming('contact', lang, noPage);
+      expect(rows, `contact.${lang}`).toHaveLength(1);
+      expect(rows[0]).not.toMatch(/\]\(|https?:|null/);
+      expect(rows[0]!.trim().endsWith(noPage.name)).toBe(true);
     }
   });
 });

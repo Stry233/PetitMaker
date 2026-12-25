@@ -13,7 +13,7 @@ import { bubblesReleased, greetingGate, shellEngagedIn, whatsNewStep } from '../
 import { tourSettled, tourVisitStanding, type TourStanding } from '../../state/onboarding/tour-offer';
 import { useEditorStore, type EditorStore } from '../../state/store';
 import { subscribeArrival, type Arrival } from '../opening/arrival';
-import { chosenSurfacesOpen, subscribeChosenSurfaces, watchVisitorEngaged } from '../opening/restore';
+import { chosenSurfacesOpen, subscribeChosenSurfaces, watchVisitorEngaged } from '../opening/visitor-engaged';
 import { greetWhatsNew } from './whats-new';
 
 /** An arrival notice on screen. */

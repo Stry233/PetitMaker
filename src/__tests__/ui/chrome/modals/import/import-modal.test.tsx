@@ -8,6 +8,10 @@ import { makeState, setTerrain } from '../../../../_support/map-state';
 import { TerrainType } from '../../../../../core/model/types';
 import { useEditorStore } from '../../../../../state/store';
 import { inspectImportFile } from '../../../../../io/import/file';
+import { __setLiveMaps } from '../../../../../editor/live/tab-map';
+import { createMapLibrary } from '../../../../../io/storage/maps/map-library';
+import { memoryMapBackend } from '../../../../../io/storage/maps/map-backend';
+import { tabWorld } from '../../../../_support/tab-world';
 
 vi.mock('../../../../../io/import/file', async (orig) => {
   const actual = await orig<typeof import('../../../../../io/import/file')>();
@@ -60,6 +64,29 @@ describe('ImportModal', () => {
     expect(commit).not.toHaveBeenCalled();
     await waitFor(() => expect(screen.getByText('Drop a map or blueprint here, or click to choose')).toBeTruthy());
     expect(useEditorStore.getState().modals.import).toBe(true);
+  });
+
+  it('says the map on screen is kept, and warns of no replacement, where the browser keeps each map', async () => {
+    __setLiveMaps(createMapLibrary(memoryMapBackend()), tabWorld().open().ports);
+    try {
+      const commit = vi.fn();
+      vi.mocked(inspectImportFile).mockResolvedValueOnce({ status: 'ready', preview: { source: 'json', state: makeState(), warnings: [] }, commit });
+      const withContent = makeState();
+      setTerrain(withContent, 2, 2, TerrainType.Mountain, 1);
+      setStoreState({ gridState: withContent });
+      setStoreModal('import');
+      render(<ImportModal />, { wrapper: Wrapper });
+      fireEvent.drop(screen.getByTestId('import-drop-zone'), { dataTransfer: { files: [new File(['{}'], 'map.json', { type: 'application/json' })] } });
+      await waitFor(() => expect(screen.getByText(translateFor('en', 'import.confirm_keeps'))).toBeTruthy());
+      // The sentence names the window of maps by its own label, not by its key.
+      expect(screen.getByTestId('import-keeps').textContent).toContain(translateFor('en', 'modal.new_title'));
+      expect(screen.getByTestId('import-keeps').textContent).not.toContain('{');
+      expect(screen.queryByText(translateFor('en', 'import.confirm_replace'))).toBeNull();
+      expect(screen.queryByRole('alert')).toBeNull();
+      expect(screen.getByRole('button', { name: translateFor('en', 'import.confirm_import') })).toBeTruthy();
+    } finally {
+      __setLiveMaps();
+    }
   });
 
   it('renders nothing when closed', () => {

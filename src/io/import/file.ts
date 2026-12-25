@@ -8,6 +8,7 @@ import { loadParsedSave, type LoadedSave } from '../save/open-save';
 import { ImportError, type ImportErrorCode } from '../save/admission/import-error';
 import type { ImportWarning } from '../save/import-warning';
 import { MAX_IMPORT_BYTES } from '../save/admission/limits';
+import { unpackConversation } from '../save/sections/conversation';
 import { classifyImport, type ClassifiedImport } from './kind';
 import { verifyIntegrity, type FileIntegrity } from '../save/records/manifest';
 import { applyOptionalSections, type SectionRestoreDeps } from './sections-restore';
@@ -16,8 +17,8 @@ import { decodeMapLinkCode } from '../share/link';
 import { readRasterImage } from './raster';
 import { readBlob } from '../save/admission/read-blob';
 import { readTerrainSheet, terrainSheetMap } from './terrain-sheet';
-import { adoptInstalledPlanet } from '../storage/planet-library';
-import type { GridState, MapNotes } from '../../core/model/types';
+import { adoptInstalledPlanet, listPlanets } from '../storage/planet-library';
+import type { GridState, MapNotes, MapTemplate } from '../../core/model/types';
 import type { BlueprintFile } from '../blueprint/codec';
 
 export type { ImportWarning } from '../save/import-warning';
@@ -36,6 +37,16 @@ export interface ImportPreview {
   warnings: ImportWarning[];
   /** What the load found under the planet's landmarks, when it found anything. */
   report?: CompatibilityReport;
+  /** The assistant's conversation a map file carries, as the file holds it: unread and unchecked,
+   *  for the assistant to read (`ImportFileDeps.bringConversation`). */
+  conversation?: unknown;
+}
+
+/** What the confirmation chose of what a file carries beside its map. */
+export interface ImportChoices {
+  /** The file's assistant conversation: brought in as the opened map's (`bring`), or already found
+   *  unfit to bring (`unfit`) and reported as a section that was not restored. Left out when absent. */
+  conversation?: 'bring' | 'unfit';
 }
 
 /** Why a file was not read: neither a map save nor a share image, over the import limit, or refused
@@ -52,7 +63,7 @@ export interface ReceivedBlueprints { file: BlueprintFile; unknownItems: number;
 /** The result of reading a file without touching the editor; `commit` installs the decoded map, and a
  *  share image of blueprints installs nothing. */
 export type ImportInspection =
-  | { status: 'ready'; preview: ImportPreview; commit: (deps: ImportFileDeps) => FileImportOutcome }
+  | { status: 'ready'; preview: ImportPreview; commit: (deps: ImportFileDeps, choices?: ImportChoices) => FileImportOutcome }
   | { status: 'blueprints'; received: ReceivedBlueprints }
   | ImportRefusal;
 
@@ -65,23 +76,40 @@ export interface ImportFileDeps {
   loadMap: (state: GridState) => void;
   /** Read after loadMap so optional sections restore into the new executor and state. */
   getSectionDeps: () => SectionRestoreDeps;
+  /** Makes a file's conversation the installed map's, after `loadMap`; whether it was brought in.
+   *  Absent where the edition has no assistant, which leaves every conversation out. */
+  bringConversation?: (carried: unknown) => boolean;
 }
 
-/** A decoded map ready to install: its preview, and the commit that installs it and reports the
- *  warnings `settle` gives once the map is in. */
+/** A decoded map ready to install: its preview, with what the load found under the landmarks and the
+ *  conversation its file carries (`found`), and the commit that installs it and reports the warnings
+ *  `settle` gives once the map is in. */
 function readyImport(
   source: ImportPreview['source'], state: GridState, warnings: ImportWarning[],
-  settle: (deps: ImportFileDeps) => ImportWarning[], report: CompatibilityReport | undefined,
+  settle: (deps: ImportFileDeps, choices: ImportChoices) => ImportWarning[],
+  found: { report: CompatibilityReport | undefined; conversation?: unknown },
 ): Extract<ImportInspection, { status: 'ready' }> {
+  const { report, conversation } = found;
   return {
     status: 'ready',
-    preview: { source, state, warnings, ...(state.notes ? { notes: state.notes } : {}), ...(report ? { report } : {}) },
-    commit: (deps) => {
+    preview: {
+      source, state, warnings, ...(state.notes ? { notes: state.notes } : {}), ...(report ? { report } : {}),
+      ...(conversation !== undefined ? { conversation } : {}),
+    },
+    commit: (deps, choices = {}) => {
       deps.loadMap(state);
       adoptInstalledPlanet(state);
-      return { status: 'imported', source, warnings: settle(deps), ...(state.notes ? { notes: state.notes } : {}) };
+      return { status: 'imported', source, warnings: settle(deps, choices), ...(state.notes ? { notes: state.notes } : {}) };
     },
   };
+}
+
+/** Whether the conversation a file carries was chosen and did not come in: found unfit before the
+ *  map opened, or refused by its reader. One the confirmation left out, or an edition without the
+ *  assistant, brings nothing and reports nothing. */
+function conversationDropped(carried: unknown, deps: ImportFileDeps, choices: ImportChoices): boolean {
+  if (carried === undefined || !deps.bringConversation || choices.conversation === undefined) return false;
+  return choices.conversation === 'unfit' || !deps.bringConversation(carried);
 }
 
 /** Reads a map save's text; text that is not JSON is a malformed save. */
@@ -102,6 +130,9 @@ export function readMapSave(text: string): { parsed: ParsedSave; integrity: File
   return { parsed, integrity, loaded: loadParsedSave(parsed) };
 }
 
+/** The planet of My planets whose id is `id`. */
+const installedPlanet = (id: string): MapTemplate | undefined => listPlanets().find((entry) => entry.template.id === id)?.template;
+
 /** Decodes without installing. What the file is comes from `classifyImportFile`'s own decision,
  *  `classified` where the caller already made it; an input the readers refuse returns a failure
  *  outcome, and anything else they throw is logged. */
@@ -113,21 +144,25 @@ export async function inspectImportFile(file: File | Blob, name: string, classif
     if (source === 'map-save') {
       reader = 'json';
       const text = read ?? await readBlob(file, 'text');
-      const { parsed, integrity, loaded: { state, cleared, historyHolds } } = readMapSave(text);
-      return readyImport('json', state, [], (deps) => {
+      const { parsed, integrity, loaded: { state, cleared, historyHolds, unknownItems } } = readMapSave(text);
+      const conversation = unpackConversation(parsed.file.conversation);
+      return readyImport('json', state, [], (deps, choices) => {
         const sections = applyOptionalSections(parsed.file, deps.getSectionDeps(), historyHolds);
         const warnings: ImportWarning[] = sections.dropped.map((section) => ({ kind: 'dropped-section' as const, section }));
+        // The conversation comes in last, once the map and its history stand.
+        if (conversationDropped(conversation, deps, choices)) warnings.push({ kind: 'dropped-section', section: 'conversation' });
+        if (unknownItems > 0) warnings.push({ kind: 'unknown-items', objects: unknownItems });
         warnings.push(...clearanceWarnings(cleared));
         if (integrity === 'modified') warnings.push({ kind: 'modified-after-export' });
         return warnings;
-      }, cleared.report);
+      }, { report: cleared.report, conversation });
     }
 
     if (source === 'map-sheet') {
       reader = 'sheet';
-      const { state, cleared } = terrainSheetMap(readTerrainSheet(new Uint8Array(await readBlob(file, 'bytes'))));
+      const { state, cleared } = terrainSheetMap(readTerrainSheet(new Uint8Array(await readBlob(file, 'bytes'))), installedPlanet);
       const warnings = clearanceWarnings(cleared);
-      return readyImport('sheet', state, warnings, () => warnings, cleared.report);
+      return readyImport('sheet', state, warnings, () => warnings, { report: cleared.report });
     }
 
     if (source !== 'map-image') return { status: 'unsupported' };
@@ -136,15 +171,30 @@ export async function inspectImportFile(file: File | Blob, name: string, classif
     // An image the browser cannot decode is an ordinary refusal, not a fault.
     const raster = await readRasterImage(file).catch(() => null);
     if (!raster) return { status: 'failed', source: reader };
-    const result = await importFromRaster(raster.pixels, raster.width, raster.height, {
+    let result = await importFromRaster(raster.pixels, raster.width, raster.height, {
       recoverPixels: async () => (await readRasterImage(file)).pixels,
     });
-    if (!result.ok) return { status: 'failed', code: result.error.code, source: reader };
+    // A file with a colour profile may store its samples in another colour space than the code was
+    // drawn in, as a wide-gamut screenshot does; the browser's conversion back is then the reading.
+    if (!result.ok && raster.asShown && (result.error.code === 'decode-failed' || result.error.code === 'no-payload')) {
+      const shown = await raster.asShown().catch(() => null);
+      if (shown) {
+        const again = await importFromRaster(shown.pixels, shown.width, shown.height, {
+          recoverPixels: async () => (await raster.asShown!()).pixels,
+        });
+        if (again.ok) result = again;
+      }
+    }
+    if (!result.ok) {
+      // A picture this reader drew smaller says nothing of how the file was sent.
+      const code = result.error.code === 'downscaled' && raster.scaled ? 'decode-failed' : result.error.code;
+      return { status: 'failed', code, source: reader };
+    }
     if (result.kind === 'blueprints') return { status: 'blueprints', received: { file: result.file, unknownItems: result.unknownItems, warnings: result.warnings } };
     if (result.state.imageAttribution && await isOwnImageExport(result.state)) delete result.state.imageAttribution;
     const warnings: ImportWarning[] = [...result.warnings];
     if (result.cleared) warnings.push(...clearanceWarnings(result.cleared));
-    return readyImport('raster', result.state, warnings, () => warnings, result.cleared?.report);
+    return readyImport('raster', result.state, warnings, () => warnings, { report: result.cleared?.report });
   } catch (e) {
     if (e instanceof ImportError) return { status: 'failed', code: e.code, ...(reader ? { source: reader } : {}) };
     console.error('[import] unexpected failure', e);
@@ -163,7 +213,7 @@ export async function inspectMapLink(code: string): Promise<Exclude<ImportInspec
     if (result.kind === 'blueprints') return { status: 'failed', code: 'malformed', source: 'link' };
     const warnings: ImportWarning[] = [...result.warnings];
     if (result.cleared) warnings.push(...clearanceWarnings(result.cleared));
-    return readyImport('link', result.state, warnings, () => warnings, result.cleared?.report);
+    return readyImport('link', result.state, warnings, () => warnings, { report: result.cleared?.report });
   } catch (e) {
     if (e instanceof ImportError) return { status: 'failed', code: e.code, source: 'link' };
     console.error('[import] unexpected link failure', e);

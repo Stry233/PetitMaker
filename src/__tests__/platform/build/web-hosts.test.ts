@@ -27,6 +27,13 @@ describe('[UI-92] the TapTap package', () => {
     expect(taptap.EDITION_LOCALES).toEqual(site.EDITION_LOCALES);
   });
 
+  it('leaves About\'s sponsorship links out, since the platform\'s tool programme lets a tool hold no payment entry', async () => {
+    const { edition: site } = await build('');
+    const { edition: taptap } = await build('taptap');
+    expect([site.SHOWS_SUPPORT_LINKS, taptap.SHOWS_SUPPORT_LINKS]).toEqual([true, false]);
+    expect(taptap.SUPPORTS_EXTERNAL_LINKS).toBe(true);
+  });
+
   it('shows no filing numbers and says the platform hosts its files', async () => {
     const { legal: site } = await build('');
     const { legal: taptap } = await build('taptap');

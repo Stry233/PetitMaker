@@ -72,8 +72,7 @@ describe('ObjectPlacerTool: rotating the ghost before placement', () => {
     arm(HOUSE);
     try {
       // The flat-trait sweep (V-PLACE-TRAIT) reaches y = 10 + H unrotated and y = 10 + W rotated 90.
-      // A strip at y = 10 + H + 3 is outside the first, past the door's rise depth (V-PLACE-DOOR),
-      // and inside the second.
+      // A strip at y = 10 + H + 3 is outside the first and inside the second.
       const stripY = 10 + H + 3;
       expect(stripY).toBeLessThanOrEqual(10 + W);
       const state = makeState(30, 30);

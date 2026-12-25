@@ -159,7 +159,7 @@ function layRoute(ctx: MacroContext, input: RoadLinkInput, world: RouteWorld, at
   const allFresh = [...state.objects.values()]
     .filter((o) => !before.has(o.id) && isCoatingItem(getCatalogItem(o.catalogId)))
     .map((o) => o.position);
-  beautifyRoads(ctx, [...laidCells, ...join.paved, ...allFresh], input.trim ?? 'off');
+  beautifyRoads(ctx, roadId, [...laidCells, ...join.paved, ...allFresh], input.trim ?? 'off');
 
   const report: MacroReport = {
     ends: [plan.from, plan.to],

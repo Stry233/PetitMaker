@@ -12,9 +12,9 @@ import { eventsOf } from '../../../agent/core/log';
 import { answerGate, pendingGate } from '../../../agent/core/loop/input/gates';
 import { skippedCallResult, unknownTool } from '../../../agent/core/loop/request/nudges';
 import { deriveView } from '../../../agent/core/view/project-view';
-import type { Oversight } from '../../../agent/core/types';
+import { MAP_TAKEN, type Oversight } from '../../../agent/core/types';
 import { CALLER_QUIET_MS } from '../../../agent/core/view/job-readings';
-import { seatTaken } from '../../../agent/exec/outside-seat';
+import { mapOpenElsewhere, seatTaken } from '../../../agent/exec/outside-seat';
 import { createRunner, type RunnerConfig } from '../../../agent/exec/runner';
 import { agentSessionPort } from '../../../agent/exec/session-port';
 import { makeToolDeps } from '../../../agent/exec/tool-deps';
@@ -44,8 +44,9 @@ const lastJob = () => deriveView(log()).jobs.at(-1)!;
 const settle = async (): Promise<void> => { for (let i = 0; i < 2000; i++) await Promise.resolve(); };
 const quiet = async (): Promise<void> => { await vi.advanceTimersByTimeAsync(CALLER_QUIET_MS); await settle(); };
 
-function runner(oversight: Oversight, turns: ScriptedTurn[] = []) {
+function runner(oversight: Oversight, turns: ScriptedTurn[] = [], mapTaken?: () => boolean) {
   const cfg: RunnerConfig & Scripted = {
+    ...(mapTaken ? { mapTaken } : {}),
     providerId: 'claude', apiKey: 'test-key', model: 'scripted-model', oversight,
     makeToolDeps: () => makeToolDeps({ vision: false, session: agentSessionPort }),
     makeOutsideDeps: (caller) => makeToolDeps({ vision: false, session: agentSessionPort, outside: caller }),
@@ -243,6 +244,33 @@ describe('an outside agent at the live map', () => {
     expect(await caller.host.call('place_object', plant(8))).toEqual({ content: seatTaken(), isError: true });
     expect(eventsOf(log()).filter((e) => e.kind === 'order')).toHaveLength(1);
     expect(trees()).toBe(0);
+  });
+
+  spec('ASST-125', 'refuses a call while another tab has the map, and ends the agent\'s running job as that tab takes it', async () => {
+    let taken = false;
+    const live = runner('yolo', [], () => taken);
+    const caller = live.outside(CALLER);
+    expect((await caller.host.call('place_object', plant(3))).isError).toBe(false);
+    expect(live.active()).toBe(true);
+    const waiting = caller.host.call('place_object', plant(8));
+    taken = true;
+    live.stop(MAP_TAKEN);
+    await live.settled();
+    expect(lastJob()).toMatchObject({ outside: CALLER, outcome: 'aborted', stoppedBy: 'map-taken' });
+    expect(deriveView(log()).held, 'nobody is left to continue it').toBeUndefined();
+    const cut = await waiting;
+    expect(cut.isError).toBe(true);
+    expect(cut.content).toContain('another PetitMaker tab');
+    const planted = trees();
+
+    const refused = await caller.host.call('place_object', plant(12));
+    expect(refused).toMatchObject({ isError: true, content: mapOpenElsewhere() });
+    expect(trees()).toBe(planted);
+    expect(eventsOf(log()).filter((e) => e.kind === 'order'), 'no job begins on a map nothing saves').toHaveLength(1);
+
+    taken = false;
+    expect((await caller.host.call('place_object', plant(12))).isError).toBe(false);
+    expect(trees()).toBe(planted + 1);
   });
 
   spec('ASST-110', 'takes no typed words while an outside agent\'s job runs, and hands them back', async () => {

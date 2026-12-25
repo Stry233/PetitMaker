@@ -6,7 +6,9 @@
  * different GridState identity disposes the obsolete scene immediately; the
  * replacement is built on the next activation. A stand-in drawn over the live map
  * (`state/map/map-stand-in.ts`) is the exception: the live map's scene waits under it
- * and each swap keeps the camera.
+ * and each swap keeps the camera. Where one view is built at a time
+ * (`shared/viewport/one-view.ts`) a scene left is taken down once it has faded out, and the next
+ * activation builds one at the camera it had.
  */
 import { useEffect, useRef, useState } from 'react';
 import { editorAnnotationDraw } from '../shared/annotation/draw-options';
@@ -21,15 +23,21 @@ import { usePointerInteraction } from '../interaction/use-pointer-interaction';
 import { useCursor } from '../interaction/use-cursor';
 import { mapHostAttr } from '../interaction/map-wheel';
 import { takeParkedCamera } from '../shared/viewport/parked-camera';
-import { setMapRenderer3D } from './scene/renderer-registry';
+import { leaveCamera3D, setMapRenderer3D } from './scene/renderer-registry';
 import { shownMap } from '../../state/map/map-stand-in';
+import { oneViewAtATime, type ViewSwitch } from '../shared/viewport/one-view';
 import { loadSceneFor } from './scene/preload';
 import { showToast } from '../../platform/channels/toast-bus';
 import { translate, useT } from '../../i18n/context';
 
-/** `fade` gives the host's CSS transition for becoming visible or hidden, the shell's crossfade with the 2D view. */
-export function Editor3DCanvas({ fade }: { fade: (visible: boolean) => string }) {
+/** `fade` gives the host's CSS transition for becoming visible or hidden, the shell's crossfade with
+ *  the 2D view, and `viewSwitch` what that crossfade tells a view left. */
+export function Editor3DCanvas({ fade, viewSwitch }: { fade: (visible: boolean) => string; viewSwitch: ViewSwitch }) {
   const t = useT();
+  const { fadeMs } = viewSwitch;
+  // Read as a fade ends, by which time it may have changed.
+  const keepBuilt = useRef(viewSwitch.keepBuilt);
+  keepBuilt.current = viewSwitch.keepBuilt;
   const viewMode = useEditorStore((s) => s.viewMode);
   const gridState = useEditorStore(shownMap);
   // The live map, which the map shown stands for: itself, or the live map its stand-in stands over.
@@ -197,10 +205,31 @@ export function Editor3DCanvas({ fade }: { fade: (visible: boolean) => string })
     };
   }, [active, gridState, over, quality3d, generation]);
 
+  // One view at a time (`shared/viewport/one-view.ts`), read as this view is left: the scene paused
+  // above stays up while the view fades out and is taken down once it has, with the scene held
+  // under a stand-in. Its camera is kept for the map it drew and for the live map a stand-in stood
+  // over, whose scene would have taken it as the stand-in left.
+  useEffect(() => {
+    if (active || keepBuilt.current || !oneViewAtATime(useEditorStore.getState().gridState)) return;
+    const wait = setTimeout(() => {
+      if (keepBuilt.current) return;
+      const scene = sceneRef.current;
+      if (scene) {
+        const angle = scene.getCurrentAngle();
+        for (const map of new Set([builtFor.current, builtOver.current])) if (map) leaveCamera3D(map, angle);
+        disposeScene(scene);
+        uninstall();
+      }
+      if (held.current) disposeScene(held.current.scene);
+      held.current = null;
+    }, fadeMs);
+    return () => clearTimeout(wait);
+  }, [active, fadeMs]);
+
   // A scene built later takes the settings at build; this carries each change to a live one.
   useViewSettings(sceneRef);
 
-  // The view the 3D map is shown in and the photo view's lens; a scene built later takes both at install.
+  // The view the 3D map is shown in and the walking views' lens; a scene built later takes both at install.
   const sceneView = useEditorStore((s) => s.sceneView);
   const sceneLens = useEditorStore((s) => s.sceneLens);
   useEffect(() => { sceneRef.current?.setSceneLens(sceneLens); }, [sceneLens]);

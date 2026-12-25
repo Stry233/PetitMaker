@@ -4,7 +4,7 @@ import { answerGate, pendingGate } from './gates';
 import { append, type SessionLog } from '../../log';
 import type { SessionPhase } from '../../phase/session-phase';
 import { queueSteer } from './steering';
-import type { OrderRegion } from '../../types';
+import type { OrderPicture, OrderRegion } from '../../types';
 
 export type ComposerRoute = 'order' | 'steer' | 'gate-words' | 'resume-note';
 
@@ -24,11 +24,11 @@ export function composerRoute(phase: SessionPhase): ComposerRoute {
   }
 }
 
-/** Applies the phase route. Map context, region and template identity attach only to new orders,
- *  and `memoryLost` only to a note that continues a held job. */
+/** Applies the phase route. Map context, region, template identity and pictures attach only to new
+ *  orders, and `memoryLost` only to a note that continues a held job. */
 export function submitComposer(
   log: SessionLog, phase: SessionPhase, text: string,
-  opts?: { mapContext?: string; region?: OrderRegion; mapId?: string; memoryLost?: boolean },
+  opts?: { mapContext?: string; region?: OrderRegion; mapId?: string; memoryLost?: boolean; pictures?: readonly OrderPicture[] },
 ): { route: ComposerRoute; startsJob: boolean } {
   const trimmed = text.trim();
   const route = composerRoute(phase);
@@ -40,6 +40,7 @@ export function submitComposer(
         kind: 'order', text: trimmed, mapContext: opts?.mapContext ?? '',
         ...(opts?.region ? { region: opts.region } : {}),
         ...(opts?.mapId ? { mapId: opts.mapId } : {}),
+        ...(opts?.pictures?.length ? { pictures: opts.pictures } : {}),
       });
       return { route, startsJob: true };
     case 'steer':

@@ -115,7 +115,12 @@ function property(node: ts.Expression): string {
   return '';
 }
 
-export function validateLiteScript(name: string, code: string): void {
+/** Throws where `code`, the packaged script `name`, has syntax or a call no Lite package may carry, or a
+ *  call `host`'s container turns off. The browser's storage persistence (`LiteHost.storageKeeping`) is read
+ *  as a build leaves it: the member `persist` called on whatever the storage manager was read into, beside
+ *  the path as its source spells it. */
+export function validateLiteScript(name: string, code: string, host: LiteHostId = DEFAULT_LITE_HOST): void {
+  const { storageKeeping } = LITE_HOSTS[host];
   new Script(code, { filename: name });
   const file = ts.createSourceFile(name, code, ts.ScriptTarget.Latest, true, ts.ScriptKind.JS);
   const visit = (node: ts.Node): void => {
@@ -141,14 +146,15 @@ export function validateLiteScript(name: string, code: string): void {
         || /^(?:window|globalThis|self)\.(?:open|prompt)$/.test(path)
         || /^(?:open|prompt)$/.test(path)
         || (/\.execCommand$/.test(path) && node.arguments?.some(arg => ts.isStringLiteral(arg) && /^(copy|cut|paste)$/.test(arg.text)))
-        || (key === 'addEventListener' && node.arguments?.some(arg => ts.isStringLiteral(arg) && /^(devicemotion|deviceorientation)$/.test(arg.text)))) {
+        || (key === 'addEventListener' && node.arguments?.some(arg => ts.isStringLiteral(arg) && /^(devicemotion|deviceorientation)$/.test(arg.text)))
+        || (!storageKeeping && key === 'persist' && !ts.isIdentifier(node.expression))) {
         throw new Error(`Unsupported API in ${name}: ${path}`);
       }
     }
     if (ts.isPropertyAccessExpression(node) || ts.isElementAccessExpression(node)) {
       const path = property(node);
       if (/^(?:(?:window|globalThis|self)\.)?(?:WebAssembly|navigator\.(?:geolocation|clipboard|bluetooth|usb|hid|serial|connection|credentials|locks|serviceWorker|xr))\./.test(path)
-        || /navigator\.storage\.persist$/.test(path)) throw new Error(`Unsupported API in ${name}: ${path}`);
+        || (!storageKeeping && /navigator\.storage\.persist$/.test(path))) throw new Error(`Unsupported API in ${name}: ${path}`);
     }
     if (ts.isRegularExpressionLiteral(node) && (/\\[pP]\{|\(\?</.test(node.text) || /\/[a-z]*[sdv][a-z]*$/i.test(node.text))) throw new Error(`Unsupported regex in ${name}`);
     ts.forEachChild(node, visit);
@@ -182,7 +188,7 @@ export function validateLiteResources(entries: Record<string, Uint8Array>, host:
       if (size > MIB) throw new Error(`Oversized base64 in ${name}`);
       if (size > 100 * 1024) advisories.push(`${name} embeds base64 above 100 KiB`);
     }
-    if (name.endsWith('.js')) validateLiteScript(name, text);
+    if (name.endsWith('.js')) validateLiteScript(name, text, host);
     if (name.endsWith('.css')) css(text, name);
     if (!/\.(html|svg)$/.test(name)) continue;
     const dom = new JSDOM(text, name.endsWith('.svg') ? { contentType: 'image/svg+xml' } : {});

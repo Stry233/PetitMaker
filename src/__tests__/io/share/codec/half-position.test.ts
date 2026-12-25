@@ -1,7 +1,7 @@
 // Half-cell positions use dedicated model variants. Whole-cell maps keep the compact variants,
 // while half-cell maps must round-trip exact coordinates through both the codec and image path.
-import { describe, it, expect } from 'vitest';
-import { encodeMapPayload, decodeMapPayload } from '../../../../io/share/codec/payload';
+import { afterEach, beforeEach, describe, it, expect } from 'vitest';
+import { encodeMapPayload, decodeMapPayload, __setMixFrame } from '../../../../io/share/codec/payload';
 import { createGridState, holdsBase } from '../../../../core/model/planet/template';
 import { canonicalize, canonicalBytes } from '../../../../io/save/canonical';
 import { encodeMap, decodeMap, MODEL_VARIANTS, modelCanRepresent } from '../../../../io/share/codec/map-coder';
@@ -16,6 +16,12 @@ import type { SaveObject } from '../../../../io/save/format';
 import { exportable } from '../../../_support/exportable';
 import { halfAnchored } from '../../../_support/legal-maps';
 import { createDefaultRegistry } from '../../../../rules';
+
+// These tests hold frames 3 to 9: how each is laid out, read and refused. The writer still writes them
+// for a map frame 10 refuses, which this switch stands in for; frame 10 has its own tests (`mix-frame.test.ts`).
+beforeEach(() => __setMixFrame(false));
+afterEach(() => __setMixFrame(true));
+
 
 const META = { appVersion: 'half-pin', saveVersion: 1 };
 

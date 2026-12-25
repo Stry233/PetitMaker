@@ -9,11 +9,14 @@ import type { GridState, ValidationError } from '../../core/model/types';
 import { onMapEdited } from '../../core/commands/map-edits';
 import { showToast } from '../../platform/channels/toast-bus';
 import { translate } from '../../i18n/context';
+import { IS_LITE } from '../../platform/build/edition';
 import { refusalKey, ruleToast } from '../../i18n/terms/rule-copy';
 import { DEFAULT_MAP } from '../../config/maps';
 import { useEditorStore } from '../../state/store';
 import { setReducedMotion } from '../../platform/channels/motion-state';
 import { osReducesMotion, watchOsReducedMotion } from '../../platform/device/os-motion';
+import { watchVisit } from '../../platform/device/tab/visit-mark';
+import { keepStartViewAfterUnleft } from '../../state/display/start-view';
 import { resolveReducedMotion } from '../../platform/storage/setting-values';
 import { textVerdictKnown } from '../../state/text-check/text-verdicts';
 import { versionStore } from '../live/stylize-versions';
@@ -29,9 +32,16 @@ import {
   editorBlueprintLibrary, giveBlueprintExamples, watchArmedBlueprint, watchBlankThumbs, watchUnreviewedBlueprints,
 } from '../editing/blueprint';
 import { BlueprintLibraryWiped } from '../../io/storage/blueprint-library';
-import { reviewBlueprintText, reviewCustomTags, reviewGroupText, reviewPlanetNames } from '../review/edition-review';
+import { designNotesTexts } from '../../core/model/design-notes';
+import { reviewBlueprintText, reviewCustomTags, reviewDesignNotes, reviewGroupText, reviewMapTitles, reviewPlanetNames } from '../review/edition-review';
 import { autosave } from '../live/autosave';
+import { saveBeforeLettingGo } from '../live/leave-map';
+import { watchMapThumb } from './map-thumb';
+import { watchPausedTab } from './paused-tab';
+import { watchMapTitle, watchPageTitle } from './map-title-watch';
 import { watchAutosaveFault } from './autosave-notice';
+import { watchStoreRefusal } from './store-refusal-notice';
+import { watchStartUnread } from './start-notice';
 import { installDeviceWiring } from './device-wiring';
 import { editorPort } from '../live/context';
 import { startEditorTools } from './editor-tools';
@@ -40,6 +50,8 @@ import { installPlanetOverlays } from './planet-overlays';
 import { installRepairWatch } from '../opening/landmark-repair';
 import { onSessionLibraryChange, sessionLibraryPlace, whenAssistantJobRuns } from '../planet/planet-editing';
 import { restoreOffer, subscribeRestoreOffer, whenRestoreDeclined } from '../opening/restore';
+import { watchPartedMap } from '../opening/stored-map-notices';
+import { watchReturnedMap } from '../opening/take-back';
 import { announceArrival } from '../opening/arrival';
 import { watchUncheckedPlanetNames } from './planet-name-watch';
 import { offerTourAtStart, watchStartChoice } from './greetings';
@@ -88,12 +100,22 @@ export function prepareEditor(): void {
 interface EditorSessionOptions {
   /** The planet frame flash's length, which the motion registry declares. */
   frameFlashMs: number;
-  /** The edition's own part of declining the saved session (`opening/restore.ts:declineRestoreOffer`): the
-   *  assistant's session of the declined map is wiped where the edition has one. */
+  /** The edition's own part of declining the saved map on offer (`opening/restore.ts:declineRestoreOffer`):
+   *  the assistant's session on the page is cleared where the edition has one. Where the browser
+   *  keeps each map that session is the empty map's, and the declined map keeps its own. */
   onRestoreDeclined?: () => void;
   /** Whether an assistant job is working on the map, where the edition has an assistant: the planet
    *  editor does not open over one (`planet/planet-editing.ts:whenAssistantJobRuns`). */
   assistantJobRunning?: () => boolean;
+}
+
+/** The design notes a map was opened with are checked as the map arrives; only approved notes are shown or sent to a model. */
+function watchDesignNotes(): () => void {
+  const check = (map: GridState | null): void => {
+    if (designNotesTexts(map?.designNotes).some((text) => !textVerdictKnown(text))) void reviewDesignNotes();
+  };
+  check(useEditorStore.getState().gridState);
+  return useEditorStore.subscribe((next, previous) => { if (next.gridState !== previous.gridState) check(next.gridState); });
 }
 
 /** A map's custom tags are checked as the map arrives and as tags join it; only approved text is drawn. */
@@ -144,13 +166,20 @@ function watchSessionPlanetName(): () => void {
  * Schedules an autosave after every map edit, every change in the map's step count and every change
  * of the map, its notes or its annotations, never while a planet session holds the scratch canvas or a landmark repair is under
  * way, and not for the map a cancelled repair brings back, which the autosave already holds. The map
- * live at install, the first one installed after none and one opened while the saved session is on
- * offer are saved as `initialize`, which writes only a map holding something. While the saved session
- * is on offer no edit is saved over it: the visitor's first edit ends the offer, and the map open as
- * the offer ends is saved as `initialize`; what a Show me tries and takes back owes no save. The
- * autosave is held while a Show me has the map on loan (`tourBorrow`), so a try is never saved, and
- * let go as the Show me gives the map back.
+ * live at install, the first one installed after none and one opened while a saved map is on offer
+ * are saved as `initialize`, which writes only a map holding something, so the start's empty map is
+ * never stored. While a saved map is on offer no edit is saved: the visitor's first edit ends the
+ * offer, and the map open as the offer ends is saved as `initialize`; what a Show me tries and takes
+ * back owes no save. The autosave is held while a Show me has the map on loan (`tourBorrow`), so a
+ * try is never saved, and let go as the Show me gives the map back.
  */
+/** After a visit that ended on screen without a leave, has the 2D view stored for the starts that
+ *  follow, once that visit is known to be over (`state/display/start-view.ts`). Nothing to stop. */
+function keepsStartView(): () => void {
+  void keepStartViewAfterUnleft(() => useEditorStore.getState().viewMode);
+  return () => {};
+}
+
 function installAutosaveTriggers(): () => void {
   const bus = useEditorStore.getState().eventBus;
   const save = (): void => {
@@ -163,7 +192,7 @@ function installAutosaveTriggers(): () => void {
     if (!restoreOffer() && map && !planetSession && !repairSession) autosave.schedule(map, 'initialize');
   });
   // A stroke folding into its one step changes the saved history and not the map. Only a change in
-  // the map's step count is saved, so a selection step is no edit, and never over a session on offer.
+  // the map's step count is saved, so a selection step is no edit, and never while a saved map is on offer.
   let steps = useEditorStore.getState().commandExecutor?.historyDepth();
   const saveSteps = (): void => {
     const now = useEditorStore.getState().commandExecutor?.historyDepth();
@@ -182,9 +211,9 @@ function installAutosaveTriggers(): () => void {
     if (was?.phase === 'hand' && next.gridState === was.cancelTo?.gridState) return;
     if (next.gridState !== previous.gridState || next.annotationsEpoch !== previous.annotationsEpoch
       || next.mapNotesEpoch !== previous.mapNotesEpoch) {
-      // While the saved session is still on offer a map is written only where it holds something,
-      // so a fresh map, as the start question's answer opens one, never replaces the save; a map on
-      // loan to a Show me holds only what the loan takes back.
+      // While a saved map is still on offer a map is written only where it holds something, so a
+      // fresh map, as the start question's answer opens one, is never stored; a map on loan to a
+      // Show me holds only what the loan takes back.
       if (previous.gridState && !restoreOffer()) autosave.schedule(next.gridState);
       else if (!(restoreOffer() && next.tourBorrow)) autosave.schedule(next.gridState, 'initialize');
     }
@@ -244,10 +273,10 @@ function watchRegionBrush(): () => void {
 /**
  * Installs the editor around the live map: the reduced-motion gates' value, the session's tools, what
  * closes an open curve and where its footprint draws, the selection and region view
- * syncs, the region under the pointer the load meter reads, the toast a refused edit raises, the background checks of a map's custom tags, the session planet's name and the blueprints the
- * library stores unreviewed, the autosave triggers, the clipboard's page listeners, the disarming of a
+ * syncs, the region under the pointer the load meter reads, the toast a refused edit raises, the background checks of a map's custom tags and title, the session planet's name and the blueprints the
+ * library stores unreviewed, the autosave triggers, the save a tab makes before its map goes to another tab and the windows put away as it goes, the clipboard's page listeners, the disarming of a
  * blueprint the library lost and the redrawing of its blank pictures, the region brush and its overlay,
- * the release of the assistant's brush as its panel closes,
+ * the release of the assistant's brush as its panel closes, the page's title that names the open map,
  * the planet session's overlays, the retirement of illustration takes a map edit made stale, open
  * window or not, and the back stack's reading of the editor's states from the start, so it holds
  * them in the order they were entered, with Android's back answering it. The visit's offer of the
@@ -276,12 +305,25 @@ export function installEditorSession({ frameFlashMs, onRestoreDeclined, assistan
     installRepairWatch(),
     installSelectionViewSync(),
     watchCustomTags(),
+    watchDesignNotes(),
     watchGroupText(),
     watchSessionPlanetName(),
     watchUncheckedPlanetNames(() => { void reviewPlanetNames(); }),
+    watchMapTitle(() => { void reviewMapTitles(); }),
+    // Lite keeps one map and names its page itself.
+    IS_LITE ? () => {} : watchPageTitle(),
     installOverlayViewSync(),
     installAutosaveTriggers(),
+    watchVisit(),
+    keepsStartView(),
+    saveBeforeLettingGo(),
+    watchReturnedMap(),
+    watchPartedMap(),
+    watchPausedTab(),
+    watchMapThumb(),
     watchAutosaveFault(),
+    watchStoreRefusal(),
+    watchStartUnread(),
     installClipboardBridge(),
     watchArmedBlueprint(),
     watchUnreviewedBlueprints(() => { void reviewBlueprintText(); }),

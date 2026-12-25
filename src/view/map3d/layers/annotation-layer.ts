@@ -1,7 +1,8 @@
 /*
  * The plan-notes layer in the 3D view: zone washes as surface-draped decals
  * with a dashed outline riding each cell's own top, route arrows draped per sample, and text as
- * camera-facing captions. Measurement numbers lie in the map plane and follow its perspective.
+ * camera-facing captions. A ruler's count lies in the map plane and keeps the 2D view's size on
+ * screen at every distance (`fitLabels`); its line follows the map's perspective.
  *
  * Per ask only the notes whose note, selection, draft state or label changed are rebuilt (the
  * legend's own pattern: geometries disposed, materials and textures cached by role); another map,
@@ -17,12 +18,14 @@ import type { GridState } from '../../../core/model/types';
 import { zoneGrid, type AnnotationsState, type MapAnnotation } from '../../../core/model/annotation/annotations';
 import { annotationInkScale } from '../../../core/model/annotation/text-metrics';
 import type { AnnotationDrawBase } from '../../shared/annotation/draw-options';
-import { cellEdges, dimensionDrawing, measureDrawing, type DimensionDrawing } from '../../../core/model/annotation/dimensions';
+import { cellEdges, edgeRulers, rulerSpan, type RulerSpan } from '../../../core/model/annotation/dimensions';
 import { cellCornerWorld } from '../geometry/coords';
 import { TERRAIN_GRID } from '../../../core/game/profile';
 import { bucketSpan } from '../../../core/grid/buckets';
 import { NoteMaterials } from './note-materials';
-import { INK_3D_BOOST, buildChip, buildDimensions, buildRoute, buildZone, buildZoneLabel, type NoteSink } from './note-builders';
+import {
+  INK_3D_BOOST, buildChip, buildRoute, buildRuler, buildZone, buildZoneLabel, fitRulerBadge, rulerBadgeAnchor, rulerCellPixels3D, type NoteSink,
+} from './note-builders';
 
 /** The ink scale a 3D notes layer draws `state`'s notes at, in cells. */
 export function noteInk3D(state: GridState): number {
@@ -30,13 +33,13 @@ export function noteInk3D(state: GridState): number {
 }
 
 export interface AnnotationLayer3DOpts extends AnnotationDrawBase {
-  /** Transient editing dimensions share the annotation lettering and drape. */
-  dimensions?: DimensionDrawing;
+  /** Transient length readouts, a region frame's, drawn as the notes' rulers are. */
+  readouts?: readonly RulerSpan[];
 }
 
 /** What a note's parts were built from: a note is rebuilt when any of it changes. */
 interface NoteSig {
-  ref: MapAnnotation | DimensionDrawing;
+  ref: MapAnnotation | readonly RulerSpan[];
   selected: boolean;
   draft: boolean;
   label: string;
@@ -90,15 +93,34 @@ function sameShape(old: readonly THREE.Object3D[], next: readonly THREE.Object3D
   });
 }
 
+/** The screen box, in css px, that a count plate lying in the map covers, or null behind the camera. */
+function plateBox(
+  plate: THREE.Mesh, camera: THREE.PerspectiveCamera, rect: { left: number; top: number; width: number; height: number },
+): { x: number; y: number; w: number; h: number } | null {
+  if (plate.position.clone().applyMatrix4(camera.matrixWorldInverse).z >= -camera.near) return null;
+  plate.updateMatrixWorld();
+  const { width, height } = (plate.geometry as THREE.PlaneGeometry).parameters;
+  const xs: number[] = [], ys: number[] = [];
+  for (const [u, v] of [[-1, -1], [1, -1], [-1, 1], [1, 1]] as const) {
+    const p = new THREE.Vector3((u * width) / 2, (v * height) / 2, 0).applyMatrix4(plate.matrixWorld).project(camera);
+    xs.push(rect.left + ((p.x + 1) * rect.width) / 2);
+    ys.push(rect.top + ((1 - p.y) * rect.height) / 2);
+  }
+  const x = Math.min(...xs), y = Math.min(...ys);
+  return { x, y, w: Math.max(...xs) - x, h: Math.max(...ys) - y };
+}
+
 export class AnnotationLayer3D {
   readonly group = new THREE.Group();
   /** The materials and label rasters, cached for the layer's life. */
   private readonly mats = new NoteMaterials();
   private labels = new Map<string, THREE.Sprite>();
+  /** Each measurement's count plate, by note id, which a press on it picks. */
+  private plates = new Map<string, THREE.Mesh>();
   private lastData: AnnotationsState | null = null;
   private lastOpts: AnnotationLayer3DOpts = { draft: null, tagLabel: () => '' };
-  /** Each note's parts from the last build, keyed by `noteKey` (the editing dimensions under
-   *  `dimensions`). */
+  /** Each note's parts from the last build, keyed by `noteKey` (the transient readouts under
+   *  `readouts`). */
   private notes = new Map<string, NoteParts>();
   /** The map the standing notes are draped over. */
   private lastState: GridState | null = null;
@@ -162,7 +184,7 @@ export class AnnotationLayer3D {
       const label = n.kind === 'zone' ? (n.tag ? opts.tagLabel(n.tag) : '') : n.kind === 'chip' ? opts.tagLabel(n.tag) : '';
       out.set(this.noteKey(n), { ref: n, selected: picked.has(n.id), draft: n === opts.draft, label, dimensions });
     }
-    if (opts.dimensions) out.set('dimensions', { ref: opts.dimensions, selected: false, draft: false, label: '', dimensions });
+    if (opts.readouts) out.set('readouts', { ref: opts.readouts, selected: false, draft: false, label: '', dimensions });
     return out;
   }
 
@@ -173,6 +195,7 @@ export class AnnotationLayer3D {
       if (!(o as THREE.Sprite).isSprite) (o as THREE.Mesh).geometry.dispose();
     }
     for (const [id, sprite] of this.labels) if (note.parts.includes(sprite)) this.labels.delete(id);
+    for (const [id, plate] of this.plates) if (note.parts.includes(plate)) this.plates.delete(id);
     this.notes.delete(key);
   }
 
@@ -184,7 +207,7 @@ export class AnnotationLayer3D {
   }
 
   /** Builds the parts of the notes `only` names (every note when null) of the last ask, in the one
-   *  order a whole build creates them in: zones, routes, then lettering and dimensions. */
+   *  order a whole build creates them in: zones, routes, then lettering and rulers. */
   private build(state: GridState, only: ReadonlySet<string> | null): void {
     const opts = this.lastOpts;
     const items: MapAnnotation[] = [...(this.lastData?.items ?? [])];
@@ -210,16 +233,18 @@ export class AnnotationLayer3D {
     items.forEach((n) => { if (n.kind === 'route' && into(this.noteKey(n))) buildRoute(sink, state, n, picked.has(n.id)); });
     items.forEach((n) => {
       if (!into(this.noteKey(n))) return;
-      if (n.kind === 'zone') buildZoneLabel(sink, state, n, n.tag ? opts.tagLabel(n.tag) : '');
-      else if (n.kind === 'chip') buildChip(sink, state, n, opts.tagLabel(n.tag), picked.has(n.id));
-      const baseInk = this.ink / INK_3D_BOOST;
-      if (n.kind === 'measure') buildDimensions(sink, state, measureDrawing(n.points, baseInk, n.flipped), n.color, picked.has(n.id));
+      const caption = n.kind === 'zone' ? buildZoneLabel(sink, state, n, n.tag ? opts.tagLabel(n.tag) : '') : null;
+      if (n.kind === 'chip') buildChip(sink, state, n, opts.tagLabel(n.tag), picked.has(n.id));
+      if (n.kind === 'measure') {
+        const plate = buildRuler(sink, state, rulerSpan(n.points, n.flipped), n.color, { selected: picked.has(n.id) });
+        if (plate && this.building.standing) this.plates.set(n.id, plate);
+      }
       if (n.kind === 'zone' && opts.zoneDimensions !== false && (picked.has(n.id) || n === opts.draft)) {
         const bounds = cellEdges(n.cells, zoneGrid(n));
-        if (bounds) buildDimensions(sink, state, dimensionDrawing(bounds, baseInk), n.color);
+        if (bounds) for (const span of edgeRulers(bounds)) buildRuler(sink, state, span, n.color, { avoid: caption });
       }
     });
-    if (opts.dimensions && into('dimensions')) buildDimensions(sink, state, opts.dimensions, '#ffffff');
+    if (opts.readouts && into('readouts')) for (const span of opts.readouts) buildRuler(sink, state, span, '#ffffff');
     this.sink = null;
   }
 
@@ -231,7 +256,7 @@ export class AnnotationLayer3D {
    * does a refresh without `chunks`.
    */
   refresh(state: GridState, chunks?: ReadonlySet<string>): void {
-    if (!this.lastData && !this.lastOpts.draft && !this.lastOpts.dimensions) return;
+    if (!this.lastData && !this.lastOpts.draft && !this.lastOpts.readouts) return;
     if (!chunks || !this.group.visible) { this.wholeNext = true; this.update(state, this.lastData, this.lastOpts); return; }
     const { width, height } = state.template;
     const boxes = [...chunks].map((key) => {
@@ -272,6 +297,7 @@ export class AnnotationLayer3D {
         o.position.copy(n.position);
         o.scale.copy(n.scale);
         o.rotation.copy(n.rotation);
+        o.userData = n.userData;
       });
       this.notes.set(key, { ...next, parts: standing.parts, sig: standing.sig });
     }
@@ -298,14 +324,34 @@ export class AnnotationLayer3D {
     };
   }
 
+  /** Fits every ruler's count to `camera`, drawing into a view `viewHeightPx` css px tall: each
+   *  keeps its screen size wherever the camera stands. */
+  fitLabels(camera: THREE.PerspectiveCamera, viewHeightPx: number): void {
+    const state = this.lastState;
+    if (!state || !this.group.visible || !(viewHeightPx > 0)) return;
+    const spanPerDistance = (2 * Math.tan((camera.fov * Math.PI) / 360)) / camera.zoom;
+    for (const part of this.group.children) {
+      const anchor = rulerBadgeAnchor(state, part);
+      if (!anchor) continue;
+      // One cell is one world unit, so css px a cell is css px per world unit at the anchor.
+      fitRulerBadge(state, part, viewHeightPx / (camera.position.distanceTo(anchor) * spanPerDistance));
+    }
+  }
+
+  /** The cell size, in the ruler's css px, this layer's rulers are drawn for, which a press on one is judged by. */
+  rulerCellPixels(): number {
+    return rulerCellPixels3D(this.ink);
+  }
+
   pickLabel(x: number, y: number, camera: THREE.PerspectiveCamera, rect: { left: number; top: number; width: number; height: number }): string | null {
     let picked: string | null = null, nearest = -Infinity;
-    for (const [id, sprite] of this.labels) {
-      const box = this.labelBox(id, camera, rect);
-      if (!box || x < box.x - 3 || x > box.x + box.w + 3 || y < box.y - 3 || y > box.y + box.h + 3) continue;
-      const depth = sprite.position.clone().applyMatrix4(camera.matrixWorldInverse).z;
+    const consider = (id: string, part: THREE.Object3D, box: { x: number; y: number; w: number; h: number } | null): void => {
+      if (!box || x < box.x - 3 || x > box.x + box.w + 3 || y < box.y - 3 || y > box.y + box.h + 3) return;
+      const depth = part.position.clone().applyMatrix4(camera.matrixWorldInverse).z;
       if (depth >= nearest) { nearest = depth; picked = id; }
-    }
+    };
+    for (const [id, sprite] of this.labels) consider(id, sprite, this.labelBox(id, camera, rect));
+    if (this.group.visible) for (const [id, plate] of this.plates) consider(id, plate, plateBox(plate, camera, rect));
     return picked;
   }
 
@@ -325,6 +371,7 @@ export class AnnotationLayer3D {
    *  skipped: every THREE.Sprite draws one module-shared quad, which is nobody's to dispose. */
   private clear(): void {
     this.labels.clear();
+    this.plates.clear();
     this.notes.clear();
     this.group.traverse((o) => {
       if ((o as THREE.Sprite).isSprite) return;

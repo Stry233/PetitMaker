@@ -10,9 +10,9 @@ export function screenAngleOf(dx: number, dy: number, at: { x: number; y: number
   return Math.atan2(b.x - a.x, a.y - b.y) * 180 / Math.PI;
 }
 
-/** An arrow pointing `deg` clockwise from up, marked with the choice it draws (`data-facing`). */
-export const DirectionArrow = ({ facing, deg }: { facing: string; deg: number }) => (
-  <svg data-facing={facing} width={18} height={18} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{ display: 'block', transform: `rotate(${deg}deg)` }}>
+/** An arrow pointing `deg` clockwise from up, marked with the choice it draws (`data-facing`), `size` css px across. */
+export const DirectionArrow = ({ facing, deg, size = 18 }: { facing: string; deg: number; size?: number }) => (
+  <svg data-facing={facing} width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{ display: 'block', transform: `rotate(${deg}deg)` }}>
     <path d="M12 19V5M6 11l6-6 6 6" />
   </svg>
 );

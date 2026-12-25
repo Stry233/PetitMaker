@@ -11,6 +11,7 @@ import { AnnotationDiscardModal } from '../../chrome/modals/AnnotationDiscardMod
 import { ChunkLoadWindow } from '../../chrome/modals/load/ChunkLoadWindow';
 import { LandmarkRepairWindow } from '../../chrome/modals/repair/LandmarkRepairWindow';
 import { loadPreview3D } from '../../chrome/loaders';
+import { StandsFrozen } from '../../primitives/surface/freeze';
 import { LazyWindow } from './LazyWindow';
 
 const Preview3D = lazy(() => loadPreview3D().then(m => ({ default: m.Preview3D })));
@@ -31,11 +32,16 @@ export function EditorWindows() {
 
   return (
     <>
-      <ChangePlanetModal
-        canEditPlanet={canEditPlanet}
-        takesHandedFiles
-        {...(returnChosen ? { initialChosen: returnChosen } : {})}
-      />
+      {/* The windows that open another map in this tab stand through the freeze of a tab whose map
+          another tab took over (`editor/commands/commands.ts:pausedTabOpens`). */}
+      <StandsFrozen>
+        <ChangePlanetModal
+          canEditPlanet={canEditPlanet}
+          takesHandedFiles
+          {...(returnChosen ? { initialChosen: returnChosen } : {})}
+        />
+        <LandmarkRepairWindow />
+      </StandsFrozen>
 
       <StartChoiceWindow />
 
@@ -51,7 +57,6 @@ export function EditorWindows() {
       <AboutModal />
 
       <ChunkLoadWindow />
-      <LandmarkRepairWindow />
       <AnnotationDiscardModal />
 
       <LazyWindow open={modals.preview3d}>

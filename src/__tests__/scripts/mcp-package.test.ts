@@ -118,11 +118,12 @@ describe('the npm package of the local program', () => {
       const offer = pageOffer();
       type Listed = { name: string; description: string; inputSchema: unknown; annotations?: { readOnlyHint?: boolean } };
       const listed = (await send('tools/list')).result!.tools as Listed[];
-      expect(listed.map((tool) => tool.name)).toEqual([CONNECT_TOOL, ...offer.tools.map((tool) => tool.name)]);
+      const files = ['export_map', 'import_map', 'export_share_image', 'import_share_image', 'export_blueprints', 'import_blueprints'];
+      expect(listed.map((tool) => tool.name)).toEqual([CONNECT_TOOL, ...files, ...offer.tools.map((tool) => tool.name)]);
       const asOffered = ({ name, description, inputSchema, annotations }: Listed) => (
         { name, description, parameters: inputSchema, readOnly: annotations?.readOnlyHint === true }
       );
-      expect(listed.slice(1).map(asOffered)).toEqual(JSON.parse(JSON.stringify(offer.tools)));
+      expect(listed.slice(1 + files.length).map(asOffered)).toEqual(JSON.parse(JSON.stringify(offer.tools)));
       const readings = (await send('resources/list')).result!.resources as { uri: string; name: string; description: string }[];
       const byName = ({ uri, name, description }: { uri: string; name: string; description: string }) => ({ uri, name, description });
       expect(readings.map(byName)).toEqual(offer.resources.map(byName));

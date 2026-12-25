@@ -8,7 +8,6 @@ import { objectRect } from '../../state/objects/object-geometry';
 import { getCatalogItem } from '../../state/catalog/catalog';
 import { surfaceElevation } from '../../core/domain/terrain/terrain-surface';
 import { computeLockedCorners } from '../../core/domain/edge-cut/trim-lock';
-import { roadLookup } from '../../state/objects/object-index';
 import { detectWaterfalls } from '../../core/domain/terrain/waterfall-geometry';
 import { isCrossing } from '../../core/model/catalog/traits';
 import { SQUARE_CORNERS } from '../../core/model/corners';
@@ -104,7 +103,6 @@ export function waterLevels(state: GridState, g: MapMasks): { cells: number; rai
  *  one exposed face) in cells. */
 export function cliffEdges(state: GridState): { corners: number; trimmed: number; longestWall: number } {
   const { width, height } = state.template;
-  const roadAt = roadLookup(state);
   const surf = (x: number, y: number): number => {
     if (x < 0 || y < 0 || x >= width || y >= height) return -1; // off-map reads lower
     return surfaceElevation(state.cells[y]![x]!.terrain);
@@ -134,7 +132,7 @@ export function cliffEdges(state: GridState): { corners: number; trimmed: number
       for (let k = 0; k < 4; k++) {
         const [ax, ay, bx, by] = CORNER_EDGES[k]!;
         if (surf(x + ax, y + ay) >= e || surf(x + bx, y + by) >= e) continue;
-        locked ??= computeLockedCorners(state, roadAt, x, y, 'terrain');
+        locked ??= computeLockedCorners(state, x, y);
         if (locked[k]) continue;
         corners++;
         if (cut[k] !== 'square') trimmed++;

@@ -53,14 +53,17 @@ describe('locked layers', () => {
     const w = world();
     const c = w.openGround(4, 4);
     build(w, [rect(c, 3, 3), M, 1]);
-    const road = placed(w, 'path-blue-board', c.x + 1, c.y + 1, { elevation: 1 });
+    placed(w, 'path-overgrown-dirt', c.x, c.y + 1, { elevation: 1 });
+    const road = placed(w, 'path-overgrown-dirt', c.x + 1, c.y + 1, { elevation: 1 });
+    // The end of a run of two, joined on its west: its lower far corner cut round.
+    const cut: Corners = ['square', 'square', 'square', 'fan'];
     setLayerLocked(w, 1, true);
     const before = w.fingerprint();
-    expect(run(w, trimRoadCommand(road, road.position.x, road.position.y, CUT)).refusedBy).toContain('V-LOCK-01');
+    expect(run(w, trimRoadCommand(road, road.position.x, road.position.y, cut)).refusedBy).toContain('V-LOCK-01');
     expect(w.fingerprint()).toBe(before);
     setLayerLocked(w, 1, false);
     setLayerLocked(w, 2, true);
-    expect(run(w, trimRoadCommand(road, road.position.x, road.position.y, CUT)).ok).toBe(true);
+    expect(run(w, trimRoadCommand(road, road.position.x, road.position.y, cut)).ok).toBe(true);
   });
 
   spec('V-LOCK-01', 'refuses a corner fillet rising through a locked layer and takes one that stops below it', () => {

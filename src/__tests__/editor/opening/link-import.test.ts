@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 /**
- * A map the page arrived with through a link: read once the saved-session question is settled, and
+ * A map the page arrived with through a link: read once the tab's own map has arrived, and
  * installed only on the visitor's word.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -14,7 +14,7 @@ import { __setRestoreOffer, declineRestoreOffer } from '../../../editor/opening/
 import { mapLinkCode, mapLinkFor } from '../../../io/share';
 import { exportableState } from '../../../io/export/exportable';
 import { CURRENT_VERSION } from '../../../io/save/format';
-import type { RestoredAutosave } from '../../../io/storage/autosave';
+import type { RestoredAutosave } from '../../../io/storage/stored-save';
 import { useEditorStore } from '../../../state/store';
 
 const SAVED = { state: {} } as RestoredAutosave;
@@ -28,9 +28,24 @@ async function linkCode(): Promise<string> {
 }
 
 beforeEach(() => { newMap(editorPort, 'hexia'); });
-afterEach(() => { __setRestoreOffer(null); });
+afterEach(() => { __setRestoreOffer(null); useEditorStore.getState().setMapArriving(false); });
 
 describe('a map link the page arrived with', () => {
+  it('waits until the tab\'s stored map has been read, then is read once', async () => {
+    const code = await linkCode();
+    const arriving = vi.fn(() => code);
+    useEditorStore.getState().setMapArriving(true);
+    const link = createLinkImport(arriving);
+    const stop = link.watch();
+    expect(arriving).not.toHaveBeenCalled();
+    useEditorStore.getState().setMapArriving(false);
+    expect(arriving).toHaveBeenCalledTimes(1);
+    await vi.waitFor(() => expect(link.snapshot()).not.toBeNull());
+    stop();
+    link.watch()();
+    expect(arriving).toHaveBeenCalledTimes(1);
+  });
+
   it('waits for the saved-session question, then is read once', async () => {
     const code = await linkCode();
     const arriving = vi.fn(() => code);
@@ -46,7 +61,7 @@ describe('a map link the page arrived with', () => {
     expect(arriving).toHaveBeenCalledTimes(1);
   });
 
-  it('is read at once where no saved session is offered, and installed only on confirmation', async () => {
+  it('is read at once where no stored map is being read and none is on offer, and installed only on confirmation', async () => {
     const code = await linkCode();
     const link = createLinkImport(() => code);
     const before = liveMap();

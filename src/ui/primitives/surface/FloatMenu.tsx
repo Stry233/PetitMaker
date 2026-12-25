@@ -7,11 +7,11 @@ import { useUiPreview } from '../../design/preview';
 import { routeSurfaceKeyDown, SurfaceOwner, useSurfaceScope } from './surface-scope';
 import { useFloatingPosition } from './use-floating-position';
 import { TOUCH_TARGET, useDenseScript, useDevicePixelRatio } from '../../design/scale';
-import { concentricRadius, cursors, entryCorners, font, radii, shadows, UNAVAILABLE, z } from '../../design/styles';
+import { concentricRadius, cursors, entryCorners, font, radii, shadows, UNAVAILABLE, visuallyHidden, z } from '../../design/styles';
 import { ACTIVE, DANGER_INK, INK, INSET, LINE, PANEL_EDGE, PANEL_EDGE_WIDTH, PLATE, PLATE_INK, MUTED } from '../../design/tokens';
 import { roleFont, weightVars } from '../../design/text-weight';
 import { framerMotion } from '../../design/motion';
-import { ChevronIcon } from '../marks/line-glyphs';
+import { TurningChevron } from '../marks/TurningChevron';
 import { ActionButton } from '../controls/ActionButton';
 import { ScrollArea } from '../scroll/ScrollArea';
 import { Spinner } from '../marks/Spinner';
@@ -40,6 +40,9 @@ export interface FloatMenuItem {
   /** The muted note at the row's far end: a speed, a price, a shape. */
   sub?: ReactNode;
   disabled?: boolean;
+  /** Why the row cannot be chosen now: it is dimmed and takes no press, and stays in reach of the keys
+   *  and of a screen reader, which reads this as the row's description. */
+  unavailable?: string;
   /** Draws a divider above this row. */
   separated?: boolean;
   /** A heading over this row, which starts a group of rows. */
@@ -235,7 +238,7 @@ export function FloatMenu({
         style={unavailable !== undefined ? { ...rowStyle, cursor: cursors.blocked } : rowStyle}
       >
         <span style={rowValue}>{row}</span>
-        <Chevron open={open} />
+        <TurningChevron open={open} />
       </ActionButton>}
       {/* Pictured, the card still leaves through a presence of its own, so `onExitComplete` fires and a
           host holding the menu's presence (a Help page turning) is not held open by it. */}
@@ -270,6 +273,7 @@ function MenuRow({ item, active, highlighted = false, action = false, keepFocus 
   touch?: boolean;
   onPick: (event: React.MouseEvent) => void;
 }) {
+  const reason = useId();
   return (
     <ActionButton
       {...item.attrs}
@@ -277,20 +281,24 @@ function MenuRow({ item, active, highlighted = false, action = false, keepFocus 
       {...(action ? { role: 'menuitem', 'aria-current': active || undefined } : { role: 'menuitemradio', 'aria-checked': active })}
       interaction="row"
       disabled={item.disabled}
+      {...(item.unavailable !== undefined ? { unavailable: true, 'aria-describedby': reason } : {})}
       dim="caller"
       onClick={onPick}
       {...(keepFocus ? { onMouseDown: (event: React.MouseEvent) => event.preventDefault() } : {})}
       fill={highlighted && !active ? floatMenuHoverFill(false) : floatMenuItemFill(active)}
-      {...(item.disabled ? {} : { hoverFill: floatMenuHoverFill(active) })}
+      {...(item.disabled || item.unavailable !== undefined ? {} : { hoverFill: floatMenuHoverFill(active) })}
       fillTransition={framerMotion('surface.arrive')}
       style={{
-        ...floatMenuItemStyle(active, item.disabled, edge), flexShrink: 0, ...(wraps ? { overflowWrap: 'anywhere' } : null),
+        ...floatMenuItemStyle(active, item.disabled || item.unavailable !== undefined, edge), flexShrink: 0, ...(wraps ? { overflowWrap: 'anywhere' } : null),
         ...(item.danger ? { color: DANGER_INK } : null), ...(touch ? { minHeight: TOUCH_TARGET, gap: 12 } : null),
       }}
     >
       {item.icon}
       <span style={{ minWidth: 0 }}>{item.label}</span>
       {item.sub != null ? <span style={subStyle}>{item.sub}</span> : null}
+      {/* The reason is a node the row names as its description, which every screen reader reads; hidden from the
+          tree, it stays out of the row's own name. */}
+      {item.unavailable !== undefined ? <span id={reason} aria-hidden style={visuallyHidden}>{item.unavailable}</span> : null}
     </ActionButton>
   );
 }
@@ -342,20 +350,6 @@ function SearchList({ search, items, activeId, loading, note, ariaLabel, query, 
         )}
       </ScrollArea>
     </div>
-  );
-}
-
-/** The chevron that turns over when the list opens. */
-function Chevron({ open }: { open: boolean }) {
-  return (
-    <motion.span
-      aria-hidden
-      animate={{ rotate: open ? 180 : 0 }}
-      transition={framerMotion('surface.arrive')}
-      style={{ display: 'flex', color: MUTED, flex: '0 0 auto' }}
-    >
-      <ChevronIcon size={13} />
-    </motion.span>
   );
 }
 

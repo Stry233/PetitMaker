@@ -30,7 +30,7 @@ export function HelpBubble({ text }: { text: string }) {
     onClick={() => setOpen(false)} style={{ ...bubble, zoom: pictured ? 1 : chrome, ...weights, ...(pictured ? { position: 'absolute' } : floating.style) }}>{text}</motion.div>;
   return (
     <span style={{ position: 'relative', display: 'inline-flex', verticalAlign: 'middle' }}>
-      <ActionButton ref={btnRef} aria-label={t('a11y.help')} aria-expanded={open} aria-describedby={open ? id : undefined} onClick={() => setOpen((v) => !v)} interaction="tap"
+      <ActionButton ref={btnRef} aria-label={t('a11y.help')} aria-expanded={open} aria-describedby={open ? id : undefined} onClick={() => setOpen((v) => !v)} interaction="tile"
         style={{ ...dot, background: open ? skin.ink : skin.line, color: open ? skin.onDark : skin.ink }}>?</ActionButton>
       {pictured ? open && content : createPortal(<AnimatePresence>{open ? <Away key="bubble">{content}</Away> : null}</AnimatePresence>, document.body)}
     </span>

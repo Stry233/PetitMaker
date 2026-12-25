@@ -6,10 +6,12 @@ import { chunkColumnLabel, chunkName, chunkRowLabel, mapChunkAxes, type MapFrame
 import { gridCellsUnderRect } from '../../../core/grid/grids';
 import { realSurface } from '../../../core/domain/terrain/terrain-surface';
 import { waterfallFacesAt } from '../../../core/domain/terrain/waterfall-geometry';
+import { paintBleedsOffBuildable } from '../../../rules/ground/zone-restriction';
 import { formatFooterDate, resolveFooter } from '../footer-template';
 import { layoutWithinDevice } from '../large/canvas-limits';
 import { canvasFitScale, type CanvasLimits } from '../layout/sizing';
-import { FALL_MARKS, INFO, squareValue, TERRAIN_SHEET_FORMAT, TERRAIN_SHEET_VERSION, WATER_MARK } from '../../save/terrain-sheet';
+import { FALL_MARKS, INFO, planetRecordRows, squareValue, TERRAIN_SHEET_FORMAT, TERRAIN_SHEET_VERSION, WATER_MARK } from '../../save/terrain-sheet';
+import type { ExportableState } from '../../save/exportable-state';
 
 const XML = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>';
 const MAIN = 'http://schemas.openxmlformats.org/spreadsheetml/2006/main';
@@ -51,16 +53,30 @@ export interface ExcelWords {
   boundaryLine: string;
 }
 
+/** The load regions from the one labelled `from` to the one labelled `to`, in either order; null
+ *  where a label, an empty one included, names no region of the map. */
 export function excelMapRange(template: GridState['template'], from: string, to: string): MapFrame | null {
   const { columns, rows } = mapChunkAxes(template);
   const addresses = new Map<string, [number, number]>();
   rows.forEach((_, y) => columns.forEach((_, x) => addresses.set(chunkName(x, y), [x, y])));
-  const start = addresses.get(from.trim().toUpperCase() || 'A1');
-  const end = addresses.get(to.trim().toUpperCase() || chunkName(columns.length - 1, rows.length - 1));
+  const start = addresses.get(from.trim().toUpperCase());
+  const end = addresses.get(to.trim().toUpperCase());
   if (!start || !end) return null;
   const [ax, ay] = start, [bx, by] = end;
   const x = columns[Math.min(ax, bx)]!.start, y = rows[Math.min(ay, by)]!.start;
   return { x, y, width: columns[Math.max(ax, bx)]!.end - x, height: rows[Math.max(ay, by)]!.end - y };
+}
+
+/** The labels of the map's first and last load region, which name the whole map. */
+export function wholeMapLabels(template: GridState['template']): { from: string; to: string } {
+  const { columns, rows } = mapChunkAxes(template);
+  return { from: chunkName(0, 0), to: chunkName(columns.length - 1, rows.length - 1) };
+}
+
+/** The frame of every load region of the map. */
+export function wholeMapFrame(template: GridState['template']): MapFrame {
+  const { from, to } = wholeMapLabels(template);
+  return excelMapRange(template, from, to)!;
 }
 
 /** The labels of the load regions holding `frame`'s first and last cell, which `excelMapRange` reads
@@ -143,7 +159,9 @@ function terrainAt(state: GridState, x: number, y: number, fillWater: boolean): 
   }
   if (surface?.type === TerrainType.Mountain) return [height, height];
   if (!tile || isOpenSeaZone(tile.zone)) return [WATER, ''];
-  return isBuildableZone(tile.zone) ? [height, height] : [BEACH, ''];
+  // A block stands half a cell up and left of its square, so a coast square takes a number only
+  // where the brush could paint it (V-ZONE-01).
+  return isBuildableZone(tile.zone) && !paintBleedsOffBuildable(state, { x, y }) ? [height, height] : [BEACH, ''];
 }
 
 /** Spans of the grid's squares, `[start, end)` from its first, in each load region the range `[from, to)`
@@ -327,8 +345,9 @@ function drawingXml(lines: BoundaryLine[], legendX: number, legendY: number, lab
   return `${XML}<xdr:wsDr xmlns:xdr="${DRAWING}/spreadsheetDrawing" xmlns:a="${DRAWING}/main">${shapes.join('')}</xdr:wsDr>`;
 }
 
-/** The terrain sheet of `frame` on `state`'s map as an xlsx workbook (`save/terrain-sheet.ts`). */
-export function createExcelMap(state: GridState, frame: MapFrame, { words, credit, fillWater = false, boundaryMode = 'grid' }: ExcelMapOptions): Blob {
+/** The terrain sheet of `frame` on `state`'s map as an xlsx workbook (`save/terrain-sheet.ts`), carrying
+ *  a custom planet under its shown name. */
+export function createExcelMap(state: ExportableState, frame: MapFrame, { words, credit, fillWater = false, boundaryMode = 'grid' }: ExcelMapOptions): Blob {
   const relationship = (id: number, type: string, target: string) =>
     `<Relationship Id="rId${id}" Type="${REL}/${type}" Target="${target}"/>`;
   const relationships = (inner: string) => `${XML}<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${inner}</Relationships>`;
@@ -345,6 +364,7 @@ export function createExcelMap(state: GridState, frame: MapFrame, { words, credi
     [INFO.x, grid.x], [INFO.y, grid.y], [INFO.columns, grid.w], [INFO.rows, grid.h],
     [INFO.sheet, gridName], [INFO.grid, `${columnName(GRID_COLUMN)}${head + 1}`],
     [INFO.title, credit.title ?? ''], [INFO.description, credit.description ?? ''], [INFO.source, credit.source?.kinds.join(',') ?? ''],
+    ...planetRecordRows(state.template),
   ]);
   const drawingType = hasDrawing
     ? '<Override PartName="/xl/drawings/drawing1.xml" ContentType="application/vnd.openxmlformats-officedocument.drawing+xml"/>' : '';

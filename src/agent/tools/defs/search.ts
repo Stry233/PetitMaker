@@ -3,13 +3,10 @@
  * `tools/placement/sites.ts` (flat areas a footprint fits, legal bridge anchors, validated ramp
  * anchors). None changes the map.
  */
-import { placeObjectCommand } from '../../../core/model/command-build';
 import { type MacroCoord, type Rotation, ROTATIONS } from '../../../core/model/types';
 import type { ToolOutcome } from '../spec';
 import { SAND_ZONE } from '../../../core/game/zones';
 import { getCatalogItem } from '../../../state/catalog/catalog';
-import { hasGate } from '../../../state/objects/object-geometry';
-import { doorGroundRule } from '../../../rules/placement/door-ground';
 import { getRotatedSize } from '../../../core/grid/footprint';
 import { findTrait } from '../../../core/model/catalog/traits';
 import type { AgentToolDeps } from '../deps';
@@ -19,14 +16,14 @@ import { ELEVATION_MAX } from '../../../core/game/profile';
 import { int, obj, oneOf, str } from '../schema';
 import { defineTool } from '../spec';
 import { BUILDABLE_ZONES, bridgeSpanText, zoneName } from '../reading/game-terms';
-import { levelAnchors, narrowestBridgeId, scanBridgeSites, scanRampSites } from '../../../tools/placement';
+import { lacksForecourt, levelAnchors, narrowestBridgeId, scanBridgeSites, scanRampSites } from '../../../tools/placement';
 
 const nearX = int({ description: 'Prefer sites close to (nearX,nearY).' });
 
 /* ── search: flat areas a footprint fits on ─────────────────────────── */
 
 export const findFlatAreasTool = defineTool({
-  description: `Search the whole map for flat buildable spots where a footprint of minWidth x minHeight fits (${BUILDABLE_ZONES} zone, uniform elevation, no water, no objects; includes the +1 right/bottom margin the flat trait checks, so place_object at a returned anchor will pass). Pass catalogId (and rotation) to search for that item: its own turned footprint, ${zoneName(SAND_ZONE)} as well where its groundZones allow it, and for a house the level ground its door side needs (V-PLACE-DOOR). Use this instead of guessing where things fit.`,
+  description: `Search the whole map for flat buildable spots where a footprint of minWidth x minHeight fits (${BUILDABLE_ZONES} zone, uniform elevation, no water, no objects; includes the +1 right/bottom margin the flat trait checks, so place_object at a returned anchor will pass). Pass catalogId (and rotation) to search for that item: its own turned footprint, ${zoneName(SAND_ZONE)} as well where its groundZones allow it, and for a house only anchors with level, dry ground before its door side, which the rules do not require. Use this instead of guessing where things fit.`,
   input: obj({
     minWidth: int({ min: 1, description: 'Footprint width; taken from catalogId when given.' }),
     minHeight: int({ min: 1, description: 'Footprint height; taken from catalogId when given.' }),
@@ -64,9 +61,9 @@ function findFlatAreas(deps: AgentToolDeps, input: FlatQuery): ToolOutcome {
   // side + 1 cell right/bottom, or its whole part + 1 for a side holding a half cell.
   const anchors = levelAnchors(state, { w: Math.floor(minW) + 1, h: Math.floor(minH) + 1, elevation, ...(item ? { item } : {}) });
   anchors.sort((a, b) => (Math.abs(a.x - near.x) + Math.abs(a.y - near.y)) - (Math.abs(b.x - near.x) + Math.abs(b.y - near.y)));
-  // A house's door side is judged by the rule itself, nearest first, so a returned anchor holds.
-  const doorHolds = (a: MacroCoord): boolean => !item || !hasGate(item)
-    || doorGroundRule.validate(placeObjectCommand({ id: 'probe', catalogId: item.id, position: a, rotation, elevation }), state).length === 0;
+  // The search offers a house only anchors that keep its forecourt, nearest first.
+  const doorHolds = (a: MacroCoord): boolean => !item
+    || !lacksForecourt(state, { id: 'probe', catalogId: item.id, position: a, rotation, elevation }, item);
   const picked: MacroCoord[] = [];
   let fits = 0;
   const minGap = Math.max(minW, minH);

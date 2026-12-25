@@ -7,7 +7,7 @@
 export { adaptedFrom, authorAllowed, knownAuthor, lastBlueprintAuthor, originAmong, originFor, platformAuthor } from './authorship';
 export {
   addBlueprintFolder, arrangeBlueprints, blueprintsGoingOut, deleteBlueprintFolder, deleteBlueprints, deleteSelectedBlueprints, dropBlueprints,
-  blueprintFileSizes, exportBlueprints, type BlueprintFilePart,
+  blueprintFileSizes, countedFileParts, exportBlueprints, type BlueprintFilePart,
   fileBlueprints, moveBlueprints, renameBlueprint, renameBlueprintFolder, setAsideBlueprints, type BlueprintDrop, type BlueprintScope,
 } from './filing';
 export {
@@ -21,7 +21,7 @@ export {
   watchUnreviewedBlueprints,
 } from './library';
 export {
-  blueprintFolderName, blueprintPlaceholderName, folderNameProblem, newBlueprintPlaceholderName, shownBlueprint, shownBlueprints,
+  blueprintFolderName, blueprintNameTaken, blueprintPlaceholderName, folderNameProblem, newBlueprintPlaceholderName, shownBlueprint, shownBlueprints,
 } from './names';
 export {
   askBlankThumbs, fitFrameToViewfinder, redrawBlankThumbs, watchBlankThumbs, watchFramedThumbs, type FramedPictures,

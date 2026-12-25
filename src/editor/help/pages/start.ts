@@ -18,7 +18,7 @@ export const START_PAGES: readonly HelpPage[] = [
     sections: [
       { kind: 'prose', anchor: 'welcome-start', titleKey: 'help.welcome.start_t', bodyKeys: ['help.welcome.start_b1'], lite: { bodyKeys: ['lite.edit_help'] } },
       { kind: 'prose', anchor: 'welcome-promise', titleKey: 'help.welcome.promise_t', bodyKeys: ['help.welcome.promise_b1'], lite: { bodyKeys: ['help.welcome.promise_lite'] } },
-      { kind: 'prose', anchor: 'welcome-island', titleKey: 'help.welcome.island_t', bodyKeys: ['help.welcome.island_b1', 'help.welcome.island_b2', 'help.welcome.island_b3'] },
+      { kind: 'prose', anchor: 'welcome-island', titleKey: 'help.welcome.island_t', bodyKeys: ['help.welcome.island_b1', 'help.welcome.island_b2', 'help.welcome.island_b3'], lite: { bodyKeys: ['help.welcome.island_b1', 'help.welcome.island_b2', 'help.welcome.island_b3_lite'] } },
       { kind: 'prose', anchor: 'welcome-resume', titleKey: 'help.welcome.resume_t', bodyKeys: ['help.welcome.resume_b1'] },
       { kind: 'prose', anchor: 'welcome-help', titleKey: 'help.welcome.help_t', bodyKeys: ['help.welcome.help_b1'] },
       { kind: 'keys', anchor: 'welcome-help-keys', titleKey: 'help.share.keys_t', rows: [{ doKey: 'shortcut.whats_this', tokens: [{ kind: 'cmd', id: 'app.whats_this' }] }], afterKeys: ['help.whats_this_keys'] },
@@ -27,7 +27,7 @@ export const START_PAGES: readonly HelpPage[] = [
     qa: [
       { qKey: 'help.welcome.q1', aKey: 'help.welcome.a1' },
       { qKey: 'help.welcome.q2', aKey: 'help.welcome.a2', lite: { aKey: EDITION_COPY.saveHint } },
-      { qKey: 'help.welcome.q3', aKey: 'help.welcome.a3' },
+      { qKey: 'help.welcome.q3', aKey: 'help.welcome.a3', lite: { qKey: 'help.welcome.q3_lite', aKey: 'help.welcome.a3_lite' } },
       { qKey: 'help.welcome.q4', aKey: 'help.welcome.a4' },
     ],
     seeAlso: ['frame', 'tour', 'camera', 'save', 'planet', 'checklist'],

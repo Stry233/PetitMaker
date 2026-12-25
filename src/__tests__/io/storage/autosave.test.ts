@@ -27,6 +27,7 @@ import { useEditorStore } from '../../../state/store';
 import { makeExecutor } from '../../_support/map-state';
 import { createExecutor } from '../../../state/executor';
 import { encodePlanetTerrain } from '../../../core/model/terrain-text';
+import { slotSink } from '../../_support/slot-sink';
 
 const STORAGE_KEY = 'petit-planet-autosave';
 
@@ -290,13 +291,45 @@ describe('autosave', () => {
     expect(readRestorableAutosave()).toBeNull();
   });
 
-  it('clearing forgets the saved map', () => {
+  it('hands every save over as a save of the map the sink stored to when it was made: a lighter retry and one parked through a hold included', async () => {
+    let map = 1;
+    const handed: (number | undefined)[] = [];
+    let refuse = (_how: 'full'): void => {};
+    const first = new Promise<'full'>((resolve) => { refuse = resolve; });
+    const answers: (Promise<'full'> | 'stored')[] = [first];
+    const writer = createAutosave({
+      camera: () => undefined,
+      history: () => undefined,
+      sink: { made: () => map, write: (_save, _facts, how) => { handed.push(how.made); return answers.shift() ?? 'stored'; } },
+    });
+    // Refused for want of room once the sink has gone on to another map, the save is tried again lighter.
+    writer.schedule(makeWorkingMap());
+    vi.advanceTimersByTime(AUTOSAVE_DEBOUNCE_MS);
+    map = 2;
+    refuse('full');
+    await writer.settled();
+    expect(handed).toEqual([1, 1]);
+    // A save that comes due while the map is on loan waits, and is still of the map it came due for.
+    writer.setHeld(true);
+    writer.schedule(makeWorkingMap());
+    vi.advanceTimersByTime(AUTOSAVE_DEBOUNCE_MS);
+    map = 3;
+    writer.setHeld(false);
+    expect(handed).toEqual([1, 1, 2]);
+    writer.clear();
+  });
+
+  it('clearing drops the save still owed and leaves the stored one', () => {
     autosave.schedule(makeWorkingMap());
     vi.advanceTimersByTime(2000);
-    expect(hasAutosave()).toBe(true);
+    const stored = localStorage.getItem(STORAGE_KEY);
+    expect(stored).not.toBeNull();
+    const edited = makeWorkingMap();
+    edited.notes = { title: 'Edited and never saved' };
+    autosave.schedule(edited);
     autosave.clear();
-    expect(hasAutosave()).toBe(false);
-    expect(readRestorableAutosave()).toBeNull();
+    vi.advanceTimersByTime(AUTOSAVE_DEBOUNCE_MS * 10);
+    expect(localStorage.getItem(STORAGE_KEY)).toBe(stored);
   });
 
   describe('undo history rides along', () => {
@@ -569,7 +602,7 @@ describe('createAutosave', () => {
   it('writes the camera and undo stack its sources report at write time', () => {
     const state = makeWorkingMap();
     const executor = makeExecutor(state);
-    const own = createAutosave({ camera: () => camera, history: (s) => (s === state ? executor.getUndoEntries() : undefined) });
+    const own = createAutosave({ sink: slotSink, camera: () => camera, history: (s) => (s === state ? executor.getUndoEntries() : undefined) });
     let camera: { view2d: { x: number; y: number; zoom: number } } | undefined;
     own.schedule(state);
     const grass = DEFAULT_MAP.zones.flatMap((row, y) => row.map((zone, x) => ({ x, y, zone }))).filter((c) => c.zone === CellZone.Grass);
@@ -585,6 +618,5 @@ describe('createAutosave', () => {
     expect(restored?.camera).toEqual(camera);
     expect(restored?.history?.length ?? 0).toBe(executor.getUndoEntries().length);
     own.clear();
-    expect(hasAutosave()).toBe(false);
   });
 });

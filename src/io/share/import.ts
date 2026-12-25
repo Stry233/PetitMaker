@@ -2,6 +2,7 @@
  *  loaded through the save-file loader, or a blueprint set, admitted by the blueprint file's rules. */
 import { captureImageAttribution } from '../save/sections/image-attribution';
 import { clampNotes } from '../../core/model/notes';
+import { admitDesignNotes } from '../save/admission/design-notes';
 import type { GridState } from '../../core/model/types';
 import { parseSave } from '../save/parse';
 import type { LandmarkClearance } from '../../tools/repair';
@@ -30,6 +31,7 @@ export type ImportResult = MapImport | BlueprintSetImport | ImportFailure;
 const GLYPH_REFUSALS = {
   nothing: () => new ImportError('no-payload', 'No share code found in this image.'),
   damaged: () => new ImportError('decode-failed', 'The share code in this image could not be recovered.'),
+  shrunk: () => new ImportError('downscaled', 'The share code in this image was shrunk below any export size and could not be recovered.'),
   newer: () => new ImportError('future-version', 'The share code in this image was written by a newer build.'),
 } as const;
 
@@ -60,6 +62,8 @@ export async function importFromPayload(payload: Uint8Array): Promise<ImportResu
     const { state, cleared } = loadParsedSave(parseSave(save, { template: resolveTemplate(templateId, planet) }));
     if (isGenerationConfig(dec.generation)) state.generation = dec.generation;
     state.notes = dec.notes ?? clampNotes({ title: dec.provenance.title });
+    const designNotes = admitDesignNotes(dec.designNotes);
+    if (designNotes) state.designNotes = designNotes;
     if (!dec.provenance.aiUsed && !dec.provenance.proceduralUsed) {
       state.imageAttribution = captureImageAttribution(state);
     }

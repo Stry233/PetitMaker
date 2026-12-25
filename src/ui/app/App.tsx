@@ -13,7 +13,7 @@ import { changelogText } from '../chrome/modals/whats-new/current';
 import { attendGreetings, setGreetingsSplash } from '../../editor/greetings/sequence';
 import { DevBuildNotice } from '../chrome/guards/DevBuildNotice';
 import { InstallCheck } from '../chrome/guards/InstallCheck';
-import { installCheckAsked } from '../../platform/device/install-check';
+import { installCheckAsked } from '../../platform/device/install/install-check';
 import { IS_DEV_BUILD } from '../../platform/build/build-info';
 import { LegalBar } from '../chrome/LegalBar';
 import { useRestoreFade } from './use-restore-fade';
@@ -48,7 +48,7 @@ export default function App() {
     return () => { cancelled = true; };
   }, []);
   const gridState = useEditorStore((s) => s.gridState);
-  // A restore, whoever asks for it (`editor/opening/restore.ts:acceptRestoreOffer`), lands between
+  // A stored map, whoever opens it (`editor/opening/restore.ts:restoreSession`), lands between
   // the fade's hide and its release; what follows the map in is the editor's and the assistant's.
   const { begin: beginFade, settle: settleFade } = restoreFade;
   useEffect(() => whenRestoreBegins(beginFade), [beginFade]);

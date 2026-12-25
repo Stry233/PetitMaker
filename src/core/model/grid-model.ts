@@ -163,13 +163,20 @@ export function bumpObjectsVersion(
 ): void {
   const version = state.objectsVersion + 1;
   const last = state.objectsDelta;
-  const prev = last && last.version === version - 1 && last.depth < DELTA_CHAIN ? last : undefined;
+  const prev = last && last.version === version - 1 ? last : undefined;
   state.objectsVersion = version;
-  state.objectsDelta = delta ? { version, removed: delta.removed, added: delta.added, prev, depth: (prev?.depth ?? 0) + 1 } : undefined;
+  if (!delta) { state.objectsDelta = undefined; return; }
+  if (prev && prev.depth >= DELTA_CHAIN) {
+    // A sliding window: the oldest step goes, so a cache up to the window behind always patches.
+    let d = prev;
+    for (let i = 1; i < DELTA_CHAIN - 1 && d.prev; i++) d = d.prev;
+    d.prev = undefined;
+  }
+  state.objectsDelta = { version, removed: delta.removed, added: delta.added, prev, depth: Math.min((prev?.depth ?? 0) + 1, DELTA_CHAIN) };
 }
 
 /** How many steps of object deltas a map keeps for a cache a few versions behind (a corner trim
- *  bumps once per road it recuts); a cache further behind rebuilds. */
+ *  bumps once per road it recuts, a rollback once per step it reverts); a cache further behind rebuilds. */
 const DELTA_CHAIN = 32;
 
 /** The deltas of every step after `since` up to the map's version, oldest first; null when one of

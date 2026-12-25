@@ -11,7 +11,8 @@ import { validStoredEvents } from './validate-log';
 /** The envelope version; the record marks stored beside the log carry it too. */
 export const LOG_VERSION = 3;
 
-interface StoredEnvelope { v: number; events: SessionEvent[]; nextSeq?: number }
+/** A type alias, so that the envelope is also a plain JSON record to a file that carries it. */
+export type StoredEnvelope = { v: number; events: SessionEvent[]; nextSeq?: number; since?: number; unplaced?: true };
 
 /** Stores a reasoning excerpt with its original length and marks the persisted part complete. */
 function digestReasoning(p: Part): Part {
@@ -45,6 +46,11 @@ function markLocalReplies(events: SessionEvent[]): SessionEvent[] {
   });
 }
 
+/** An order with only the fact that pictures stood with it, as storage keeps it. */
+function withoutPixels(e: SessionEvent): SessionEvent {
+  return e.kind === 'order' && e.pictures !== undefined ? { ...e, pictures: e.pictures.map(({ from }) => ({ from })) } : e;
+}
+
 function stripForStorage(e: SessionEvent): SessionEvent {
   const copy: Record<string, unknown> = { ...e };
   delete copy.raw;
@@ -55,6 +61,7 @@ function stripForStorage(e: SessionEvent): SessionEvent {
     const detail = copy.detail as ToolResultDetail | undefined;
     if (detail?.helper) copy.detail = { ...detail, helper: { ...detail.helper, events: detail.helper.events.map(stripForStorage) } };
   }
+  if (copy.kind === 'order') return withoutPixels(e);
   if (copy.kind === 'assistant') copy.parts = (copy.parts as Part[]).map(digestReasoning);
   return copy as unknown as SessionEvent;
 }
@@ -74,7 +81,13 @@ function storedEventJson(e: SessionEvent): string {
 /** `JSON.stringify` of the `StoredEnvelope`, assembled from the events' cached encodings. */
 export function serializeLog(log: SessionLog): string {
   const events = eventsOf(log).map(storedEventJson).join(',');
-  return `{"v":${JSON.stringify(LOG_VERSION)},"events":[${events}],"nextSeq":${JSON.stringify(log.nextSeq)}}`;
+  const since = log.since === undefined ? '' : `,"since":${JSON.stringify(log.since)}${log.unplaced === true ? ',"unplaced":true' : ''}`;
+  return `{"v":${JSON.stringify(LOG_VERSION)},"events":[${events}],"nextSeq":${JSON.stringify(log.nextSeq)}${since}}`;
+}
+
+/** `log` as the `StoredEnvelope` value `serializeLog` writes. */
+export function storedEnvelope(log: SessionLog): StoredEnvelope {
+  return JSON.parse(serializeLog(log)) as StoredEnvelope;
 }
 
 /** The log a stored envelope holds, or null when it is unreadable, of another version or invalid. */
@@ -82,11 +95,21 @@ export function deserializeLog(raw: string | null, now: () => number = Date.now)
   if (raw === null) return null;
   let parsed: unknown;
   try { parsed = JSON.parse(raw); } catch { return null; }
+  return logOfEnvelope(parsed, now);
+}
+
+/** The log a parsed envelope holds, or null when it is of another version or invalid. */
+export function logOfEnvelope(parsed: unknown, now: () => number = Date.now): SessionLog | null {
   if (!parsed || typeof parsed !== 'object') return null;
-  const { v, events, nextSeq } = parsed as Partial<StoredEnvelope>;
+  const { v, events, nextSeq, since, unplaced } = parsed as Partial<StoredEnvelope>;
   if (v !== LOG_VERSION || !validStoredEvents(events)) return null;
-  const frozen = markLocalReplies(events).map((e) => deepFreeze(upgradeStored(e))) as SessionEvent[];
+  // A picture is kept by the page that took it: whatever a stored order names as one is never read in.
+  const frozen = markLocalReplies(events).map((e) => deepFreeze(upgradeStored(withoutPixels(e)))) as SessionEvent[];
   const maxSeq = frozen.reduce((m, e) => Math.max(m, e.seq), 0);
   if (nextSeq !== undefined && (!Number.isSafeInteger(nextSeq) || nextSeq <= maxSeq)) return null;
-  return { events: frozen, now, nextSeq: nextSeq ?? maxSeq + 1, listeners: new Set() };
+  const next = nextSeq ?? maxSeq + 1;
+  // A place past the log's end, or none at all, says nothing: every order then counts by the map it names.
+  const placed = typeof since === 'number' && Number.isSafeInteger(since) && since >= 1 && since <= next;
+  const from = placed ? { since, ...(unplaced === true ? { unplaced } : {}) } : {};
+  return { events: frozen, now, nextSeq: next, ...from, listeners: new Set() };
 }

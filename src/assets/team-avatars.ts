@@ -13,8 +13,8 @@
  * absent id renders no image.
  *
  * Provenance: each file is a downscaled (128×128, center-cropped) copy of the
- * person's own avatar on the page they are credited by, used with per-person consent (consent
- * records are kept in the maintainers' internal repository). The map covers
+ * person's own avatar, from the page they are credited by or supplied by a person who has no page,
+ * used with per-person consent (consent records are kept in the maintainers' internal repository). The map covers
  * both `LEGAL.team` and `LEGAL.acknowledgements`.
  */
 import { byBasename } from './by-basename';

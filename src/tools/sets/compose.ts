@@ -12,7 +12,7 @@ import { DOOR_ROTATION, type Direction } from '../../core/grid/directions';
 import { getRotatedSize } from '../../core/grid/footprint';
 import { orientedFacing, turnedFacing } from '../../core/domain/terrain/facing';
 import { rectsOverlap, type Rect } from '../../core/grid/rect';
-import { isRug, isTable, standsOn } from '../../core/model/catalog/traits';
+import { isRug, isTable, standsOn, tableTopPart } from '../../core/model/catalog/traits';
 import type { FurnishingPart } from '../../core/model/catalog/furnishing';
 import type { Rotation } from '../../core/model/types';
 import type { CatalogEntry } from '../../config/catalog/catalog-entry';
@@ -213,13 +213,13 @@ function seedsFor(step: SetStep, item: CatalogEntry, beside: Beside | null, four
   }
 }
 
-/** One piece centred on every table laid, the same item on tables of one item; null when no table
- *  takes one. */
+/** One piece centred on every table laid whose top is its whole footprint, the same item on tables of
+ *  one item; null when no table takes one. */
 function riders(step: SetStep, laid: readonly Laid[], choice: SeriesChoice, rng: Rng): Laid[] | null {
   const out: Laid[] = [];
   const byTable = new Map<string, CatalogEntry | null>();
   for (const table of laid) {
-    if (!isTable(table.item)) continue;
+    if (!isTable(table.item) || tableTopPart(table.item)) continue;
     if (!byTable.has(table.item.id)) {
       const fits = (item: CatalogEntry): boolean => {
         const { w, h } = halfSize(item, table.rotation);

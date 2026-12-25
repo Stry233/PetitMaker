@@ -348,8 +348,8 @@ export function roadBandLayout(region: RoadRegion, spec: RoadMaterialSpec, size 
     return window;
   };
   const cells = new Map<string, [number, number]>();
-  for (const c of region.cells) {
-    const i = Math.floor(c.x / size), j = Math.floor(c.y / size);
+  for (const { position } of region.members) {
+    const i = Math.floor(position.x / size), j = Math.floor(position.y / size);
     cells.set(cellKey(i, j), [i, j]);
   }
   const windows = [...cells.values()].sort((p, q) => p[1] - q[1] || p[0] - q[0]).map(([i, j]) => windowOf(i, j));

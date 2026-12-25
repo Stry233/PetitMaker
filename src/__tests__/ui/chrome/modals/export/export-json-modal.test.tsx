@@ -24,6 +24,7 @@ vi.mock('../../../../../ui/chrome/modals/review/ExportNotice', () => ({
 
 vi.mock('../../../../../io/export/download', async (orig) => ({ ...(await orig<typeof import('../../../../../io/export/download')>()), downloadJSON: vi.fn(), downloadBlob: vi.fn() }));
 import { downloadBlob, downloadJSON } from '../../../../../io/export/download';
+import { reviewText } from '../../../../../pipelines/moderation/text/run/reviewer';
 import { setStoreState, resetStore } from '../../../../_support/store';
 import { createExecutor } from '../../../../../state/executor';
 
@@ -51,6 +52,7 @@ describe('ExportJsonModal', () => {
       fireEvent.click(screen.getByRole('button', { name: en('export.excel_title') }));
       expect(screen.getByRole('img', { name: en('export.excel_title') })).toBeTruthy();
       const button = screen.getByRole('button', { name: en('export.excel_button') }) as HTMLButtonElement;
+      fireEvent.click(screen.getByRole('button', { name: en('export.range_part') }));
       fireEvent.change(screen.getByLabelText(en('export.excel_from')), { target: { value: 'Z9' } });
       expect(button.disabled).toBe(true);
       expect(screen.getByRole('alert').textContent).toBe(en('export.excel_invalid'));
@@ -104,11 +106,43 @@ describe('ExportJsonModal', () => {
     unmount();
     vi.mocked(downloadJSON).mockClear();
   });
-  it('edits the map\'s own title and description, offers no author field, and writes them only while Notes is on', async () => {
+  it('[FILE-03] opens with the title and description left out for a map that has neither', async () => {
+    vi.mocked(downloadJSON).mockClear();
+    mount();
+    render(<ShareWindow />, { wrapper: W });
+    expect(screen.getByRole('switch', { name: 'Title and description' }).getAttribute('aria-checked')).toBe('false');
+    fireEvent.click(screen.getByRole('button', { name: 'Export' }));
+    await waitFor(() => expect(vi.mocked(downloadJSON)).toHaveBeenCalledOnce());
+    expect(JSON.parse(vi.mocked(downloadJSON).mock.calls[0]![0]!).notes).toBeUndefined();
+  });
+
+  it('[FILE-03] carries a title written while the window stands open, unless the switch was turned by hand', async () => {
+    mount();
+    render(<ShareWindow />, { wrapper: W });
+    const notes = () => screen.getByRole('switch', { name: 'Title and description' }).getAttribute('aria-checked');
+    expect(notes()).toBe('false');
+    // As the Title field of For a friend writes it.
+    act(() => { useEditorStore.getState().setMapNotes({ title: 'Typed for the picture' }); });
+    await waitFor(() => expect(notes()).toBe('true'));
+    expect((screen.getByLabelText('Title') as HTMLInputElement).value).toBe('Typed for the picture');
+    // Cleared again, the fields stay: nothing folds under a hand that is retyping a title.
+    act(() => { useEditorStore.getState().setMapNotes({ title: '' }); });
+    await waitFor(() => expect((screen.getByLabelText('Title') as HTMLInputElement).value).toBe(''));
+    expect(notes()).toBe('true');
+    // Turned off by hand, the switch stays off whatever is written afterwards.
+    fireEvent.click(screen.getByRole('switch', { name: 'Title and description' }));
+    expect(notes()).toBe('false');
+    act(() => { useEditorStore.getState().setMapNotes({ title: 'Written after the switch was turned' }); });
+    await act(async () => { await Promise.resolve(); });
+    expect(notes()).toBe('false');
+  });
+
+  it('[FILE-03] opens carrying the title and description of a map that has them, which it edits, offers no author field, and writes them only while Notes is on', async () => {
+    vi.mocked(downloadJSON).mockClear();
     const s = mount();
     s.notes = { title: 'River garden' };
     render(<ShareWindow />, { wrapper: W });
-    fireEvent.click(screen.getByRole('switch', { name: 'Title and description' }));
+    expect(screen.getByRole('switch', { name: 'Title and description' }).getAttribute('aria-checked')).toBe('true');
     expect(screen.queryByLabelText(/author/i)).toBeNull();
     const title = screen.getByLabelText('Title') as HTMLInputElement;
     expect(title.value).toBe('River garden');
@@ -123,6 +157,68 @@ describe('ExportJsonModal', () => {
     const calls = vi.mocked(downloadJSON).mock.calls;
     const json = JSON.parse(calls[calls.length - 1]![0]!);
     expect(json.notes).toEqual({ title: 'River garden, revised' });
+    vi.mocked(downloadJSON).mockClear();
+    fireEvent.click(screen.getByRole('switch', { name: 'Title and description' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Export' }));
+    await waitFor(() => expect(vi.mocked(downloadJSON)).toHaveBeenCalled());
+    expect(JSON.parse(vi.mocked(downloadJSON).mock.calls[0]![0]!).notes).toBeUndefined();
+  });
+
+  it('[FILE-56] names the map file after the title its own check approved, and after the planet for a map without one', async () => {
+    vi.mocked(downloadJSON).mockClear();
+    const s = mount();
+    render(<ShareWindow />, { wrapper: W });
+    fireEvent.click(screen.getByRole('button', { name: 'Export' }));
+    await waitFor(() => expect(vi.mocked(downloadJSON)).toHaveBeenCalledOnce());
+    expect(vi.mocked(downloadJSON).mock.calls[0]![1]).toMatch(new RegExp(`^petitmaker-${s.template.id}-\\d+\\.json$`));
+    vi.mocked(downloadJSON).mockClear();
+    // The export closed the window; it opens again on the same map, whose title field stands once the switch is on.
+    act(() => { useEditorStore.getState().openShare('keep'); });
+    fireEvent.click(await screen.findByRole('switch', { name: 'Title and description' }));
+    fireEvent.change(await screen.findByLabelText('Title'), { target: { value: 'Harbour town: east/west' } });
+    const button = screen.getByRole('button', { name: 'Export' }) as HTMLButtonElement;
+    await waitFor(() => expect(button.disabled).toBe(false));
+    fireEvent.click(button);
+    await waitFor(() => expect(vi.mocked(downloadJSON)).toHaveBeenCalledOnce());
+    expect(vi.mocked(downloadJSON).mock.calls[0]![1]).toBe('petitmaker-Harbour-town-east-west.json');
+  });
+
+  it('[UI-17] holds the map file while the text check refuses its title, until the title is left out of the file or changed', async () => {
+    vi.mocked(downloadJSON).mockClear();
+    vi.mocked(reviewText).mockImplementation(async (parts) => (
+      parts.some((part) => part.text.includes('.example.com')) ? { allowed: false, reason: 'website', fields: ['title'] } : { allowed: true }
+    ));
+    try {
+      const s = mount();
+      s.notes = { title: 'garden.example.com' };
+      render(<ShareWindow />, { wrapper: W });
+      const file = screen.getByRole('button', { name: 'Export' }) as HTMLButtonElement;
+      const refusal = await screen.findByRole('alert');
+      expect(file.disabled).toBe(true);
+      expect(refusal.id).not.toBe('');
+      expect(file.getAttribute('aria-describedby')).toBe(refusal.id);
+      // Left out of the file, the refused title holds nothing.
+      fireEvent.click(screen.getByRole('switch', { name: 'Title and description' }));
+      await waitFor(() => expect(file.disabled).toBe(false));
+      expect(file.getAttribute('aria-describedby')).toBeNull();
+      fireEvent.click(file);
+      await waitFor(() => expect(vi.mocked(downloadJSON)).toHaveBeenCalledOnce());
+      expect(JSON.parse(vi.mocked(downloadJSON).mock.calls[0]![0]!).notes).toBeUndefined();
+      vi.mocked(downloadJSON).mockClear();
+      // The export closed the window; opened again it carries the title, which is still refused, until it is changed.
+      act(() => { useEditorStore.getState().openShare('keep'); });
+      const again = await screen.findByRole('button', { name: 'Export' }) as HTMLButtonElement;
+      await screen.findByRole('alert');
+      expect(again.disabled).toBe(true);
+      fireEvent.change(screen.getByLabelText('Title'), { target: { value: 'Garden' } });
+      await waitFor(() => expect(again.disabled).toBe(false));
+      fireEvent.click(again);
+      await waitFor(() => expect(vi.mocked(downloadJSON)).toHaveBeenCalledOnce());
+      expect(JSON.parse(vi.mocked(downloadJSON).mock.calls[0]![0]!).notes).toEqual({ title: 'Garden' });
+    } finally {
+      vi.mocked(reviewText).mockImplementation(async () => ({ allowed: true }));
+      vi.mocked(downloadJSON).mockClear();
+    }
   });
 
   it('exports only the chosen sections', async () => {

@@ -1,6 +1,6 @@
 import { tourTargetSelector, type TourTargetId } from './steps';
 import { laidOutHeight, visualRect, type VisualRect } from '../../design/visual-rect';
-import { viewportSize } from '../../../platform/device/viewport-space';
+import { viewportSize } from '../../../platform/device/viewport/viewport-space';
 import { rectsBounds } from '../../../core/grid/rect';
 import type { Box } from './place-beside';
 

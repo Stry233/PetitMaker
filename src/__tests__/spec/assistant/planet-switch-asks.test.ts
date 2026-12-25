@@ -15,6 +15,12 @@ import { runJob } from '../../../agent/core/loop/loop';
 import type { Oversight } from '../../../agent/core/types';
 import { newMap } from '../../../editor/operations';
 import { editorPort } from '../../../editor/live/context';
+import { autosave } from '../../../editor/live/autosave';
+import { __setLiveMaps } from '../../../editor/live/tab-map';
+import { listCommands } from '../../../editor/commands/run';
+import { createMapLibrary } from '../../../io/storage/maps/map-library';
+import { memoryMapBackend } from '../../../io/storage/maps/map-backend';
+import { tabWorld } from '../../_support/tab-world';
 import { translate } from '../../../i18n/context';
 import { placeObjectCommand } from '../../../core/model/command-build';
 import { getCatalogItem } from '../../../state/catalog/catalog';
@@ -104,10 +110,46 @@ describe('a job that moves the map to another planet', () => {
     expect(s().gridState!.template.id).toBe(here.id);
   });
 
-  spec('ASST-34', 'asks in words that say the undo history is discarded', async () => {
+  spec('ASST-34', 'asks in words that say the undo history is discarded, where the browser keeps one map', async () => {
     const job = await start([toolTurn([SWITCH]), textTurn('Moved.')], 'yolo');
     expect(pendingGate(job.log)!.summary).toContain(translate('agent.dc_history_discarded'));
     answerGate(job.log, pendingGate(job.log)!.gateId, 'skip');
     await job.done;
+  });
+
+  spec('ASST-34', 'asks in words that say the open map stays in Maps, where the browser keeps each map, and answers the same', async () => {
+    __setLiveMaps(createMapLibrary(memoryMapBackend()), tabWorld().open().ports);
+    try {
+      const job = await start([toolTurn([SWITCH]), textTurn('Moved.')], 'yolo');
+      const asked = pendingGate(job.log)!.summary;
+      expect(asked).toContain(translate('agent.dc_left_map_kept'));
+      expect(asked).not.toContain(translate('agent.dc_history_discarded'));
+      answerGate(job.log, pendingGate(job.log)!.gateId, 'allow');
+      await job.done;
+      const told = eventsOf(job.log).flatMap((e) => (e.kind === 'toolResult' && e.callId === 'sw' ? [e.content] : [])).join(' ');
+      expect(told).toContain('stays in Maps');
+      expect(told).not.toContain('discarded');
+    } finally {
+      autosave.clear();
+      __setLiveMaps();
+    }
+  });
+
+  spec('ASST-34', 'is offered no action on the maps this browser keeps beyond reading them', async () => {
+    __setLiveMaps(createMapLibrary(memoryMapBackend()), tabWorld().open().ports);
+    try {
+      const deps = { ...makeToolDeps({ vision: false, session: agentSessionPort }), listAppActions: () => listCommands() };
+      const listed = await createExecutor(deps).execute({ callId: 'l', name: 'list_app_actions', args: {} });
+      const ids = (JSON.parse(listed.content) as { id: string }[]).map((row) => row.id);
+      expect(ids.filter((id) => id.startsWith('maps.'))).toEqual(['maps.library', 'maps.list']);
+      expect(ids).toContain('planets.switch');
+      for (const id of ['maps.rename', 'maps.duplicate', 'maps.open_in_tab', 'maps.download', 'maps.open', 'maps.delete']) {
+        const ran = await createExecutor(deps).execute({ callId: id, name: 'run_app_action', args: { id, map: 'any' } });
+        expect(ran.isError, id).toBe(true);
+      }
+    } finally {
+      autosave.clear();
+      __setLiveMaps();
+    }
   });
 });

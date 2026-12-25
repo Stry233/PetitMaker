@@ -8,22 +8,23 @@
  * pictures with the caption centred under each; on a body narrower than `PAIR_STACKS_BELOW`, a phone
  * held upright, they stand one above the other across it, each picture `STACKED_PREVIEW_HEIGHT` tall.
  */
-import { useCallback, useId, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react';
+import { useCallback, useId, useRef, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react';
 import { PAIR_STACKS_BELOW, STACKED_PREVIEW_HEIGHT, useWindowColumns } from '../use-window-columns';
-import { stepIn, type CycleStep } from '../../../../core/base/cycle';
 import { motion } from 'framer-motion';
 import { cssMotion } from '../../../design/motion';
+import { useTransition } from '../../../design/motion/use-motion';
 import { cursors, font, radii } from '../../../design/styles';
 import { roleFont } from '../../../design/text-weight';
 import { skin, windowChip } from '../../../design/window-skin';
-import { useInteractionProfiles } from '../../../design/input-mode';
+import { ActionButton, type PressVariants } from '../../../primitives/controls/ActionButton';
 import { RadioMark } from '../../../primitives/controls/RadioMark';
+import { useRadioKeys } from '../../../primitives/controls/use-radio-keys';
 import { DANGER_INK, MUTED } from '../../../design/tokens';
 
 const optionStyle: CSSProperties = {
-  position: 'relative', flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', padding: 10,
-  borderRadius: radii.lg, outlineOffset: 2, color: skin.ink, fontFamily: font.family, cursor: cursors.clickable,
-  transition: cssMotion('planet.choice.select', ['background-color', 'box-shadow']),
+  position: 'relative', flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', padding: 10, border: 'none', boxSizing: 'content-box',
+  borderRadius: radii.lg, outlineOffset: 2, color: skin.ink, fontFamily: font.family, textAlign: 'start', cursor: cursors.clickable,
+  transition: cssMotion('planet.choice.select', ['box-shadow']),
 };
 /** A picture's stage, the height every option's picture takes. */
 export const pictureStage: CSSProperties = { position: 'relative', display: 'flex', height: 330 };
@@ -48,11 +49,11 @@ const noteStyle = (loss: boolean): CSSProperties => ({
 });
 /** The option's fill is the surface the chip stands on: the chosen yellow and the hover inset both
  *  take the plate chip, the bare plate takes the inset one; a loss keeps its danger pair on either. */
-const badgeStyle = (lifted: boolean, loss: boolean): CSSProperties => ({
-  ...windowChip(lifted ? 'inset' : 'plate', loss ? 'danger' : 'plain'), flex: 'none', marginInlineStart: 'auto',
-  whiteSpace: 'nowrap', pointerEvents: 'none',
-  transition: cssMotion('planet.choice.select', ['background-color']),
-});
+const chipFill = (lifted: boolean, loss: boolean): string => String(windowChip(lifted ? 'inset' : 'plate', loss ? 'danger' : 'plain').background);
+const badgeStyle = (loss: boolean): CSSProperties => {
+  const { background: _fill, ...chip } = windowChip('plate', loss ? 'danger' : 'plain');
+  return { ...chip, flex: 'none', marginInlineStart: 'auto', whiteSpace: 'nowrap', pointerEvents: 'none' };
+};
 /* The whole option presses as one control; a press on its picture is a pan and does not. */
 
 /** A line of words an option shows; `loss` marks one that counts what the choice leaves behind or takes away. */
@@ -62,7 +63,7 @@ function PictureOption({ checked, onSelect, onKeyDown, optionRef, testId, label,
   checked: boolean;
   onSelect: () => void;
   onKeyDown: (e: KeyboardEvent) => void;
-  optionRef: (el: HTMLDivElement | null) => void;
+  optionRef: (el: HTMLButtonElement | null) => void;
   testId: string;
   label: string;
   /** A count beside the label. */
@@ -81,27 +82,25 @@ function PictureOption({ checked, onSelect, onKeyDown, optionRef, testId, label,
   initialFocus: boolean;
   children: (onTap: () => void) => React.ReactNode;
 }) {
-  const [hover, setHover] = useState(false);
-  const [pressed, setPressed] = useState(false);
-  const press = useInteractionProfiles().row;
+  const paint = useTransition('planet.choice.select');
   const labelId = useId();
   const badgeId = useId();
   const noteId = useId();
   const described = [badge && badgeId, note && noteId].filter(Boolean).join(' ');
   const stageRef = useRef<HTMLDivElement>(null);
-  const fill = checked ? skin.active : hover ? skin.inset : 'transparent';
   // The picture answers through its tap, so a press that panned it chooses nothing.
   const click = (e: React.MouseEvent) => { if (!stageRef.current?.contains(e.target as Node)) onSelect(); };
+  const chip: PressVariants | undefined = badge ? {
+    rest: { backgroundColor: chipFill(checked, !!badge.loss) },
+    hover: { backgroundColor: chipFill(true, !!badge.loss) },
+  } : undefined;
   return (
-    <motion.div ref={optionRef} role="radio" aria-checked={checked} tabIndex={checked ? 0 : -1} data-testid={testId}
+    <ActionButton ref={optionRef} interaction="row" group role="radio" aria-checked={checked} tabIndex={checked ? 0 : -1} data-testid={testId}
       {...(initialFocus && checked ? { 'data-initial-focus': '' } : {})}
       aria-labelledby={labelId} {...(described ? { 'aria-describedby': described } : {})}
-      onClick={click} onKeyDown={onKeyDown}
-      onPointerEnter={() => setHover(true)} onPointerLeave={() => { setHover(false); setPressed(false); }}
-      onPointerDown={(e: PointerEvent) => { if (!stageRef.current?.contains(e.target as Node)) setPressed(true); }}
-      onPointerUp={() => setPressed(false)} onPointerCancel={() => setPressed(false)}
-      animate={pressed ? press.whileTap : hover && press.whileHover ? press.whileHover : { scale: 1 }} transition={press.transition}
-      style={{ ...optionStyle, ...(square ? (squareSide ? roomySquare : { padding: 8 }) : null), background: fill, boxShadow: checked ? 'none' : `inset 0 0 0 2px ${skin.line}` }}>
+      onClick={click} onKeyDown={onKeyDown} pressApart={stageRef}
+      fill={checked ? skin.active : 'transparent'} hoverFill={checked ? skin.active : skin.inset} fillTransition={paint}
+      style={{ ...optionStyle, ...(square ? (squareSide ? roomySquare : { padding: 8 }) : null), boxShadow: checked ? 'none' : `inset 0 0 0 2px ${skin.line}` }}>
       <div ref={stageRef} style={square ? (squareSide ? { ...squareStage, width: squareSide, alignSelf: 'center' } : squareStage) : stacked ? stackedStage : count > 2 ? stageOfThree : pictureStage}>
         {children(onSelect)}
       </div>
@@ -109,11 +108,12 @@ function PictureOption({ checked, onSelect, onKeyDown, optionRef, testId, label,
         {!square && <RadioMark checked={checked} motionId="planet.choice.select" />}
         <span id={labelId} style={square ? { minWidth: 0, overflowWrap: 'anywhere' } : { minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{label}</span>
         {badge && (
-          <span id={badgeId} data-testid="planet-dropped" style={square ? { ...badgeStyle(checked || hover, !!badge.loss), marginInlineStart: 0 } : badgeStyle(checked || hover, !!badge.loss)}>{badge.text}</span>
+          <motion.span id={badgeId} data-testid="planet-dropped" variants={chip} transition={paint}
+            style={square ? { ...badgeStyle(!!badge.loss), marginInlineStart: 0 } : badgeStyle(!!badge.loss)}>{badge.text}</motion.span>
         )}
       </div>
       {note && <div id={noteId} data-testid={note.loss ? 'planet-dropped' : 'picture-note'} style={square ? { ...noteStyle(!!note.loss), padding: '0 2px 2px', textAlign: 'center' } : noteStyle(!!note.loss)}>{note.text}</div>}
-    </motion.div>
+    </ActionButton>
   );
 }
 
@@ -154,22 +154,17 @@ export function PictureChoices<T extends string>({ choices, value, onChange, lab
   const pair = choices.length === 2;
   const stacked = pair && pairColumns === 1;
   const square = pair && !stacked && columns === 1;
-  const refs = useRef(new Map<T, HTMLDivElement>());
+  const radio = useRadioKeys(choices.map((c) => c.value), value, onChange);
   const keys = (at: number) => (e: KeyboardEvent) => {
     if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onChange(choices[at]!.value); return; }
-    const step: CycleStep | 0 = e.key === 'ArrowRight' || e.key === 'ArrowDown' ? 1 : e.key === 'ArrowLeft' || e.key === 'ArrowUp' ? -1 : 0;
-    if (!step) return;
-    e.preventDefault();
-    const next = stepIn(choices.map((c) => c.value), choices[at]!.value, step);
-    onChange(next);
-    refs.current.get(next)?.focus();
+    radio(choices[at]!.value).onKeyDown(e);
   };
   return (
     <div ref={bodyRef} role="radiogroup" aria-labelledby={labelledBy} data-columns={columns}
       style={{ display: 'flex', gap: square ? 12 : 16, ...(stacked || (columns === 1 && !square) ? { flexDirection: 'column' } : null) }}>
       {choices.map((choice, i) => (
         <PictureOption key={choice.value} checked={choice.value === value} onSelect={() => onChange(choice.value)} onKeyDown={keys(i)}
-          optionRef={(el) => { if (el) refs.current.set(choice.value, el); else refs.current.delete(choice.value); }}
+          optionRef={radio(choice.value).ref}
           testId={choice.testId} label={choice.label} badge={choice.badge} note={choice.note ?? null} count={choices.length}
           square={square} stacked={stacked} squareSide={squareSide} initialFocus={initialFocus}>
           {choice.picture}

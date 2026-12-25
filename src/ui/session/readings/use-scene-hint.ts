@@ -59,7 +59,7 @@ export function useSceneHint(): { hint: SceneHint | null; close: () => void } {
       if (!teleport || !next) return null;
       return {
         key: `${sceneView}:taken`,
-        text: t(sceneView === 'photo' ? 'scene.hint_taken_photo' : 'scene.hint_taken', { next: '{next}', teleport: '{teleport}' }),
+        text: t('scene.hint_taken', { next: '{next}', teleport: '{teleport}' }),
         keys: { [RELEASE]: [[RELEASE]], '{next}': [next], '{teleport}': [teleport] },
       };
     }

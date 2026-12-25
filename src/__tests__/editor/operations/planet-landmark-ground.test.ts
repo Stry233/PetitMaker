@@ -3,7 +3,7 @@ import { useEditorStore } from '../../../state/store';
 import { newMap } from '../../../editor/operations/map';
 import { editorPort } from '../../../editor/live/context';
 import { sessionCut } from '../../_support/planet-session';
-import { enterPlanetSession, leavePlanetSession, rotateSessionLandmark } from '../../../editor/operations/planet-session';
+import { enterPlanetSession, finishPlanetSession, leavePlanetSession, rotateSessionLandmark } from '../../../editor/operations/planet-session';
 import { placeSessionLandmark, removeSessionLandmark } from '../../_support/session-landmarks';
 import { host } from '../../../editor/host/host';
 import { LANDMARKS } from '../../../core/game/profile';
@@ -74,6 +74,16 @@ describe('landmarks in the planet session', () => {
       const item = getCatalogItem(id)!;
       expect(resolveAnchor(item, { x: 50, y: 50 }, { x: 50.5, y: 50.5 }), id).toEqual({ x: 50.5, y: 50.5 });
     }
+  });
+
+  it('[V-ZONE-01] refuse the plaza half a cell onto the shore rim, so the finished planet is one its template takes', () => {
+    // Grass begins at column 40 and the rim is column 39, whose east half is grass to an item on half cells.
+    const refused = placeSessionLandmark({ x: 39.5, y: 50 }, 0);
+    expect(refused.success).toBe(false);
+    expect([...new Set(refused.errors.map((e) => e.message))]).toEqual(['error.zone_restricted']);
+    expect(placeSessionLandmark({ x: 40, y: 50 }, 0).success).toBe(true);
+    const done = finishPlanetSession(editorPort, 'Shore');
+    expect(done.ok && isTrustedPlanet(done.template)).toBe(true);
   });
 
   it('[PLAN-04, PLAN-13] place the plaza on flat ground at layer 0, laying no terrain', () => {

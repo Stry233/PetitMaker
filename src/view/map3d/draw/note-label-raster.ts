@@ -1,13 +1,14 @@
 /**
  * The canvas rasters behind 3D annotation lettering: one paint on a wide canvas, then a pixel crop,
- * and the painters for zone captions, dimension numbers and tag chips. Lettering centres on its
+ * and the painters for zone captions, tag chips and a ruler's badge. Lettering centres on its
  * visible glyph ink.
  */
 import { APP_FONT_FAMILY } from '../../../assets/fonts/family';
 import { INK_ZONE_DISC, isAnnotationInk } from '../../../config/annotation-palette';
 import { MAP_INK, MAP_TEXT } from '../../../assets/brand-palette';
 import { rrPath } from '../../shared/viewport/round-rect';
-import { NOTE_LABEL } from '../../shared/annotation/annotation-line';
+import { NOTE_LABEL, annotationLineColor } from '../../shared/annotation/annotation-line';
+import { RULER } from '../../../core/model/annotation/dimensions';
 
 const { weight: WEIGHT, rim: RIM, billboard: BILLBOARD } = NOTE_LABEL;
 const RIM_STYLE = `rgba(255,255,255,${RIM.alpha})`;
@@ -81,16 +82,25 @@ export function paintZoneCaption(ctx: CanvasRenderingContext2D, h: number, label
   return total + 16;
 }
 
-/** A measurement number lying in the map plane. */
-export function paintDimensionLabel(ctx: CanvasRenderingContext2D, h: number, text: string): number {
-  const fs = h * BILLBOARD.dimension;
-  ctx.font = `${WEIGHT} ${fs}px ${APP_FONT_FAMILY}`;
-  const width = ctx.measureText(text).width;
-  ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic'; ctx.lineJoin = 'round';
-  ctx.strokeStyle = MAP_INK; ctx.lineWidth = fs * NOTE_LABEL.outline;
-  const y = centeredBaseline(ctx, text, h / 2);
-  ctx.strokeText(text, 6, y); ctx.fillStyle = MAP_TEXT; ctx.fillText(text, 6, y);
-  return width + 12;
+/** A ruler's count on its plate, lying in the map plane (`RULER`): the raster is as tall as the
+ *  plate with its rim, and on an upright ruler the plate is never narrower than tall. */
+export function paintRulerBadge(ctx: CanvasRenderingContext2D, h: number, text: string, color: string, upright: boolean): number {
+  const unit = h / (RULER.fontPx * 1.3 + RULER.padY * 2 + RULER.rim);
+  const rim = RULER.rim * unit;
+  const plateH = h - rim;
+  ctx.font = `${WEIGHT} ${RULER.fontPx * unit}px ${APP_FONT_FAMILY}`;
+  const plateW = Math.max(ctx.measureText(text).width + RULER.padX * 2 * unit, upright ? plateH : 0);
+  ctx.fillStyle = MAP_TEXT;
+  ctx.strokeStyle = annotationLineColor(color);
+  ctx.lineWidth = rim;
+  rrPath(ctx, { x: rim / 2, y: rim / 2, w: plateW, h: plateH }, plateH / 2);
+  ctx.fill();
+  ctx.stroke();
+  ctx.fillStyle = MAP_INK;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'alphabetic';
+  ctx.fillText(text, rim / 2 + plateW / 2, centeredBaseline(ctx, text, h / 2));
+  return plateW + rim;
 }
 
 /** A tag chip: the label on a rounded plate in the note's colour, outlined when selected. */

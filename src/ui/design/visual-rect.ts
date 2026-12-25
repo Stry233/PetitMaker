@@ -1,5 +1,5 @@
 import { zoomedRectsAreVisual } from '../../platform/device/browser-env';
-import { toLayoutRect } from '../../platform/device/viewport-space';
+import { toLayoutRect } from '../../platform/device/viewport/viewport-space';
 /**
  * Element rects in screen pixels under CSS `zoom`. Chromium before 128 reports a zoomed subtree's
  * rects in that subtree's own CSS pixels; standardized engines report screen pixels. The engine's

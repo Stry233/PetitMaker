@@ -30,9 +30,10 @@ interface DebouncedWriteOptions {
 
 /** `write` gets the owed value and whether it runs as a flush, when the page may run no further
  *  task, so the write has to finish on this thread. The page listeners are bound on the first
- *  `schedule` and kept for the page's life. */
+ *  `schedule` and kept for the page's life. A `delayMs` given as a function is asked at each
+ *  `schedule`, so the quiet spell can follow what the caller knows then. */
 export function debouncedWrite<T>(
-  delayMs: number, write: (value: T, flushing: boolean) => void, { longestMs, onFlush }: DebouncedWriteOptions = {},
+  delayMs: number | (() => number), write: (value: T, flushing: boolean) => void, { longestMs, onFlush }: DebouncedWriteOptions = {},
 ): DebouncedWrite<T> {
   let timer: ReturnType<typeof setTimeout> | null = null;
   let latest: ReturnType<typeof setTimeout> | null = null;
@@ -73,7 +74,7 @@ export function debouncedWrite<T>(
       bind();
       if (pending === null && longestMs !== undefined) latest = setTimeout(due, longestMs);
       pending = { value };
-      timer = setTimeout(due, delayMs);
+      timer = setTimeout(due, typeof delayMs === 'function' ? delayMs() : delayMs);
     },
     flush,
     cancel: () => { take(); },

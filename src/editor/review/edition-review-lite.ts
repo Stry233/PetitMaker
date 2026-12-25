@@ -7,7 +7,7 @@ import type * as Web from './edition-review';
 import type { ExportOptions, ExportPreset } from '../../io/export/types';
 import { ReviewTooLong } from '../../pipelines/moderation/text-check';
 
-export { reviewBlueprintText, reviewCustomTags, reviewGroupText, reviewPlanetNames } from './background';
+export { reviewBlueprintText, reviewCustomTags, reviewDesignNotes, reviewGroupText, reviewMapTitles, reviewPlanetNames, reviewTagsOf, retryDesignNotes } from './background';
 
 export const automaticExportReview: typeof Web.automaticExportReview = false;
 export const liveMapCheck: typeof Web.liveMapCheck = null;

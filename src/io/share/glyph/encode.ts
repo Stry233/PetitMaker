@@ -1,10 +1,11 @@
 import {
-  GRID_COLS, TOP_ROWS, CURRENT_TOP_ROWS, currentBandSize, HEADER_NSYM, HEADER_BYTES, HEADER_VERSION, HEADER_OFFSET,
+  GRID_COLS, TOP_ROWS, CURRENT_TOP_ROWS, bandSize, HEADER_NSYM, HEADER_BYTES, HEADER_VERSION, HEADER_OFFSET,
   HEADER_SYMBOL_BITS, FINDER, CALIB_CELLS,
   calibrationRect, headerModuleAt,
 } from './geometry';
 import { PRODUCT_HEADER_LEVELS, PRODUCT_INK, PRODUCT_PAPER, type RGB } from './palette';
-import { dataCellAt, choosePlan, type GlyphPlan, type GlyphProfile } from './profiles';
+import { dataCellAt, choosePlan, isPilot, pilotTone, sparseOrder, type GlyphPlan, type GlyphProfile } from './profiles';
+import { ldpcCode, ldpcEncode } from './ldpc';
 import { rsEncode } from './rs';
 import { interleaveBlocks } from './interleave';
 import { bytesToSymbols } from './bitpack';
@@ -92,8 +93,12 @@ function fillRoundedRect(img: Raster, box: Box, radius: number, color: RGB): voi
 function paintCurrentChrome(img: Raster, profile: GlyphProfile, payload: Uint8Array, moduleBase: number): void {
   const { width, height } = img;
   fillRect(img, { x0: 0, y0: 0, x1: width, y1: height }, PRODUCT_PAPER);
-  fillRoundedRect(img, { x0: 0, y0: 0, x1: FINDER * moduleBase, y1: TOP_ROWS * moduleBase }, FINDER * moduleBase / 2, PRODUCT_INK);
-  fillRoundedRect(img, { x0: (GRID_COLS - FINDER) * moduleBase, y0: 0, x1: width, y1: TOP_ROWS * moduleBase }, FINDER * moduleBase / 2, PRODUCT_INK);
+  // A sparse band's second pair sits in its last three rows, so a reader measures the row pitch between the pairs.
+  for (const y0 of profile.sparse ? [0, height - FINDER * moduleBase] : [0]) {
+    const y1 = y0 + TOP_ROWS * moduleBase;
+    fillRoundedRect(img, { x0: 0, y0, x1: FINDER * moduleBase, y1 }, FINDER * moduleBase / 2, PRODUCT_INK);
+    fillRoundedRect(img, { x0: (GRID_COLS - FINDER) * moduleBase, y0, x1: width, y1 }, FINDER * moduleBase / 2, PRODUCT_INK);
+  }
 
   for (let i = 0; i < profile.palette.length; i++) {
     const { col, row } = calibrationRect(i);
@@ -116,12 +121,52 @@ function paintCurrentChrome(img: Raster, profile: GlyphProfile, payload: Uint8Ar
   }
 }
 
-function encodePlannedGlyph(payload: Uint8Array, moduleBase: number, plan: GlyphPlan): EncodedGlyph {
+/** The two-bit value each tone carries, darkest first, and the tone of each value: neighbouring tones differ in one bit. */
+const TONE_BITS = [0, 1, 3, 2] as const;
+
+/** The bits a sparse codeword is XORed with on the picture, so no payload draws a flat or periodic band. */
+export function sparseMask(length: number): Uint8Array {
+  const out = new Uint8Array(length);
+  let state = 0x9e3779b9;
+  for (let i = 0; i < length; i++) {
+    state = (Math.imul(state, 1664525) + 1013904223) >>> 0;
+    out[i] = state >>> 31;
+  }
+  return out;
+}
+
+/** The tone of every data module of a sparse plan: the codeword's symbols in `sparseOrder`, pilots
+ *  at their places and seeded tones on the modules the codeword leaves over. */
+function sparseModules(payload: Uint8Array, plan: GlyphPlan): Uint8Array {
   const { profile } = plan;
-  const { width, height } = currentBandSize(moduleBase);
+  const info = new Uint8Array(payload.length * 8);
+  for (let i = 0; i < info.length; i++) info[i] = (payload[i >>> 3]! >>> (7 - (i & 7))) & 1;
+  const bits = ldpcEncode(ldpcCode(info.length, plan.checks!), info);
+  const mask = sparseMask(plan.symbolCount * 2);
+  const order = sparseOrder(plan);
+  const modules = new Uint8Array(plan.moduleCount);
+  for (let i = 0; i < order.length; i++) {
+    modules[order[i]!] = i < plan.symbolCount
+      ? TONE_BITS[((bits[i * 2]! ^ mask[i * 2]!) << 1) | ((bits[i * 2 + 1] ?? 0) ^ mask[i * 2 + 1]!)]!
+      : pilotTone(i, plan.dataRows);
+  }
+  for (let row = 4; row < plan.dataRows; row += 8) {
+    for (let col = 0; col < profile.dataCols; col++) if (isPilot(col, row)) modules[row * profile.dataCols + col] = pilotTone(col, row);
+  }
+  return modules;
+}
+
+/** Encode `payload` as the band `plan` lays out for it. */
+export function encodePlannedGlyph(payload: Uint8Array, moduleBase: number, plan: GlyphPlan): EncodedGlyph {
+  const { profile } = plan;
+  const { width, height } = bandSize(moduleBase, plan.gridRows);
   const rgba = new Uint8Array(width * height * 4);
   const img: Raster = { rgba, width, height };
   paintCurrentChrome(img, profile, payload, moduleBase);
+  if (profile.sparse) {
+    paintModules(img, plan, moduleBase, sparseModules(payload, plan));
+    return { rgba, width, height, profile, plan };
+  }
 
   const padded = new Uint8Array(plan.blocks * plan.dataBytes);
   padded.set(payload);
@@ -142,6 +187,12 @@ function encodePlannedGlyph(payload: Uint8Array, moduleBase: number, plan: Glyph
     const { col, row } = dataCellAt(k, plan);
     modules[row * profile.dataCols + col] = symbols[k]!;
   }
+  paintModules(img, plan, moduleBase, modules);
+  return { rgba, width, height, profile, plan };
+}
+
+function paintModules(img: Raster, plan: GlyphPlan, moduleBase: number, modules: Uint8Array): void {
+  const { profile } = plan;
   const size = moduleBase / profile.div;
   for (let k = 0; k < modules.length; k++) {
     const col = k % profile.dataCols;
@@ -150,11 +201,9 @@ function encodePlannedGlyph(payload: Uint8Array, moduleBase: number, plan: Glyph
     const y = CURRENT_TOP_ROWS * moduleBase + row * size;
     fillRect(img, { x0: Math.round(x), y0: Math.round(y), x1: Math.round(x + size), y1: Math.round(y + size) }, profile.palette[modules[k]!]!);
   }
-
-  return { rgba, width, height, profile, plan };
 }
 
-/** Encode a fixed-height v3 ribbon with concatenated error correction. */
+/** Encode a v3 band as the first ribbon that holds the payload. */
 export function encodeGlyph(payload: Uint8Array, moduleBase: number): EncodedGlyph | null {
   const plan = choosePlan(payload.length);
   return plan ? encodePlannedGlyph(payload, moduleBase, plan) : null;

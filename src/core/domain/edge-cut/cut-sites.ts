@@ -5,7 +5,6 @@
  */
 import { TerrainType, type GridState } from '../../model/types';
 import { getCell } from '../../model/grid-model';
-import type { RoadLookup } from './road-lookup';
 import { computeLockedCorners } from './trim-lock';
 import { groundConvexCornerInWater } from './silhouette';
 import { isInnerCorner } from './cut-validator';
@@ -19,11 +18,11 @@ type OuterCutSite = 'block' | 'islet';
  * a from-empty fillet has no base and offers none. Plain ground rounds a corner that pokes into water,
  * the cut living on the ground cell. Read per corner; the cell's locks are computed once.
  */
-export function outerCutSites(state: GridState, roads: RoadLookup, x: number, y: number): (corner: number) => OuterCutSite | null {
+export function outerCutSites(state: GridState, x: number, y: number): (corner: number) => OuterCutSite | null {
   const t = getCell(state.cells, x, y)?.terrain;
   const terrain = t && t.type !== TerrainType.None ? t : null;
   if (terrain && (!terrain.patchOnly || (terrain.patchBase ?? 0) >= 1)) {
-    const locked = computeLockedCorners(state, roads, x, y, 'terrain');
+    const locked = computeLockedCorners(state, x, y);
     return (corner) => (locked[corner] ? null : 'block');
   }
   if (!terrain) return (corner) => (groundConvexCornerInWater(state, x, y, corner) ? 'islet' : null);

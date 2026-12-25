@@ -4,7 +4,8 @@ import { cellKey } from '../../../core/grid/rect';
 import { isCoating } from '../../../core/model/catalog/traits';
 import type { GridState, MacroCoord, PlacedObject } from '../../../core/model/types';
 import { getCatalogItem } from '../../../state/catalog/catalog';
-import { doorstepTerrain, objectRect } from '../../../state/objects/object-geometry';
+import { objectRect } from '../../../state/objects/object-geometry';
+import { forecourtTerrain } from '../../placement/forecourt';
 
 /** The object cells locked objects stand on, by `cellKey`: a clear skips them, so a locked object stays whole. */
 export function lockedObjectCells(state: GridState): Set<string> {
@@ -20,7 +21,7 @@ export function lockedObjectCells(state: GridState): Set<string> {
 /**
  * A clear of the object cells `asked`: the unlocked objects touching them, which it removes, and the cells
  * of `terrain` it may flatten. The ground an object left standing rests on stays as it is (V-PLACE-BLOCK),
- * and so does a standing house's doorstep; a coating left standing keeps no ground.
+ * and so does a standing house's forecourt (`placement/forecourt.ts`); a coating left standing keeps no ground.
  */
 export function clearingPlan(
   state: GridState, asked: readonly MacroCoord[], terrain: readonly MacroCoord[],
@@ -36,7 +37,7 @@ export function clearingPlan(
     }
     const item = getCatalogItem(o.catalogId);
     if (item && isCoating(item)) continue;
-    for (const t of [...terrainCellsUnder(r), ...doorstepTerrain(o, item)]) kept.add(cellKey(t.x, t.y));
+    for (const t of [...terrainCellsUnder(r), ...forecourtTerrain(o, item)]) kept.add(cellKey(t.x, t.y));
   }
   return { removed, cells: terrain.filter((t) => !kept.has(cellKey(t.x, t.y))) };
 }

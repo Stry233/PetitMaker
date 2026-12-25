@@ -15,6 +15,7 @@ import { qualityReport, renderScorecard, speckleFindings, type QualityReport } f
 import { int, num, obj, oneOf, str } from '../schema';
 import { mapOverview, mapSummary, objectCounts, objectLine, regionEdges, regionTokens, selectionContext, REGION_CAP } from '../reading/serialize';
 import { annotationContext } from './annotations';
+import { lookAttached } from '../../core/loop/request/nudges';
 import { defineTool, type ToolOutcome } from '../spec';
 import { ItemCategory } from '../../../config/catalog/categories';
 import { GROUND_LEGEND, groundLevels } from '../../../view/map2d/capture/ground-levels';
@@ -155,12 +156,12 @@ async function mapView(deps: AgentToolDeps, rect: Corners | undefined, layer: 'm
   if (rect) {
     const url = deps.snapshotRegion ? await deps.snapshotRegion(rect, { notes: layer === 'plan' }) : null;
     return url
-      ? { isError: false, content: `Rendered view of region (${rect.x1},${rect.y1})-(${rect.x2},${rect.y2}) attached.${groundLine(deps.getState(), rect)}`, image: { dataUrl: url } }
+      ? { isError: false, content: `${lookAttached(`region (${rect.x1},${rect.y1})-(${rect.x2},${rect.y2})`)}${groundLine(deps.getState(), rect)}`, image: { dataUrl: url } }
       : { isError: false, content: `Render unavailable, token region instead.\n${regionTokens(deps.getState(), rect)}` };
   }
   const url = deps.snapshot ? await deps.snapshot({ notes: layer === 'plan' }) : null;
   return url
-    ? { isError: false, content: `Rendered view of the current map attached.${groundLine(deps.getState())}`, image: { dataUrl: url } }
+    ? { isError: false, content: `${lookAttached('the current map')}${groundLine(deps.getState())}`, image: { dataUrl: url } }
     : { isError: false, content: `Render unavailable, token overview instead.\n${mapOverview(deps.getState())}` };
 }
 

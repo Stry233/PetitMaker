@@ -4,10 +4,7 @@
  * is no neighbour at all.
  */
 import { describe, it, expect } from 'vitest';
-import {
-  CANONICAL_ROAD_STATES, canonicalToActual, countRoadNeighbors, detectRoadConn,
-} from '../../../../core/domain/edge-cut/road-cut-states';
-import { validateCut } from '../../../../core/domain/edge-cut/cut-validator';
+import { detectRoadConn, roadCuts, roadStateCorners } from '../../../../core/domain/edge-cut/road-cut-states';
 import { reconcileCuts } from '../../../../core/domain/edge-cut/cut-reconcile';
 import { roadLookup } from '../../../../state/objects/object-index';
 import { bumpObjectsVersion } from '../../../../core/model/grid-model';
@@ -35,25 +32,13 @@ describe('road connectivity is per material', () => {
     expect(detectRoadConn(roadLookup(state), dirt)).toBe('E');
   });
 
-  it('a different material does not count as a neighbour', () => {
+  it('a tile walled in by another material stands alone and takes no cut', () => {
     const state = makeState(20, 20);
     const dirt = addRoad(state, 'path-overgrown-dirt', 5, 5);
     addRoad(state, 'path-cobblestone', 4, 5);
     addRoad(state, 'path-cobblestone', 6, 5);
     addRoad(state, 'path-cobblestone', 5, 4);
-    expect(countRoadNeighbors(roadLookup(state), dirt)).toBe(0);
-  });
-
-  it('a cell walled in by foreign material is cuttable as an isolated cell', () => {
-    const state = makeState(20, 20);
-    const dirt = addRoad(state, 'path-overgrown-dirt', 5, 5);
-    addRoad(state, 'path-cobblestone', 4, 5);
-    addRoad(state, 'path-cobblestone', 6, 5);
-    const conn = detectRoadConn(roadLookup(state), dirt);
-    for (let s = 1; s < CANONICAL_ROAD_STATES.length; s++) {
-      const actual = canonicalToActual([...CANONICAL_ROAD_STATES[s]!], conn);
-      expect(validateCut(state, roadLookup(state), { x: 5, y: 5 }, 'road', actual), `state ${s}`).toBe(true);
-    }
+    expect(roadCuts(roadLookup(state), dirt)).toEqual([]);
   });
 
   it('a trimmed endpoint keeps its cut when another material lands beside it — the reported repro', () => {
@@ -64,20 +49,20 @@ describe('road connectivity is per material', () => {
     exec.execute(placeCmd({ id: 'a', catalogId: 'path-overgrown-dirt', position: { x: 5, y: 5 }, rotation: 0, elevation: 0 }));
     exec.execute(placeCmd({
       id: 'b', catalogId: 'path-overgrown-dirt', position: { x: 6, y: 5 }, rotation: 0, elevation: 0,
-      corners: copyCorners(CANONICAL_ROAD_STATES[1]!),
+      corners: roadStateCorners(1),
     }));
     // Another surface right beside the trimmed endpoint, then the stroke's reconcile pass.
     const start = exec.beginStroke();
     exec.execute(placeCmd({ id: 'c', catalogId: 'path-cobblestone', position: { x: 7, y: 5 }, rotation: 0, elevation: 0 }));
     expect(start.commit()).toEqual([]);
     expect(state.objects.get('b')?.corners, 'the cut survives the foreign neighbour')
-      .toEqual(CANONICAL_ROAD_STATES[1]);
+      .toEqual(roadStateCorners(1));
   });
 
   it('the same material landing beside a trimmed endpoint still squares it — a middle cell holds no cut', () => {
     const state = makeState(20, 20);
     addRoad(state, 'path-overgrown-dirt', 5, 5);
-    const trimmed = addRoad(state, 'path-overgrown-dirt', 6, 5, copyCorners(CANONICAL_ROAD_STATES[1]!));
+    const trimmed = addRoad(state, 'path-overgrown-dirt', 6, 5, roadStateCorners(1));
     addRoad(state, 'path-overgrown-dirt', 7, 5);
     const exec = makeExecutor(state);
     reconcileCuts([{ x: 7, y: 5 }], ...reconcileArgs(exec, state));

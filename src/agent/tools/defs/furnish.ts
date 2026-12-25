@@ -10,7 +10,7 @@ import { isCoatingItem, isRug, isTable } from '../../../core/model/catalog/trait
 import { FURNISHING_THEMES, type FurnishingTheme } from '../../../config/catalog/furnishing';
 import { getCatalogItem, getPlaceableWhere } from '../../../state/catalog/catalog';
 import { laidElevation, objectRect, placedFootprint, surfaceElevationAt } from '../../../state/objects/object-geometry';
-import { ridersAmong } from '../../../state/objects/table-top';
+import { ridersAmong, tableTopRect } from '../../../state/objects/table-top';
 import {
   centredIn, composeSet, mirrorPlan, piecesAt, seriesFor, SET_KINDS, setSummary, setSymmetry, type SetKind, type SetPlan,
 } from '../../../tools/sets';
@@ -141,7 +141,7 @@ interface PiecesLaid { stood: Map<string, PlacedObject>; cleared: number; lost: 
 function layPieces(deps: AgentToolDeps, exec: CommandExecutor, wanted: readonly PlacedObject[]): PiecesLaid {
   const riders = ridersAmong(wanted);
   const tableOf = (o: PlacedObject): PlacedObject | undefined =>
-    wanted.find((t) => t.id !== o.id && isTable(getCatalogItem(t.catalogId)) && rectWithin(objectRect(o), objectRect(t)));
+    wanted.find((t) => t.id !== o.id && isTable(getCatalogItem(t.catalogId)) && rectWithin(objectRect(o), tableTopRect(t)));
   const stood = new Map<string, PlacedObject>();
   const onLostTable: PlacedObject[] = [], unknown: PlacedObject[] = [];
   const offLevel = new Map<number, PlacedObject[]>(), declined = new Map<string, PlacedObject[]>();

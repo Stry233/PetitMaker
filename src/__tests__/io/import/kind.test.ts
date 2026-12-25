@@ -44,15 +44,16 @@ describe('import file kinds', () => {
     expect(await classifyImportFile(file(mapJson(), 'garden.json'))).toBe('map');
   });
 
-  it('[FILE-42] tells an exported map file by its format, whatever the file is called, and a file without one as before', async () => {
+  it('[FILE-42] tells an exported map file by its format, and a file without one by its content, whatever the file is called', async () => {
     const exported = serializeWithSections(exportable(emptyMap()), { carry: carrying(), pretty: true });
     expect(await classifyImportFile(file(exported, 'garden.json'))).toBe('map');
     expect(await classifyImportFile(file(exported, 'garden.txt'))).toBe('map');
     expect(await classifyImportFile(file(exported, 'garden'))).toBe('map');
-    // A save without the marker is a map by its name or type alone, as every file written so far.
-    expect(await classifyImportFile(file(mapJson(), 'garden.json'))).toBe('map');
+    // A save without the marker, as every release before 2.4 wrote, is a map whatever a chat app renamed it to.
+    for (const name of ['garden.json', 'garden', 'garden.txt', 'garden.json.txt', 'garden.bin']) {
+      expect(await classifyImportFile(file(mapJson(), name)), name).toBe('map');
+    }
     expect(await classifyImportFile(file(mapJson(), 'garden', 'application/json'))).toBe('map');
-    expect(await classifyImportFile(file(mapJson(), 'garden.txt'))).toBe('unknown');
   });
 
   it('leaves a JSON file that only mentions the planet format to the map reader', async () => {

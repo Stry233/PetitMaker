@@ -1,10 +1,11 @@
 import { framerMotion } from '../../../design/motion';
-import { setMapNotes, useAttribution } from './use-attribution';
+import { setMapNotes, settleMapTitle, useAttribution } from './use-attribution';
 import { useMapReview } from '../review/use-map-review';
+import { SEVERAL_WORDS_KEPT } from '../../../../editor/review/text-review';
 import { useTextReview } from '../review/use-text-review';
 import { MapReviewStatus } from '../review/MapReviewStatus';
 import { useExportNotice } from '../review/ExportNotice';
-import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { radii, font } from '../../../design/styles';
 import { skin } from '../../../design/window-skin';
@@ -17,33 +18,48 @@ import { useEditorStore } from '../../../../state/store';
 import { provenanceSummaryOf } from '../../../../state/executor';
 import { EXPORT_PRESETS, FALLBACK_MAP_ASPECT, RESOLUTION_WIDTHS, formatFooterDate, isImportable, type ExportOptions, type ResolutionKey } from '../../../../io/export/facts';
 import { applyExportPreset } from '../../../../editor/review/edition-review';
-import { SUPPORTS_DOWNLOADS } from '../../../../platform/build/edition';
-import { ExportBadgeRow, ExportControls, ExportFooterField, ExportNotesFields, ExportPresetField, exportPiece, type PresetChoice } from './ExportControls';
+import { placeHoldsFiles } from '../../../../editor/export/delivery/place-delivery';
+import type { WindowMapCheck } from '../../../../editor/export/delivery/link-map-check';
+import type { MapReview } from '../../../../editor/review/map-review';
+import type { I18nKey } from '../../../../i18n/keys';
+import { ExportBadgeRow, ExportControls, ExportFooterField, ExportNotesFields, ExportPresetField, exportPiece, footerCautions, type PresetChoice } from './ExportControls';
 import { morphScope, type MorphFirst } from '../../../primitives/morph';
 import { MorphOnChange } from '../../../primitives/motion/MorphOnChange';
 import { useExcelMapExport } from './ExcelMapExport';
 import { ExportPreview } from './ExportPreview';
-import { footerTokenValues } from '../../../../editor/export/preview';
+import { footerTokenValues, previewSharePage } from '../../../../editor/export/picture/preview';
 import type { HostMark } from '../../../../io/export/run/brand';
 import {
-  exportReviewParts, openingExportOptions, previewWords, rememberExportOptions, withWords,
-} from '../../../../editor/export/image-export';
-import { createImageRun } from '../../../../editor/export/image-run';
+  exportReviewParts, openingExportOptions, previewWords, rememberExportOptions, withWords, type MapLinkShare,
+} from '../../../../editor/export/picture/image-export';
+import { createImageRun } from '../../../../editor/export/picture/image-run';
 import { preparedExportRevision, subscribePreparedExport } from '../../../../editor/export/prepared';
 import { exportUnavailable, exportWords, type ExportStanding } from '../../../../editor/export/availability';
 import { LEGAL } from '../../../../legal/config';
 import { useShareCode } from './use-share-code';
+import { codeStopsExport } from '../../../../editor/export/picture/share-code';
+import { designNotesBytes, designNotesParts } from '../../../../editor/export/design-notes';
+import type { DesignNotes } from '../../../../core/model/design-notes';
 import { ShareRangeFields } from './ShareRangeFields';
-import { pictureRange } from '../../../../editor/export/picture-range';
+import { pictureRange } from '../../../../editor/export/picture/picture-range';
 import { Expand } from '../../../primitives/controls/Expand';
-import { REVIEW_FIELD_LABEL } from '../review/review-fields';
+import { refusalLines } from '../review/review-fields';
 import { VEIL } from '../../../design/tokens';
 import { useSettledValue } from '../../../primitives/motion/use-settled-value';
+import { WarnLine } from '../../../primitives/marks/WarnLine';
 import { STACKED_PREVIEW_HEIGHT, useWindowColumns } from '../use-window-columns';
 import { useLayoutShape } from '../../../design/input-mode';
 
 /** Illustrative dims for the footer editor's reference menu (the real footer is resolved at paint
  *  time from the actual composition). */
+/** The footer's lead: one note of the code under another, across the footer's width. */
+
+/** Of the picture's verdict and the link's, the one the window's check line says: a hold first, then
+ *  a check that could not finish. */
+function heldFirst(a: MapReview | null, b: MapReview | null): MapReview | null {
+  return [a, b].find((r) => r?.status === 'blocked') ?? [a, b].find((r) => r?.status === 'unavailable') ?? a ?? b;
+}
+
 function footerDimsSample(res: ExportOptions['resolution']): string {
   if (res === 'original') return 'native';
   const w = RESOLUTION_WIDTHS[res];
@@ -57,14 +73,20 @@ interface ImageDelivery {
   id: string;
   label: string;
   available: boolean;
+  /** What the control reads once the picture is ready and waits for the press that sends it; the
+   *  window's own words for a save where none is given. */
+  tapLabel?: string;
+  /** What the app says once the picture left this way, where that is not an export to a file. */
+  doneKey?: I18nKey;
+  /** What it hands over can still be lost (a clipboard), so the map is not marked exported. */
+  volatile?: boolean;
   /** Sends the picture, or readies it and hands back the tap that sends it. */
   send: (image: Blob) => Promise<DeliveryTap | void>;
 }
 
 /** A link that opens the map, which the host shares without a picture. */
-interface MapLinkAction {
+interface MapLinkAction extends MapLinkShare {
   label: string;
-  share: () => Promise<void>;
 }
 
 /** The QR the deployment's host makes for the picture's footer at a size. */
@@ -75,17 +97,22 @@ type FooterMark = (resolution: ResolutionKey) => Promise<HostMark | null>;
  *  the share-code build, the preview's captures — so a mounted-but-hidden section costs nothing.
  *  `entered` is the host shell's `useModalEntered` answer: the picture waits for the card to settle. */
 export function ExportPanel(
-  { open, entered, onDone, deliveries, link, mark, artStyle, excelTerrain = false }: {
+  { open, entered, onDone, deliveries, link, secondLink, mark, artStyle, excelTerrain = false, designNotes }: {
     open: boolean; entered: boolean; onDone: () => void; deliveries?: readonly ImageDelivery[];
-    link?: MapLinkAction; mark?: FooterMark;
+    link?: MapLinkAction;
+    /** The map link as a second way beside the export itself, where a download may not arrive. */
+    secondLink?: MapLinkAction; mark?: FooterMark;
     /** The controls' Art style group (`ExportControls`). */
     artStyle?: ReactNode;
     /** Offers the terrain map beside the picture's presets, in an edition that writes files. */
     excelTerrain?: boolean;
+    /** The sharer's own design notes (`ShareWindow`): null while the map has none, absent where the edition has no such row. */
+    designNotes?: DesignNotes | null;
   },
 ) {
   const t = useT();
-  const offersTerrain = excelTerrain && SUPPORTS_DOWNLOADS;
+  // The terrain map is a file, so it is offered only where a download reaches the player.
+  const offersTerrain = excelTerrain && !placeHoldsFiles();
   const [excelSelected, setExcelSelected] = useState(false);
   const excelActive = offersTerrain && excelSelected;
   const pictureOpen = open && !excelActive;
@@ -121,9 +148,10 @@ export function ExportPanel(
   // The choices with the map's words, for the words' check and the footer. The export takes the
   // choices alone and reads the words from the map; the preview takes the words once approved.
   const options = useMemo<ExportOptions>(() => withWords(remembered, settledNotes), [remembered, settledNotes]);
-  // The export's run, what it was held for and its delivery (`editor/export/image-run.ts`).
+  // The export's run, what it was held for and its delivery (`editor/export/picture/image-run.ts`).
   const [run] = useState(() => createImageRun<ImageDelivery>());
-  const { exporting, progress: exportProgress, reviewing, issue: reviewIssue, tooLarge, tap, sharingLink } = useSyncExternalStore(run.subscribe, run.snapshot);
+  const { exporting, progress: exportProgress, reviewing, issue: reviewIssue, heldDelivery, tooLarge, tap, sharingLink }
+    = useSyncExternalStore(run.subscribe, run.snapshot);
   const waiting = exporting && !tap;
   const notice = useExportNotice(open, options, gridState);
 
@@ -132,28 +160,80 @@ export function ExportPanel(
   // the picture starts once the host's shell reports the card has entered (at once under reduced motion).
   const settled = pictureOpen && entered;
   const mapReview = useMapReview(pictureOpen, settled, true);
+  // The link's own check, of the map and its annotations as the link carries them, starts as the
+  // picture's does and holds Copy map link as the picture's holds Copy picture.
+  const offersLink = !!(link ?? secondLink);
+  const linkReview = useMapReview(pictureOpen, settled && offersLink, false);
+  const linkChecked = useRef<WindowMapCheck | null>(null);
+  useLayoutEffect(() => { linkChecked.current = { map: gridState, key: linkReview.revision, status: linkReview.result?.status ?? null }; });
+  const linkHeld = linkReview.pending || linkReview.result?.status === 'blocked';
   // The run hears what it stands on at every render and stops when it moved.
   useEffect(() => { run.watch({ open, options, map: gridState, revision: mapReview.revision }); });
   useEffect(() => () => run.release(), [run]);
   const ready = open && settled && mapReview.previewReady;
 
   const [composing, setComposing] = useState(false);
+  // Read by a link press waiting for a composition to end.
+  const composingNow = useRef(composing);
+  useLayoutEffect(() => { composingNow.current = composing; });
   useEffect(() => { if (!open) setComposing(false); }, [open]);
+  // Design notes are off at every opening and travel only in a picture's code or a link: the switch is the window's own.
+  const [designNotesOn, setDesignNotesOn] = useState(false);
+  useEffect(() => { if (!open) setDesignNotesOn(false); }, [open]);
+  // What the row shows as on is what every control carries: a picture without a code has the row off, and so has its link.
+  const carriedDesignNotes = designNotesOn && designNotes && !excelActive && isImportable(remembered) ? designNotes : null;
   const footerValues = open && pictureState ? footerTokenValues(pictureState, options, locale, pictureSummary) : {};
-  const reviewParts = exportReviewParts(options, footerValues);
-  const textReview = useTextReview(open, reviewParts, composing);
+  const reviewParts = useMemo(
+    () => [...exportReviewParts(options, footerValues), ...designNotesParts(carriedDesignNotes)],
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- the footer's values are a fresh object each render; their text is the key
+    [options, JSON.stringify(footerValues), carriedDesignNotes],
+  );
+  const textReview = useTextReview(open, reviewParts, composing, false, SEVERAL_WORDS_KEPT);
   const issue = reviewIssue ?? textReview.issue;
+  // The real share-code band, built async + debounced — never on the open animation frame and
+  // never per keystroke, because a synchronous build is heavy enough to freeze the modal's
+  // entrance. While it builds, the preview keeps its last picture (or its loading state when
+  // there is none yet — no placeholder band).
+  // The player's own preview shows words the check approved or that wait for the check the export runs;
+  // a Lite build without the check uses the manual export acknowledgement.
+  const shownWords = previewWords(settledNotes, textReview.ready, composing);
+  // The band is planned for the page the preview paints: its height decides the code the map takes.
+  const codePage = useMemo(
+    () => (ready && pictureState && !excelActive
+      ? previewSharePage({ state: pictureState, options: remembered, words: shownWords, summary: pictureSummary, range: range?.cells ?? null })
+      : null),
+    [ready, pictureState, excelActive, remembered, shownWords, pictureSummary, range],
+  );
+  const code = useShareCode(ready, pictureState ?? null, {
+    summary: pictureSummary, importable: isImportable(options), resolution: options.resolution, notesKey, page: codePage,
+    // The notes ride in the code once the check approved them, as the title and description do.
+    designNotes: carriedDesignNotes && textReview.ready ? carriedDesignNotes : null,
+  });
+  const codeAsset = code.asset;
+  const codeIssue = code.issue;
+
   // The picture's words are checked as it exports; without them, nothing of the words holds it.
   const standing: ExportStanding = {
     exporting, composing, map: { pending: mapReview.pending, blocked: mapReview.result?.status === 'blocked' },
     words: exportWords(issue, textReview.allowed),
+    // A share picture whose code could not be built is not exported; the footer says why.
+    codeFailed: !excelActive && isImportable(options) && codeStopsExport(codeIssue),
   };
-  const textlessExportDisabled = attribution.locked || rangeInvalid || exportUnavailable({ ...standing, composing: false, words: 'approved' }, true);
+  // Everything the window says of the code stands over the buttons that export it: why the share
+  // picture cannot be exported, or what a built code brings with it.
+  const codeNotices = !excelActive && isImportable(options) ? codeAsset?.notices ?? [] : [];
+  const codeWords = standing.codeFailed && codeIssue
+    ? <div role="alert" data-testid="export-code-refusal" style={footerCautions}><WarnLine text={t(codeIssue)} /></div>
+    : codeNotices.length > 0
+      ? <div data-testid="export-code-notices" style={footerCautions}>{codeNotices.map((key) => <WarnLine key={key} text={t(key)} />)}</div>
+      : undefined;
+  // Where deliveries stand in a download's place, the picture without its words leaves the way the
+  // held one was going, or the first way open where the words were held as typed or for the link.
+  const textlessDelivery = deliveries ? heldDelivery ?? deliveries.find((delivery) => delivery.available) : undefined;
+  const textlessExportDisabled = attribution.locked || rangeInvalid || (!!deliveries && !textlessDelivery)
+    || exportUnavailable({ ...standing, composing: false, words: 'approved' }, true);
   const exportDisabled = rangeInvalid || exportUnavailable(standing, true);
 
-  // The player's own preview shows words the check approved or that wait for the check the export runs;
-  // a Lite build without the check uses the manual export acknowledgement.
-  const shownWords = previewWords(settledNotes, textReview.ready, composing);
   const previewFooter = useSettledValue({ ...footerValues, title: shownWords?.title ?? '' });
   const { showBadge, footer, footerTemplate } = options;
   const excelPicture = useMemo(() => ({ options: { showBadge, footer, footerTemplate }, footerValues: previewFooter, summary: summary ?? null }),
@@ -164,15 +244,6 @@ export function ExportPanel(
   });
   useEffect(() => { rememberExportOptions(remembered); }, [remembered]);
 
-  // The real share-code band, built async + debounced — never on the open animation frame and
-  // never per keystroke, because a synchronous build is heavy enough to freeze the modal's
-  // entrance. While it builds, the preview keeps its last picture (or its loading state when
-  // there is none yet — no placeholder band).
-  const code = useShareCode(ready, pictureState ?? null, {
-    summary: pictureSummary, importable: isImportable(options), resolution: options.resolution, notesKey,
-  });
-  const codeAsset = code.asset;
-  const codeIssue = code.issue;
 
   // The host's footer QR, made once the picture starts and again for each size.
   const [previewMark, setPreviewMark] = useState<HostMark | null>(null);
@@ -185,10 +256,12 @@ export function ExportPanel(
   function handleExport(withoutText = false, delivery?: ImageDelivery, resolution?: ResolutionKey) {
     if (delivery && !delivery.available) return;
     if (withoutText ? textlessExportDisabled : exportDisabled) return;
+    settleMapTitle();
     void run.start(
       {
         options: resolution ? { ...remembered, resolution } : remembered, withoutText, previewCode: codeAsset, ranged: offersTerrain,
         site: LEGAL.canonicalOrigin, ...(mark ? { mark } : {}), ...(delivery ? { delivery } : {}),
+        ...(carriedDesignNotes ? { designNotes: carriedDesignNotes } : {}),
       },
       {
         checkMap: mapReview.check, checkText: textReview.check, cancelText: textReview.cancel,
@@ -196,6 +269,12 @@ export function ExportPanel(
       },
     );
   }
+
+  // The Design notes row of the picture's code, where the edition makes notes.
+  const designNotesRow = designNotes === undefined ? undefined : {
+    on: carriedDesignNotes !== null, available: designNotes !== null, bytes: designNotesBytes(designNotes ?? undefined),
+    onToggle: () => setDesignNotesOn((on) => !on),
+  };
 
   // Current footer token values for the footer editor's reference menu (date/dims are illustrative).
   const footerSamples = open && pictureState ? {
@@ -226,11 +305,13 @@ export function ExportPanel(
   const pictureControls = (
     <ExportControls key="picture" artStyle={artStyle} options={options} setOptions={setOptions} {...notesFields}
       summary={pictureSummary} footerSamples={footerSamples} presetField={offersTerrain ? null : undefined}
-      rangeField={offersTerrain ? <ShareRangeFields invalid={rangeInvalid} disabled={exporting} /> : undefined} />
+      {...(designNotesRow ? { designNotes: designNotesRow } : {})} />
   );
+  // The range stands under the preset for every output, one control the whole time, as the preset does.
   const controls = offersTerrain ? (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
       {presetField}
+      <ShareRangeFields invalid={excelActive ? excel.rangeInvalid : rangeInvalid} disabled={excelActive ? excel.busy : exporting} />
       {excelActive ? (
         <div key="terrain" style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
           <ExportNotesFields {...notesFields} />
@@ -249,14 +330,17 @@ export function ExportPanel(
 
   const findings = (
     <>
-      {!mapReview.pending && <MapReviewStatus result={mapReview.result} pending={false} onRetry={mapReview.retry} />}
+      {/* One line for the picture's check and the link's; the preview says the picture's is running. */}
+      {!mapReview.pending && <MapReviewStatus result={offersLink ? heldFirst(mapReview.result, linkReview.result) : mapReview.result}
+        pending={offersLink && linkReview.pending} onRetry={() => { mapReview.retry(); if (offersLink) linkReview.retry(); }} />}
       {/* Keep hover and focus inside the collapsing clip without narrowing the controls. */}
       <div style={{ margin: '0 -12px' }}>
         <Expand open={!!issue || textReview.paused}>
           <div role={issue ? "alert" : undefined} style={{ padding: 12, color: skin.ink, ...roleFont('note'), lineHeight: 1.5 }}>
-            {issue === 'unavailable' ? t('export.review.unavailable') : issue === 'too-long' ? t('export.review.too_long') : issue ? t('export.review.content', { fields: issue.fields.map((field) => t(REVIEW_FIELD_LABEL[field])).join(', ') }) : ''}
+            {issue === 'unavailable' ? t('export.review.unavailable') : issue === 'too-long' ? t('export.review.too_long')
+              : issue ? refusalLines(t, issue.fields).map((line) => <div key={line}>{line}</div>) : ''}
             {(textReview.paused || issue === 'unavailable') && <ActionButton appearance="secondary" style={{ marginTop: 8, width: '100%' }} onClick={() => { run.hold(null); textReview.retry(); }}>{t('export.review.retry')}</ActionButton>}
-            {issue && !attribution.locked && <ActionButton appearance="secondary" disabled={textlessExportDisabled} style={{ marginTop: 8, width: '100%' }} onClick={() => handleExport(true)}>{t('export.review.without_text')}</ActionButton>}
+            {issue && !attribution.locked && <ActionButton appearance="secondary" disabled={textlessExportDisabled} style={{ marginTop: 8, width: '100%' }} onClick={() => handleExport(true, textlessDelivery)}>{t('export.review.without_text')}</ActionButton>}
           </div>
         </Expand>
         <Expand open={!!tooLarge}>
@@ -286,8 +370,19 @@ export function ExportPanel(
   // Upright, the workbook's three buttons stand one under another at one height, the workbook first.
   // Cancel travels between footers that give it one shape; a stacked footer stands it at full width,
   // so between a stacked and an inline footer the two cross over instead.
-  const cancelPiece = (excelActive ? upright : !!deliveries) ? 'cancel-stacked' : 'cancel';
+  const cancelPiece = (excelActive || secondLink ? upright : !!deliveries) ? 'cancel-stacked' : 'cancel';
+  // Read by a link press: whether words are being composed, and the link's map check as it stands.
+  const linkStanding = () => ({ composing: composingNow.current, checked: linkChecked.current });
+  const shareLink = (way: MapLinkAction) => {
+    settleMapTitle();
+    run.shareLink(options, way, textReview.check, linkStanding, carriedDesignNotes);
+  };
   const cancel = <ActionButton appearance="secondary" {...exportPiece(cancelPiece)} onClick={onDone}>{t('export.btn_cancel')}</ActionButton>;
+  const exportButton = <ActionButton appearance="primary" {...exportPiece('picture')} onClick={() => handleExport()} disabled={exportDisabled} busy={exporting}>{t('export.btn_export')}</ActionButton>;
+  const secondButton = secondLink && (
+    <ActionButton appearance="secondary" {...exportPiece('link')} disabled={exporting || sharingLink || linkHeld} busy={sharingLink}
+      onClick={() => shareLink(secondLink)}>{secondLink.label}</ActionButton>
+  );
   const actions = excelActive ? (
     <WindowFooter stack={upright} style={{ marginTop: 14, flex: 'none', flexWrap: 'wrap' }}
       cancel={cancel}
@@ -295,19 +390,29 @@ export function ExportPanel(
     />
   ) : deliveries ? (
     <WindowFooter stack style={{ marginTop: 14, flex: 'none' }}
+      // Where the picture has no way out, the window says so and what the link does instead.
+      lead={deliveries.length === 0 && link ? <span role="note" style={{ color: skin.ink, ...roleFont('note'), lineHeight: 1.5 }}>{t('delivery.picture_words')}</span> : codeWords}
       cancel={cancel}
       primary={<>
       {deliveries.map((delivery) => tap?.id === delivery.id
-        ? <ActionButton key={`${delivery.id}-tap`} ref={tapButton} appearance="primary" {...exportPiece(`delivery-${delivery.id}`)}>{t('export.tap_to_save')}</ActionButton>
+        ? <ActionButton key={`${delivery.id}-tap`} ref={tapButton} appearance="primary" {...exportPiece(`delivery-${delivery.id}`)}>{delivery.tapLabel ?? t('export.tap_to_save')}</ActionButton>
         : <ActionButton key={delivery.id} appearance="primary" {...exportPiece(`delivery-${delivery.id}`)} onClick={() => handleExport(false, delivery)} disabled={exportDisabled || !delivery.available || !!tap} aria-busy={waiting}>{delivery.label}</ActionButton>)}
-      {link && <ActionButton appearance="primary" {...exportPiece('link')} disabled={exporting || sharingLink} busy={sharingLink}
-        onClick={() => run.shareLink(options, link.share, textReview.check)}>{link.label}</ActionButton>}
+      {link && <ActionButton appearance="primary" {...exportPiece('link')} disabled={exporting || sharingLink || linkHeld} busy={sharingLink}
+        onClick={() => shareLink(link)}>{link.label}</ActionButton>}
       </>}
+    />
+  ) : secondLink ? (
+    // The export keeps its place as the main action; upright the two stand one under another, the export first.
+    <WindowFooter stack={upright} style={{ marginTop: 14, flex: 'none', flexWrap: 'wrap' }}
+      lead={codeWords}
+      cancel={cancel}
+      primary={upright ? <>{exportButton}{secondButton}</> : <>{secondButton}{exportButton}</>}
     />
   ) : (
     <WindowFooter style={{ marginTop: 14, flex: 'none' }}
+      lead={codeWords}
       cancel={cancel}
-      primary={<ActionButton appearance="primary" {...exportPiece('picture')} onClick={() => handleExport()} disabled={exportDisabled} busy={exporting}>{t('export.btn_export')}</ActionButton>}
+      primary={exportButton}
     />
   );
 
@@ -319,7 +424,7 @@ export function ExportPanel(
       {excelActive ? excel.preview : <ExportPreview
         key={mapReview.revision} open={ready} preparing={open && mapReview.previewReady} checkingMap={mapReview.pending}
         options={remembered} words={shownWords} summary={pictureSummary} codeImg={codeAsset?.canvas ?? null} codePending={code.pending}
-        codeIssue={codeIssue} footerTokens={previewFooter} mark={mark ? previewMark : null} range={range}
+        footerTokens={previewFooter} mark={mark ? previewMark : null} range={range}
       />}
       </div>
     </div>

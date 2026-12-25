@@ -7,11 +7,12 @@ import type { MapProvenanceSummary } from '../../../core/provenance/types';
 import { AI_BADGE, PROCEDURAL_BADGE } from '../../../assets/brand-palette';
 
 /** The layout an export of `state` takes with its map band `mapPx` big at `mapAspect`, inside the
- *  canvas `limits` and without the `dropped` rows; the export and its preview both lay out through
- *  it, so they agree. */
+ *  canvas `limits`, without the `dropped` rows and with a code band of `codeRows` base rows where
+ *  the built code is taller than one ribbon; the export and its preview both lay out through it, so
+ *  they agree. */
 export function exportComposition(
   options: ExportOptions, state: GridState, summary: MapProvenanceSummary | null,
-  map: { aspect: number; px: PixelSize }, fit: { limits?: CanvasLimits; dropped?: DroppedRows } = {},
+  map: { aspect: number; px: PixelSize }, fit: { limits?: CanvasLimits; dropped?: DroppedRows; codeRows?: number } = {},
 ): ExportComposition {
   const { aspect: mapAspect, px: mapPx } = map;
   return computeComposition(options, mapAspect, badgesFor(summary), { layerCount: layersFor(state).length, mapPx, ...fit });

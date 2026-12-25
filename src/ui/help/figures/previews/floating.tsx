@@ -3,9 +3,7 @@
  * live menu composes.
  */
 import { PreviewFrame } from './PreviewFrame';
-import {
-  ContextMenuFace, MenuHeader, objectMenuRows, terrainMenuRows,
-} from '../../../chrome/on-map/selection/ContextMenu';
+import { ContextMenuFace, MenuHeader, mapMenuRows } from '../../../chrome/on-map/selection/ContextMenu';
 import { useTouchMode } from '../../../design/input-mode';
 import { getCatalogItem } from '../../../../state/catalog/catalog';
 import { localizedName, useLocale, useT } from '../../../../i18n/context';
@@ -25,13 +23,14 @@ export function ContextMenuPreview() {
   const locale = useLocale();
   const touch = useTouchMode();
   const item = getCatalogItem(PIECE);
+  const object = { rotation: STANDING_AT, rotatable: !!item?.rotatable, pickable: true, movable: true };
   // By finger the object's long-press menu, headed by its name; with a mouse its right-click menu
   // beside the terrain's.
   if (touch) {
     return (
       <PreviewFrame height={320} fit width="max-content">
         <ContextMenuFace
-          rows={objectMenuRows(t, STANDING_AT, !!item?.rotatable, { pickable: true, movable: true })}
+          rows={mapMenuRows(t, { hand: 'touch', object })}
           header={<MenuHeader item={item} name={item ? localizedName(item.name, locale) : PIECE} />}
           touch
           onPick={noop}
@@ -42,8 +41,8 @@ export function ContextMenuPreview() {
   return (
     <PreviewFrame height={240} fit width="max-content">
       <div style={{ display: 'flex', gap: 34, alignItems: 'flex-start' }}>
-        <ContextMenuFace rows={objectMenuRows(t, STANDING_AT, !!item?.rotatable)} onPick={noop} />
-        <ContextMenuFace rows={terrainMenuRows(t, false)} onPick={noop} />
+        <ContextMenuFace rows={mapMenuRows(t, { hand: 'pc', object })} onPick={noop} />
+        <ContextMenuFace rows={mapMenuRows(t, { hand: 'pc', peelable: true })} onPick={noop} />
       </div>
     </PreviewFrame>
   );

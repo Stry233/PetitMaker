@@ -3,21 +3,17 @@
  * Import planet rows ahead of the saved ones. The planet the map stands on carries a dot.
  */
 import type { CSSProperties, ReactNode } from 'react';
-import { type MapTemplate } from '../../../../core/model/types';
-import { isCustomTemplate } from '../../../../core/model/planet/planet';
-import { iconUrl } from '../../../../assets/icon-urls';
 import { useT } from '../../../../i18n/context';
 import type { PlanetChoice } from '../../../../editor/opening/planet-switch';
 import { ActionButton } from '../../../primitives/controls/ActionButton';
 import { ImportFileIcon, PlusIcon } from '../../../primitives/marks/line-glyphs';
-import { PlanetStill } from './PlanetStill';
+import { PlanetMark, planetShown } from './PlanetMark';
 import { ScrollArea } from '../../../primitives/scroll/ScrollArea';
 import { CONTROL_CLEARANCE } from '../../../primitives/scroll/use-scroll-row';
 import { cssMotion } from '../../../design/motion';
-import { font, radii, shadows } from '../../../design/styles';
+import { font, radii } from '../../../design/styles';
 import { roleFont } from '../../../design/text-weight';
 import { skin } from '../../../design/window-skin';
-import { SEA } from '../../../design/tokens';
 import { useNameReveal } from '../../../primitives/callout/use-name-reveal';
 
 const ART = 44;
@@ -33,20 +29,6 @@ const nameStyle: CSSProperties = { flex: 1, minWidth: 0, whiteSpace: 'nowrap', o
 const hereDot: CSSProperties = { width: 10, height: 10, borderRadius: '50%', background: skin.ink, flex: 'none', marginInlineEnd: 4 };
 const artStyle: CSSProperties = { width: ART, height: ART, flex: 'none', display: 'block' };
 const actionArt: CSSProperties = { ...artStyle, borderRadius: '50%', background: skin.inset, display: 'grid', placeItems: 'center', color: skin.ink };
-
-/** The thumbnail's margin as a share of its size: a square fitted this far in keeps its corners
- *  inside the disc, since (1 - 1/sqrt 2) / 2 is about 0.146. */
-const THUMB_MARGIN = 0.15;
-
-/** A saved planet's round thumbnail, drawn as the preview draws it. */
-function PlanetThumb({ template, size = ART }: { template: MapTemplate; size?: number }) {
-  return (
-    <PlanetStill template={template} margin={size * THUMB_MARGIN} style={{
-      ...artStyle, width: size, height: size, borderRadius: '50%', background: SEA,
-      boxShadow: `inset 0 0 0 1.5px ${skin.line}`, filter: shadows.thumbDrop,
-    }} />
-  );
-}
 
 function Row({ testId, chosen, disabled, art, name, here, onClick }: {
   testId: string; chosen?: boolean; disabled?: boolean; art: ReactNode; name: string; here?: boolean; onClick: () => void;
@@ -89,8 +71,8 @@ export function PlanetPicker(
   const t = useT();
   const choice = (c: PlanetChoice) => (
     <Row key={c.key} testId={`planet-${c.key}`} chosen={c.key === chosenKey} here={c.template.id === currentId} name={c.name}
-      art={isCustomTemplate(c.template) ? <PlanetThumb template={c.template} />
-        : <img src={iconUrl(`planet-${c.key}`)} alt="" draggable={false} style={{ ...artStyle, objectFit: 'contain' }} />}
+      art={<PlanetMark planet={planetShown(c.template, c.name)}
+        size={ART} named={false} drop />}
       onClick={() => onChoose(c.key)} />
   );
   const rows = (

@@ -26,17 +26,21 @@ Where applicable law requires a processing basis, we rely on what is necessary t
 
 | Information | Purpose and when it is saved |
 | --- | --- |
-| Maps and recovery data | Saves the current map and necessary recovery state after edits; may include planning annotations, map notes, provenance, camera position and some undo history |
+| Maps and recovery data | Saves each map you make or open, and the state needed to continue it, after edits; may include planning annotations, map notes, provenance, camera position and some undo history. Each map is kept with a small picture of it, in this browser only, until you delete it in the Change a planet window or use Clear and restart in Settings |
 | Saved planets | Keeps the planets you save or import under My planets, and planets that arrive with a map you open, including their names and shapes |
 | Blueprints | Keeps the blueprints you save or import, with their names, authors, folders and pictures, in this browser only, until you delete them or use Clear and restart in Settings |
 | Interface and editing preferences | Remembers language, scale, display, hints, shortcuts and other settings when the relevant options change |
 | Export settings | Remembers the preset, size, display options and footer template, including custom text in that template. Image titles and descriptions are not stored as export preferences; JSON notes may be saved with the map |
 | Own-image recognition | Stores content digests of recent successful image exports to recognize your own work when you import it again in this browser. These records stay in local storage and are not added to shared files; no browser fingerprint or personal identifier is collected for this purpose |
 | Agent connection settings | Remembers the provider, model, endpoint, reasoning effort and supervision mode; keys are handled under Section 7 |
-| Agent conversation | Saves task instructions, replies, tool results, plans, answers, the name of a connected external agent and necessary record state to restore the conversation when the panel is reopened |
+| Agent conversation | Saves task instructions, replies, tool results, plans, answers, the name of a connected external agent and necessary record state to restore the conversation when the panel is reopened. A conversation is kept with the map it is about and is deleted when that map is deleted |
 | Illustration settings | Remembers the image service, model, endpoint, style direction and custom style instructions; keys are handled under Section 7 |
 
+When you open a map that carries the exact text of the instructions and the summary, these are kept with that map in this browser until you remove them in the Agent panel.
+
 The Agent saves a structured record for restoring the interface, rather than complete raw provider responses or images from tool results. Only short excerpts of reasoning are retained. Clearing a task record removes its conversation content and affected summaries; later requests use the cleaned conversation. This does not undo map edits or delete content a provider has already received.
+
+When you open a map file that carries an assistant conversation, the conversation is kept with the map in this browser and sent to the provider you choose as conversation context with your later orders to the assistant.
 
 Generated illustration takes remain in the current session rather than being saved automatically as long-term works. Export them yourself if you want to keep them.
 
@@ -60,17 +64,21 @@ The checking feature does not separately persist submitted text, map images, rec
 
 JSON files contain map data. The Planning annotations option is enabled by default; turning it off excludes annotation data from the file. Depending on your selections, these files may also contain a title, description, generation information, provenance, undo history, and camera and layer state. Undo history can retain content that has been removed or changed in the current view.
 
+When Assistant conversation is turned on, the JSON file contains the Agent conversation for that map, namely your instructions, the Agent's replies, tool results, plans, and answers; it does not contain keys or images.
+
 Turning off Title and description omits only the map's title and description. The Planning annotations option controls annotations separately. Choose the additional sections for your intended use before sharing.
 
 ### 4.3 Importable Images
 
-When Importability is enabled and code generation succeeds, the image includes a PetitGlyph ribbon containing terrain, water, roads, objects and planning annotations, including zones, tags, routes and the annotation layer's visibility and lock state. It may also contain generation parameters, export time, format versions and summary information about AI or procedural generation.
+The export preset determines whether an image includes a PetitGlyph ribbon: Share Image includes one, containing terrain, water, roads, objects and planning annotations, including zones, tags, routes and the annotation layer's visibility and lock state. The ribbon may also contain generation parameters, export time, format versions and summary information about the AI or procedural generation source. Plain image does not include one.
+
+When Assistant conversation is turned on, the Share Image or link includes the exact text of the instructions you gave the Agent and the summary the Agent wrote after completing the task. Anyone who has that image or link can read this text.
 
 A blueprint exported as a Share Image also includes a PetitGlyph ribbon. Its blueprint code contains each blueprint's name, author, adapted-from credit, folder, library identifier and save time, along with its terrain and objects, the export time and the format version; with Show authors as Anonymous turned on, the code leaves out the author. Anyone with a usable blueprint code can restore the blueprints it contains.
 
 Newly exported codes no longer store the image title; older images may still contain that field. Anyone with a usable code can restore the map data it contains.
 
-**Turning off Show annotations does not remove annotations from the code.** To share just the picture, choose Plain image or turn off Importability. Plain images still display their visible text and designs. Map codes are stored in pixels, so removing ordinary file metadata does not remove them.
+**Turning off Show annotations does not remove annotations from the PetitGlyph ribbon.** To share just the picture, choose Plain image. Plain images still display text and designs visible in the picture. The ribbon is stored in pixels, so clearing ordinary file metadata cannot remove it.
 
 Export without added text omits the current image title and description and restores the default footer. It does not remove annotations or importable map data.
 
@@ -78,7 +86,7 @@ The tool generates exports locally without automatically publishing them to a pr
 
 ## 5. Clearing Local Data
 
-Clear and restart in Settings clears application storage for the current site in the current browser, including autosaves, preferences, Agent conversations, saved API keys and the key vault, then reloads the page.
+Clear and restart in Settings clears the data this application has saved in the current browser, including every saved map, preferences, Agent conversations, saved API keys and the key vault, then reloads the page.
 
 This does not clear downloaded files, published works, copies on other devices or browsers, browsing history, resource caches, device backups, emails we have received or requests already received by third parties. Browser history and caches can be managed through the browser's own settings.
 
@@ -95,6 +103,9 @@ Providers may log authentication and connection requests. Before connecting, rev
 ### 6.2 Agent Tasks
 
 Before a task starts, its text passes the on-device content check described in Section 11; a refused task is answered locally and not sent. After you submit or resume a task, the selected provider may receive task instructions, conversation context, map text, tool results and rendered maps needed by models that support image input. Continuing tasks can send multiple requests; additional instructions you provide can enter later requests.
+
+Pictures and the current view that you attach to a task instruction are sent to the selected provider together with that instruction. Before a picture is sent, it is checked on the device, reduced in size and redrawn, and capture information in the original file is not sent with it; a picture that does not pass the check is not sent. Attached pictures are not saved with the session.
+While a map you opened carries the exact text of the instructions and the summary, these are sent to the provider you chose with each of your instructions until you remove them.
 
 Annotations and other information included in map data, summaries or images are sent with them. Closing the panel, stopping a task or clearing local history cannot recall data already sent.
 
@@ -126,13 +137,15 @@ With OpenRouter the exchange goes directly from your browser to OpenRouter. Mode
 
 ### 6.7 Connecting an External Agent
 
-You can connect an agent program that you start on your own device to the current map. The connection is made only after you choose Connect; the pairing code can be typed or filled in by a pairing link. While it stands, that program receives map text and tool results, and rendered maps when it asks to view the map. This content is sent over a local connection on your device and does not pass through the tool's servers. How that program and the model service it uses keep and use what they receive depends on your agreements with them. After you disconnect, the app sends it nothing further.
+You can connect an agent program that you start on your own device to the current map. The connection is made only after you choose Connect; the pairing code can be typed or filled in by a pairing link. While it stands, that program receives map text and tool results, and rendered maps when it asks to view the map. This content is sent over a local connection on your device and does not pass through the tool's servers. When that program asks for files, after you approve the step and accept the export notice, it receives the current map as a map file (the same file Export writes, containing terrain, objects, title, description, annotations and their text), or the blueprints you choose as a blueprint file (including author names and folders). It can also receive only the part of the map in a region you specify, or the current map's share image (the image and the PetitGlyph map code in it contain the map and whatever you chose to attach in For a friend). It can also send map files and blueprint files to the app: a map file is saved in this browser's map library as a new map, and blueprints are added to this browser's blueprint library. A share image it sends is also saved in this browser's map library as a new map. The open map is not changed. When you start the program with a folder, it reads and writes files only in that folder on your device. If you also choose to connect it to a tab, it can, after you approve, send the map it is editing in that folder to the current tab as a new map. These files go over the same local connection on your device and do not pass through the tool's servers. How that program and the model service it uses keep and use what they receive depends on your agreements with them. After you disconnect, the app sends it nothing further.
 
 ## 7. API-Key Storage and Protection
 
 An Agent key is stored locally after a successful connection. When the browser key vault is available, the application uses local encryption. If the vault is unavailable, the Agent may store a lightly obfuscated key, which is not encryption.
 
 The illustration studio saves encrypted keys only when the vault is available; otherwise it keeps them in the current session's memory. Keys are used to authenticate connection checks and service requests. They are excluded from map and image exports and do not pass through a project-operated server, apart from the ModelScope sign-in exchange described in Section 6.6.
+
+<!-- host taptap: In the TapTap edition, the application does not store API keys. The Agent's key and the illustration studio's key are kept only in the page's memory and must be entered again after the page is closed or reloaded; what this section says about local storage, the vault and obfuscated storage does not apply to the TapTap edition. A key that an earlier version stored on TapTap is deleted when the page starts. A custom endpoint's address and a provider's region are likewise kept only in the page's memory and must be entered again after the page is closed or reloaded. -->
 
 You can remove keys in connection settings or clear application storage with Clear and restart. If a key may have leaked, also revoke it with the issuing provider; deleting a local copy does not invalidate it.
 

@@ -1,6 +1,6 @@
 // Pure input-gesture logic: wheel-intent classification (mouse wheel vs touchpad
-// scroll vs pinch) and multi-touch pinch tracking. No DOM/Pixi imports, so it unit-tests headlessly;
-// camera-gestures.ts owns the wiring.
+// scroll vs pinch), a trackpad's two-finger rotate and multi-touch pinch tracking. No DOM/Pixi
+// imports, so it unit-tests headlessly; camera-gestures.ts owns the wiring.
 
 /** What kind of gesture a wheel event is; the camera verb it drives is `wheelVerb`'s decision:
  *  - 'pinch-zoom'  — a touchpad pinch (browsers synthesize ctrl+wheel for it) or explicit ctrl+wheel:
@@ -51,6 +51,42 @@ export function pinchWheelFactor(deltaY: number): number {
   return Math.min(1.18, Math.max(0.85, Math.exp(-deltaY / 200)));
 }
 
+/** How far a trackpad gesture's fingers turn before the map follows them, in degrees: a pinch's
+ *  fingers turn a little, and under this the pinch stays a pinch. */
+const TWIST_START_DEG = 6;
+
+/** A trackpad's two-finger rotate as WebKit reports it (`gesturestart`, `gesturechange`,
+ *  `gestureend`): every reading carries the rotation since the gesture began, in degrees and
+ *  clockwise positive. The map follows the fingers from where they first pass `TWIST_START_DEG`,
+ *  one for one from then on, whichever way they turn. */
+export class TrackpadTwist {
+  /** The gesture in progress: the rotation the map follows from, once the fingers passed the
+   *  start, and how far it has followed, both in degrees. */
+  private gesture: { from: number | null; turned: number } | null = null;
+
+  begin(): void {
+    this.gesture = { from: null, turned: 0 };
+  }
+
+  /** The twist since the last reading in radians, positive counter-clockwise on screen. */
+  step(rotation: number): number {
+    const g = this.gesture;
+    if (!g || !Number.isFinite(rotation)) return 0;
+    if (g.from === null) {
+      if (Math.abs(rotation) < TWIST_START_DEG) return 0;
+      g.from = Math.sign(rotation) * TWIST_START_DEG;
+    }
+    const past = rotation - g.from;
+    const twist = -(past - g.turned) * Math.PI / 180;
+    g.turned = past;
+    return twist;
+  }
+
+  end(): void {
+    this.gesture = null;
+  }
+}
+
 export interface PinchDelta {
   /** Viewport pan (screen px): previous centroid − current centroid. */
   panX: number;
@@ -75,6 +111,13 @@ export class TouchPinch {
 
   get count(): number {
     return this.pts.size;
+  }
+
+  /** The first two fingers' spread in screen px and the angle of the line from the first to the
+   *  second in radians; null with fewer than two fingers. */
+  get pair(): { dist: number; angle: number } | null {
+    const m = this.measure();
+    return m && this.pts.size >= 2 ? { dist: m.dist, angle: m.angle } : null;
   }
 
   down(id: number, x: number, y: number): number {

@@ -9,5 +9,7 @@ export type ImportWarning =
   /** The catalog changed since the share code was made. */
   | { kind: 'catalog-drift' }
   | { kind: 'modified-after-export' }
+  /** Objects of items this build does not know, as a newer release's, were left out. */
+  | { kind: 'unknown-items'; objects: number }
   /** Objects or terrain the map held where a landmark now stands were taken off. */
   | { kind: 'landmark-cleared'; objects: number; cells: number };

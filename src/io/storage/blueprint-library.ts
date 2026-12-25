@@ -21,7 +21,7 @@ import {
 } from '../blueprint';
 import { movedBeside, type ListPlace } from '../../core/base/list-move';
 import { createSignal } from '../../core/base/signal';
-import { clampText } from '../../core/base/text';
+import { clampText, uniqueName } from '../../core/base/text';
 import { generateRecordId } from '../../core/model/object-id';
 import { PREF_LISTS, idbBackend } from './blueprint-backend';
 
@@ -359,13 +359,8 @@ export function createBlueprintLibrary(backend: BlueprintBackend, lists: Bluepri
     }),
     remove: (ids) => run(() => drop(ids)),
     addFolder(name, shown = []) {
-      const base = tidy(name);
-      if (!base || wiped || failed) return '';
-      let used = base;
-      for (let n = 2; names.includes(used) || shown.includes(used); n++) {
-        const suffix = ` ${n}`;
-        used = `${clampText(base, BLUEPRINT_NAME_MAX - suffix.length) ?? ''}${suffix}`;
-      }
+      const used = uniqueName(name, [...names, ...shown], BLUEPRINT_NAME_MAX);
+      if (!used || wiped || failed) return '';
       saveFolders([...names, used]);
       tell();
       return used;

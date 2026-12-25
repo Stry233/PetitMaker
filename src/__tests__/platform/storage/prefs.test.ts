@@ -3,7 +3,9 @@
  * declared here is a preference nothing can enumerate, reset, or reason about.
  */
 import { describe, it, expect, beforeEach } from 'vitest';
-import { jsonObject, jsonPref, PREFS, prefStorageAvailable, readPref, readStoredPref, removePref, writeJsonPref, writePref } from '../../../platform/storage/prefs';
+import {
+  jsonObject, jsonPref, OWN_KEY_PREFIXES, PREFS, prefStorageAvailable, readPref, readStoredPref, removeOwnStorage, removePref, writeJsonPref, writePref,
+} from '../../../platform/storage/prefs';
 import { posix, sourceFiles as listSources, sourceText } from '../../_support/source-graph';
 
 /** Every source file under src/, tests excluded, as { path, text }. */
@@ -16,15 +18,13 @@ function stripComments(text: string): string {
   return text.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:\\])\/\/.*$/gm, '$1');
 }
 
-/** Files outside prefs.ts that name web storage at all. The full reset may call `.clear()` on each
- *  store, and nothing else. */
+/** Files outside prefs.ts that name web storage at all, the local data reset among them: it clears
+ *  no store whole, since an origin's other keys are not this app's. */
 function storageOffenders(files: { path: string; text: string }[]): string[] {
   const offenders: string[] = [];
   for (const { path, text } of files) {
     if (path.endsWith('platform/storage/prefs.ts')) continue;
-    let code = stripComments(text);
-    if (path.endsWith('io/storage/local-reset.ts')) code = code.replace(/\b(?:localStorage|sessionStorage)\.clear\(\)/g, '');
-    if (/\b(?:localStorage|sessionStorage)\b/.test(code)) offenders.push(path.slice(path.indexOf('/src/') + 5));
+    if (/\b(?:localStorage|sessionStorage)\b/.test(stripComments(text))) offenders.push(path.slice(path.indexOf('/src/') + 5));
   }
   return offenders.sort();
 }
@@ -77,14 +77,34 @@ describe('prefs', () => {
     expect(storageOffenders(sourceFiles())).toEqual([]);
   });
 
-  it('flags storage reached through an alias, a bracket or a global, and allows the reset its clear()', () => {
+  it('files every key under one of the app\'s own prefixes, which is what the local data reset removes', () => {
+    const outside = Object.values(PREFS).map((pref) => pref.key).filter((key) => !OWN_KEY_PREFIXES.some((prefix) => key.startsWith(prefix)));
+    expect(outside).toEqual([]);
+  });
+
+  it('removes its own keys from local and session storage and leaves every other key of the origin', () => {
+    localStorage.setItem('petit-planet-locale', 'en');
+    localStorage.setItem('petit-agent-settings-v1', '{}');
+    localStorage.setItem('petit.navGestureHintSeen', '1');
+    localStorage.setItem('petit-planet-map-journal:m1/assistant-log', '{}');
+    localStorage.setItem('other-tool:save', 'kept');
+    localStorage.setItem('petitions', 'not this app\'s either');
+    sessionStorage.setItem('petit-planet-tab-map', 'm1');
+    sessionStorage.setItem('other-tool:tab', 'kept');
+    removeOwnStorage();
+    const keysOf = (storage: Storage): string[] => Array.from({ length: storage.length }, (_, i) => storage.key(i)!).sort();
+    expect(keysOf(localStorage)).toEqual(['other-tool:save', 'petitions']);
+    expect(keysOf(sessionStorage)).toEqual(['other-tool:tab']);
+    sessionStorage.clear();
+  });
+
+  it('flags storage reached through an alias, a bracket or a global, the reset included', () => {
     const planted = (text: string, path = '/repo/src/io/planted.ts') => storageOffenders([{ path, text }]);
     expect(planted('const s = localStorage;\ns.getItem(k);')).toEqual(['io/planted.ts']);
     expect(planted("window['sessionStorage'].length;")).toEqual(['io/planted.ts']);
     expect(planted('globalThis.localStorage?.setItem(k, v);')).toEqual(['io/planted.ts']);
     expect(planted('// localStorage is mentioned here\n/* sessionStorage too */ const url = "https://x";')).toEqual([]);
-    expect(planted('localStorage.clear();\nsessionStorage.clear();', '/repo/src/io/storage/local-reset.ts')).toEqual([]);
-    expect(planted('localStorage.removeItem(k);', '/repo/src/io/storage/local-reset.ts')).toEqual(['io/storage/local-reset.ts']);
+    expect(planted('localStorage.clear();\nsessionStorage.clear();', '/repo/src/io/storage/local-reset.ts')).toEqual(['io/storage/local-reset.ts']);
   });
 });
 

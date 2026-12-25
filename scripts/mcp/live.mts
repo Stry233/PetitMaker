@@ -23,6 +23,8 @@ import {
 } from '../../src/agent/exec/live-wire';
 import type { HostAnswer, HostResource, PageOffer, ToolHost } from '../../src/agent/exec/tool-host';
 import type { HostTool } from '../../src/agent/tools';
+import { MAX_IMPORT_BYTES } from '../../src/io/save/admission/limits';
+import { liveFileTools, type FileCall } from './live-files.mts';
 import type { OwnTool, SessionHandle } from './server-core.mts';
 
 /** The sites whose pages the program answers: each deployment's own address and the address its releases are checked at. */
@@ -32,15 +34,19 @@ const DEV_ORIGIN = /^http:\/\/(localhost|127\.0\.0\.1)(:\d{1,5})?$/;
 /** The program by the names a browser on this machine reaches it under; any other `Host` is a name pointed here from outside. */
 const OWN_HOST = /^(127\.0\.0\.1|localhost)(:\d{1,5})?$/;
 
-/** The most a request's body may be, in bytes: an answer can carry a picture of the map. */
-const LIVE_BODY_BYTES = 24 * 1024 * 1024;
+/** The file mode's tool that hands its map to the linked tab. */
+const SEND_TOOL = 'session_send_to_tab';
+
+/** The most a request's body may be, in bytes: an answer can carry a picture of the map, or a file as large as an import
+ *  reads, written as text inside the answer's JSON. */
+const LIVE_BODY_BYTES = 2 * MAX_IMPORT_BYTES;
 /** How long a call waits for the tab's answer, the user's included, in ms. */
 const CALL_WAIT_MS = 10 * 60_000;
 /** How long a listing or a reading waits for the tab, in ms. */
 const READ_WAIT_MS = 30_000;
 
 const NOT_CONNECTED = `No ${APP_NAME} tab is connected to this server. Call ${CONNECT_TOOL} for the pairing code and what the user does with it.`;
-const TAB_GONE = `Not answered: the ${APP_NAME} tab stopped answering, so the connection has ended. What this call may have changed is on the map in the tab. Tell the user; ${CONNECT_TOOL} gives the pairing code to connect again.`;
+const TAB_SILENT = `Not answered: the ${APP_NAME} tab stopped answering, most likely because it is in the background or the computer was asleep. The connection stands and goes on by itself once the tab answers again, with no new code. What this call may have changed is on the map in the tab. Tell the user, and call again once they are back in the tab.`;
 const TAB_ENDED = `Not answered: the connection was ended in ${APP_NAME}. Tell the user; ${CONNECT_TOOL} gives the pairing code to connect again.`;
 const TAB_REPLACED = `Not answered: another ${APP_NAME} tab was connected in this one's place. Read the tool list again and go on there if the user wants it.`;
 /** How long a pairing the page opened waits for the page's proof, in ms, and how many may wait at once. */
@@ -61,6 +67,12 @@ interface LiveOptions {
   offer: PageOffer;
   /** The secret's source, eight bytes a start. */
   random?: () => Uint8Array;
+  /** The map of a file mode session run with this link (`file.mts`), as a map file, so a tool hands it to the tab; with
+   *  it, the session carries only the link and its own tools, and its instructions speak of the link alone. */
+  sessionMap?: () => { text: string; name: string } | { refusal: string };
+  /** The directories the file tools read and write in, by their real paths (`live-files.mts:liveDirs`); none, and
+   *  files pass only as text in the calls. */
+  dirs?: readonly string[];
 }
 
 /** One request to the program's port, as the listener read it. */
@@ -95,6 +107,10 @@ interface Paired {
   /** Releases the poll held open, where one is. */
   release?: () => void;
   away?: ReturnType<typeof setTimeout>;
+  /** The tab has sent no poll for `PAGE_AWAY_MS`: frozen, asleep or closed without a word. Its calls are answered at
+   *  once until it polls again, which it does on the same session; a closed tab's session stands until another page
+   *  pairs or the program ends. */
+  silent: boolean;
 }
 
 /** Whether two texts are the same bytes, in time that does not tell where they differ; texts of unequal byte length are not. */
@@ -179,16 +195,23 @@ export function createLiveSession(opts: LiveOptions): {
     changed();
   }
 
-  /** Starts the wait for the tab's next poll; a tab silent past it is read as gone. */
+  /** Starts the wait for the tab's next poll; a tab silent past it answers nothing until it polls again. */
   function expectPoll(session: Paired): void {
     clearTimeout(session.away);
-    session.away = setTimeout(() => end(session, TAB_GONE), PAGE_AWAY_MS);
+    session.away = setTimeout(() => {
+      if (paired !== session) return;
+      session.silent = true;
+      session.release?.();
+      for (const pending of [...session.pending.values()]) pending.settle({ lost: TAB_SILENT });
+      changed();
+    }, PAGE_AWAY_MS);
   }
 
   /** Puts one ask to the tab and waits for its result: what the tab answered, or the words for why it did not. */
   function put(make: (id: number) => LiveAsk, waitMs: number, signal?: AbortSignal): Promise<Outcome> {
     const session = paired;
     if (!session) return Promise.resolve({ lost: NOT_CONNECTED });
+    if (session.silent) return Promise.resolve({ lost: TAB_SILENT });
     if (signal?.aborted) return Promise.resolve({ lost: WITHDRAWN });
     return new Promise((resolve) => {
       const id = ++minted;
@@ -219,6 +242,25 @@ export function createLiveSession(opts: LiveOptions): {
     });
   }
 
+  /** A call's outcome as its caller is answered, with the file the tab handed out beside it. */
+  function answered(outcome: Outcome): { answer: HostAnswer; file?: string } {
+    if ('lost' in outcome) return { answer: { content: outcome.lost, isError: true } };
+    const result = outcome.got;
+    if ('failed' in result) return { answer: { content: String(result.failed).slice(0, 2_000), isError: true } };
+    const answer = 'answer' in result ? readAnswer(result.answer) : undefined;
+    if (!answer) return { answer: { content: `Not answered: ${APP_NAME} sent an answer this server cannot read.`, isError: true } };
+    return { answer, ...('file' in result && typeof result.file === 'string' ? { file: result.file } : {}) };
+  }
+
+  /** The tail of the calls that carry a file, which go to the tab one at a time: the page holds one file each way. */
+  let fileTurn: Promise<unknown> = Promise.resolve();
+  const fileCall: FileCall = (input, file) => {
+    // The page's app action, which runs the file command as a step of the agent's job.
+    const turn = fileTurn.then(async () => answered(await put((id) => ({ id, op: 'call', name: 'run_app_action', input, file }), CALL_WAIT_MS)));
+    fileTurn = turn.catch(() => undefined);
+    return turn;
+  };
+
   /** What the tab answered an ask with, or undefined where the program has only its own words for it. */
   const got = (outcome: Outcome): LiveResult | undefined => ('got' in outcome ? outcome.got : undefined);
   const host: ToolHost = {
@@ -229,11 +271,7 @@ export function createLiveSession(opts: LiveOptions): {
       return (result && 'tools' in result ? readTools(result.tools) : undefined) ?? opts.offer.tools;
     },
     async call(name, input, signal) {
-      const outcome = await put((id) => ({ id, op: 'call', name, input }), CALL_WAIT_MS, signal);
-      if ('lost' in outcome) return { content: outcome.lost, isError: true };
-      const result = outcome.got;
-      if ('failed' in result) return { content: String(result.failed).slice(0, 2_000), isError: true };
-      return ('answer' in result ? readAnswer(result.answer) : undefined) ?? { content: `Not answered: ${APP_NAME} sent an answer this server cannot read.`, isError: true };
+      return answered(await put((id) => ({ id, op: 'call', name, input }), CALL_WAIT_MS, signal)).answer;
     },
     async resources() {
       if (!paired) return opts.offer.resources;
@@ -291,7 +329,7 @@ export function createLiveSession(opts: LiveOptions): {
       if (due === undefined || typeof body.proof !== 'string' || !same(body.proof, due)) return reply(403, origin);
       // The page that holds the code now is the one the user means: a tab paired before gives way to it.
       if (paired) { replaced = paired.id; end(paired, TAB_REPLACED); }
-      const session: Paired = { id: randomBytes(16).toString('hex'), handle: `tab-${randomBytes(8).toString('hex')}`, asks: [], carried: new Set(), withdrawn: [], news: false, pending: new Map() };
+      const session: Paired = { id: randomBytes(16).toString('hex'), handle: `tab-${randomBytes(8).toString('hex')}`, asks: [], carried: new Set(), withdrawn: [], news: false, pending: new Map(), silent: false };
       paired = session;
       expectPoll(session);
       changed();
@@ -321,6 +359,10 @@ export function createLiveSession(opts: LiveOptions): {
     const due = (): LiveAsk[] => session.asks.filter((ask) => ask.id > seen);
     session.release?.();
     clearTimeout(session.away);
+    if (session.silent) {
+      session.silent = false;
+      changed();
+    }
     if (due().length === 0 && !session.news) {
       await new Promise<void>((resolve) => {
         const timer = setTimeout(resolve, POLL_HOLD_MS);
@@ -352,6 +394,21 @@ export function createLiveSession(opts: LiveOptions): {
     ].join('\n');
   };
 
+  const fileTools = liveFileTools(opts.dirs ?? [], fileCall);
+  const sessionMap = opts.sessionMap;
+  if (sessionMap) {
+    fileTools.push({
+      name: SEND_TOOL,
+      description: `Store the map in hand in this session in the connected ${APP_NAME} tab's map library as a new map, beside the map open there, which stays as it is; the user opens it from the library. It goes as the map file session_save_map writes, read as the app's Import map reads one and refused as it would refuse it. The user may be asked to approve it in the tab. It changes nothing on the map in hand and writes no file.`,
+      parameters: { type: 'object', properties: {}, additionalProperties: false },
+      readOnly: false,
+      run: async () => {
+        const file = sessionMap();
+        if ('refusal' in file) return { content: `Nothing was stored. ${file.refusal}`, isError: true };
+        return (await fileCall({ id: 'files.import_map', name: file.name }, { text: file.text })).answer;
+      },
+    });
+  }
   const tools: OwnTool[] = [{
     name: CONNECT_TOOL,
     description: `Say whether a ${APP_NAME} tab is connected to this server, and how to connect one: it gives the pairing code the user types in ${APP_NAME} and a link that opens ${APP_NAME} with the code filled in. Call it first, and whenever another tool answers that no tab is connected. It reads and changes nothing on the map.`,
@@ -359,16 +416,24 @@ export function createLiveSession(opts: LiveOptions): {
     readOnly: true,
     run: async () => ({
       isError: false,
-      content: paired
-        ? `A ${APP_NAME} tab is connected. The tools and resources in this server's lists work on its map now; your work shows in the tab as a job the user can stop or take back.`
+      content: paired?.silent
+        ? `A ${APP_NAME} tab is connected but has stopped answering, most likely because it is in the background or the computer was asleep; the connection goes on by itself once it answers again. If the user closed that tab, they connect another the same way:\n${howTo()}`
+        : paired
+        ? sessionMap
+          ? `A ${APP_NAME} tab is connected. ${fileTools.map((tool) => tool.name).join(', ')} work with it now, each as a step of a job in the tab the user can stop.`
+          : `A ${APP_NAME} tab is connected. The tools and resources in this server's lists work on its map now; your work shows in the tab as a job the user can stop or take back.`
         : howTo(),
     }),
-  }];
+  }, ...fileTools];
 
-  const instructions = [
+  const linkInstructions = [
+    `This server also links to the user's ${APP_NAME} browser tab. Call ${CONNECT_TOOL} for the pairing code and the links to show the user, who connects there. Once a tab is connected, ${SEND_TOOL} stores the map in hand in the tab's map library as a new map, and ${fileTools.filter((tool) => tool.name !== SEND_TOOL).map((tool) => tool.name).join(', ')} move the app's own map files, Share Images and blueprint files between the tab and you. Each is a step of a job in the tab: the user may be asked there to approve it, a file goes out only once the user accepts the export notice, and one that comes in lands in the browser's library beside what is open. A path names a file inside ${(opts.dirs ?? []).join(', ')}, or a file passes in the call.`,
+  ].join('\n');
+  const instructions = sessionMap ? linkInstructions : [
     `${APP_NAME} plans maps for the game ${GAME_NAME}. This server works on the map open in the user's ${APP_NAME} browser tab, with the ${APP_NAME} assistant's own tools: every edit is judged by the game's building rules, and one they refuse comes back as an error that says why. The server holds no map itself.`,
     `The tools and resources are listed from the start and work once a tab is connected. Call ${CONNECT_TOOL} first: it gives the pairing code and the links to show the user, where a link opens ${APP_NAME} with the code filled in and the user connects there. Until then every other tool answers with the same code and links and runs nothing. The connected tab's own lists then stand in place of these, and a call is passed to the tab by name whichever list you read.`,
     'Your work shows in the tab as a job. The user may be asked there to approve an edit, and the call waits for their answer; they may decline it, stop the work or take it back. An answer that says a call was declined or the work was stopped means what it says: tell the user and ask before you go on.',
+    `${fileTools.map((tool) => tool.name).join(', ')} move the app's own map files, Share Images and blueprint files between the tab and you, as steps of the same job: a file goes out only once the user accepts the export notice in the tab, and one that comes in lands in the browser's library beside what is open. ${(opts.dirs ?? []).length > 0 ? `A path names a file inside ${(opts.dirs ?? []).join(', ')}, or a file passes as text.` : 'A file passes as text: this server was started with no --dir, so it names no file on disk.'}`,
     'The resources are what the assistant itself reads: the map in hand, the catalogue with every item id, the rules and the traits, the skills, and the script kit, which to read before the first run_script.',
   ].join('\n');
 
@@ -388,7 +453,7 @@ export function createLiveSession(opts: LiveOptions): {
       description: `The handle of the connected ${APP_NAME} tab, as ${CONNECT_TOOL} gives it once a tab is connected.`,
       says: (current) => `The connected tab's handle is ${current}: pass it as "handle" to every other tool.`,
       stale: `Not run: no connected tab has that handle. The connection it named has ended, another tab took its place, or none was named. Call ${CONNECT_TOOL} for the handle that stands.`,
-      rule: `Every tool but ${CONNECT_TOOL} takes "handle", which names the connected tab: ${CONNECT_TOOL} gives it once a tab is connected, and each connection has a new one. The map's reading is listed under it.`,
+      rule: `Every tool but ${CONNECT_TOOL} and the file tools (${fileTools.map((tool) => tool.name).join(', ')}) takes "handle", which names the connected tab: ${CONNECT_TOOL} gives it once a tab is connected, and each connection has a new one. The map's reading is listed under it.`,
     },
     close() { if (paired) end(paired, TAB_ENDED); },
   };

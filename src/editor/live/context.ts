@@ -24,6 +24,7 @@ import { batchStore, useEditorStore } from '../../state/store';
 import type { ParkedEditor, PlanetSession } from '../../state/slices/planet-session';
 import { parkedFields } from '../../state/slices/planet-session';
 import { createGridState } from '../../core/model/planet/template';
+import { leaveTabMap } from './leave-map';
 
 /** The live editor, or null before a map is loaded. */
 export function currentEditor(): EditContext | null {
@@ -66,6 +67,7 @@ export function parkLiveEditor(camera2d: ParkedEditor['camera2d'], camera3d: Par
   return {
     gridState: s.gridState,
     executor: s.commandExecutor,
+    exportedAt: s.exportedAt,
     selection: s.selection,
     regions: s.regions,
     ...parkedFields(s),
@@ -117,13 +119,54 @@ export function restoreParkedMap(parked: ParkedEditor): void {
   });
 }
 
+/**
+ * Lays the map `open` installs behind the planet session in progress, in place of the map parked
+ * there: the canvas steps aside by identity while `open` runs, the map it installed is parked at
+ * rest with the cameras and the view the session parked, and the canvas comes back over it with its
+ * own history, so the planet being drawn is as it stood. False, with nothing changed, outside a session.
+ */
+export function relayParkedMap(open: () => void): boolean {
+  const session = useEditorStore.getState().planetSession;
+  if (!session) return false;
+  batchStore(() => {
+    const canvas = parkLiveEditor(null, null);
+    if (!canvas) return;
+    // No session stands while the map is the live one, so nothing that follows the canvas reads it.
+    useEditorStore.getState().setPlanetSession(null);
+    open();
+    useEditorStore.getState().setEditMode({ mode: null });
+    const laid = parkLiveEditor(session.parked.camera2d, session.parked.camera3d);
+    const store = useEditorStore.getState();
+    store.restoreEditMode(canvas.editMode);
+    store.restoreParkedEditor(canvas);
+    store.setViewMode(canvas.viewMode);
+    // Setting a session shows its review again; one the visitor had put away stays away.
+    const reviewShown = store.planetReviewShown;
+    store.setPlanetSession({ ...session, parked: laid ? { ...laid, viewMode: session.parked.viewMode } : session.parked });
+    store.setPlanetReviewShown(reviewShown);
+  });
+  return true;
+}
+
 /** The editor as one port: both halves, backed by the live store. */
 export type EditorPort = MapPort & SessionPort;
 
-/** The live editor's port, which the shell hands to the operations. */
+/** The port a stored map opens through: the map installs as it is, and whoever opens it binds the
+ *  tab to its record (`opening/restore.ts`). */
+export const storedMapPort: MapPort = { install: installMap, installLoaded: installLoadedMap };
+
+/** The live editor's port, which the shell hands to the operations. A map it opens is another map
+ *  than the tab's: the tab leaves its map first (`leave-map.ts:leaveTabMap`), so the map that was open
+ *  stays stored and the one that opens becomes a record of its own. */
 export const editorPort: EditorPort = {
-  install: installMap,
-  installLoaded: installLoadedMap,
+  install: (template, registry) => {
+    leaveTabMap();
+    installMap(template, registry);
+  },
+  installLoaded: (state, registry) => {
+    leaveTabMap();
+    installLoadedMap(state, registry);
+  },
   live: currentEditor,
   events: editorEventBus,
   planetSession: currentPlanetSession,

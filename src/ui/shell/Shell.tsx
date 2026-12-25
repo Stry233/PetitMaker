@@ -37,17 +37,18 @@ import { sessionModeArt } from './frame';
 import { CornerActions } from './controls/corner/CornerActions';
 import { ModeBar } from './controls/modes/ModeBar';
 import { AssistantBlock, ENTRANCE_CHAR_W, ModeRow, useChromeSwap } from './controls/modes/ModeRow';
-import { FrameLayoutProvider, useFrameLayout } from './frame-layout';
+import { BAR_PANEL_DRAG_VAR } from './bars/shelf/ShelfBand';
+import { FrameLayoutProvider, useFrameLayout, usePlanGlide } from './frame-layout';
 import { MapLayer } from './map-layer';
 import { useLayoutShape } from '../design/input-mode';
-import { TOP_ROW_END_VAR, UPRIGHT_EDGE_LEFT_VAR, UPRIGHT_EDGE_RIGHT_VAR, WIDE_SECOND_ROW_VAR } from '../chrome/notices/toast-band';
+import { LOWER_REACH_GLIDE_VAR, LOWER_REACH_VAR, TOP_ROW_END_VAR, UPRIGHT_EDGE_LEFT_VAR, UPRIGHT_EDGE_RIGHT_VAR, WIDE_SECOND_ROW_VAR } from '../chrome/notices/toast-band';
 import { PlanetNameplate } from './planet/PlanetNameplate';
 import { RepairPlate } from './planet/RepairPlate';
 import { useFramePose } from '../session/readings/use-frame-pose';
 import { Rail } from './Rail';
 import { useDockDriver } from './dock/use-dock';
 import { useEditorShortcuts } from './use-editor-shortcuts';
-import { useRestoreOffer } from './use-restore-offer';
+import { useRestoreNoteAlone, useRestoreOffer } from './use-restore-offer';
 import { useShellEngagedSource } from '../session/standings/engagement';
 import { ShellCommandsContext, useShellCommands } from './use-shell-commands';
 import { SCALE, ZOOM } from './units';
@@ -201,9 +202,10 @@ function RestoreOffer({ busy, inSession, splashActive }: {
   const engaged = useEditorStore((s) => shellEngagedIn(s, busy));
   useShellEngagedSource(preview ? null : engaged);
   const offer = useRestoreOffer(!preview);
+  const noteAlone = useRestoreNoteAlone();
   return (
     <AnimatePresence>
-      {offer && shown && !preview && <RestoreShelf key="restore" state={offer.state} splashActive={splashActive} />}
+      {(offer || noteAlone) && shown && !preview && <RestoreShelf key="restore" state={offer?.state ?? null} splashActive={splashActive} />}
     </AnimatePresence>
   );
 }
@@ -218,10 +220,21 @@ function BandVars() {
   const layout = useFrameLayout();
   const upright = layout?.shape === 'portrait';
   const toChrome = (px: number) => `${px * ZOOM}px`;
+  // The bar's edge as the band draws it (`bars/shelf/ShelfBand.tsx`): under a held handle it follows
+  // the finger past React, and any other change of it glides unless the window's size made it. The
+  // transition is published at rest too, so it stands before the change that glides on it.
+  const held = !!layout?.barPanel?.following;
+  const glide = usePlanGlide('shell.bar.expand')(['bottom', 'height']);
+  const reach = layout ? toChrome(layout.modeRow.band + (layout.barPanel?.height ?? 0)) : '0px';
   useRootCssVars(!layout ? {} : {
     [TOP_ROW_END_VAR]: toChrome(layout.panel.top),
     ...(upright
-      ? { [UPRIGHT_EDGE_LEFT_VAR]: toChrome(layout.edgeLeft), [UPRIGHT_EDGE_RIGHT_VAR]: toChrome(layout.edgeRight) }
+      ? {
+        [UPRIGHT_EDGE_LEFT_VAR]: toChrome(layout.edgeLeft), [UPRIGHT_EDGE_RIGHT_VAR]: toChrome(layout.edgeRight),
+        // A notice at the lower edge stands on the bar and on the panel open on it, and rides their edge.
+        [LOWER_REACH_VAR]: held ? `calc(${reach} + var(${BAR_PANEL_DRAG_VAR}, 0px) * ${ZOOM})` : reach,
+        ...(glide && !held ? { [LOWER_REACH_GLIDE_VAR]: glide } : null),
+      }
       : { [WIDE_SECOND_ROW_VAR]: toChrome(layout.railTop) }),
   });
   return null;

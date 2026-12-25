@@ -22,11 +22,12 @@ import { useReadingT } from '../../session/readings/use-reading';
 import { useUiPreview } from '../../design/preview';
 import { useCurrentInputMode, useLayoutShape, useTouchMode } from '../../design/input-mode';
 import { useViewportSize } from '../../design/scale';
-import { viewportBleed } from '../../../platform/device/viewport-space';
+import { viewportBleed } from '../../../platform/device/viewport/viewport-space';
 import { framerMotion, outMotion } from '../../design/motion';
 import { MOTIONS } from '../../design/motion/registry';
 import { useTransition } from '../../design/motion/use-motion';
 import { cursors, radii } from '../../design/styles';
+import { KeyCap } from '../../primitives/marks/KeyCap';
 import { roleFont } from '../../design/text-weight';
 import { skin, WINDOW_ICON_BUTTON, windowFooterTertiary, windowTitle } from '../../design/window-skin';
 import { ActionButton } from '../../primitives/controls/ActionButton';
@@ -96,16 +97,6 @@ export function useDeckLayout(rest = 0) {
   return { form, tall, zoom, cardW, maxH, foot, reelW, reelH, enlarged, dotsRow, short: h < SHORT_WINDOW_H, narrow: w < NARROW_WINDOW_W };
 }
 
-function KeyCap({ children }: { children: ReactNode }) {
-  return (
-    <span style={{
-      ...roleFont('chip'), minWidth: 22, height: 24, padding: '0 6px', boxSizing: 'border-box', borderRadius: radii.sm,
-      background: skin.plate, color: skin.plateInk, border: `1.5px solid ${skin.plateInk}`, borderBottomWidth: 3,
-      display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
-    }}>{children}</span>
-  );
-}
-
 /** A card's keys at their live bindings; a hint whose command has no key is left out. */
 function KeyHints({ hints, standIn = false }: { hints: readonly KeyHint[]; standIn?: boolean }) {
   const t = useReadingT();
@@ -117,7 +108,7 @@ function KeyHints({ hints, standIn = false }: { hints: readonly KeyHint[]; stand
     <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px 14px' }} data-testid={standIn ? undefined : 'tour-keys'}>
       {shown.map(({ hint, combos }) => (
         <span key={hint.labelKey} style={{ ...roleFont('chip'), color: skin.plateInk, display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-          <KeyCap>{combos.join(' ')}</KeyCap>
+          <KeyCap label={combos.join(' ')} />
           {t(hint.labelKey)}
         </span>
       ))}

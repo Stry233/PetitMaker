@@ -1,7 +1,7 @@
 import type { CSSProperties } from 'react';
 import { radii } from '../../design/styles';
 
-/** A round seat in the field (Send, the region, the expansion door), in px. */
+/** A round seat in the field (Send, Add, the expansion door), in px. */
 export const SEAT = 40;
 
 /** A seat's box: round, borderless and of the seat's size, keeping its place in the row. */

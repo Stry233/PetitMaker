@@ -49,6 +49,22 @@ describe('files from other versions', () => {
     expect(seen((await preview(exportJson(state))).preview.state)).toBe(seen(state));
   });
 
+  spec('EDIT-20', 'opens a map file holding road shapes the editor no longer makes with those tiles whole, and says nothing', async () => {
+    const text = fixture('road-cuts-retired.json');
+    const { preview: opened } = await preview(text, 'old.json');
+    expect(opened.warnings).toEqual([]);
+    const cut = (x: number, y: number) => [...opened.state.objects.values()].find((o) => o.position.x === x && o.position.y === y)?.corners;
+    // A lone tile cut round, cut straight and with both far corners cut; an end tile cut straight and
+    // with both far corners cut; a corner tile and an end tile of a checker surface cut round.
+    for (const [x, y] of [[102, 70], [106, 70], [110, 70], [103, 74], [107, 74], [110, 79], [103, 82]] as const) expect(cut(x, y), `${x},${y}`).toBeUndefined();
+    // An end tile's far corner round, and a corner tile's outer corner round and straight, as written.
+    expect([cut(111, 74), cut(102, 79), cut(106, 79)]).toEqual([
+      ['square', 'square', 'square', 'fan'], ['square', 'square', 'square', 'fan'], ['square', 'square', 'tri-NE', 'tri-NE'],
+    ]);
+    // Saved again, the map opens as it now stands.
+    expect(seen((await preview(exportJson(opened.state))).preview.state)).toBe(seen(opened.state));
+  });
+
   spec('FILE-35', 'opens a map file written with two-cell ramps with each ramp on its cliff and its run a cell further down', async () => {
     const text = fixture('ramp-footprints-v3.json');
     const { preview: opened } = await preview(text, 'old.json');
@@ -342,7 +358,18 @@ describe('files from other versions', () => {
     expect(outcome).toEqual({ status: 'failed', code: 'future-version', source: 'json' });
     if (outcome.status !== 'failed') return;
     expect(importToasts(outcome)).toEqual([{ text: translateFor('en', 'import.fail_future'), tone: 'error' }]);
-    expect(translateFor('en', 'import.fail_future')).toMatch(/update/i);
+    expect(translateFor('en', 'import.fail_future')).toMatch(/reload the page/i);
+  });
+
+  spec('FILE-11', 'opens a map file holding items this version does not know without them, saying how many were left out', async () => {
+    const w = builtMap();
+    const file = JSON.parse(exportJson(w.state, [])) as { objects: { id: string; catalogId: string; x: number }[] };
+    const [first] = file.objects;
+    file.objects.push({ ...first!, id: 'later-1', catalogId: 'an-item-a-later-release-adds' }, { ...first!, id: 'later-2', catalogId: 'an-item-a-later-release-adds', x: first!.x + 2 });
+    const inspection = await preview(JSON.stringify(file));
+    expect(seen(inspection.preview.state)).toBe(seen(w.state));
+    const outcome = inspection.commit(installInto().deps);
+    expect(importToasts(outcome)).toContainEqual({ text: translateFor('en', 'import.warn_unknown_items', { n: 2 }), tone: 'error' });
   });
 
   spec('FILE-14', 'opens every retired road of a released map file as the item that replaced it', async () => {

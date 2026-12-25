@@ -15,7 +15,9 @@ export interface CanonicalSave {
   objects: SaveObject[];
 }
 
-/** Deterministic object sort key independent of runtime ids. */
+/** Deterministic object sort key independent of runtime ids. Its text orders the canonical bytes the
+ *  content hash covers, so it never changes; `admission/admission.ts:standingKey` joins the same
+ *  fields to find two records that stand as one. */
 function objKey(o: SaveObject): string {
   return [o.x, o.y, o.catalogId, o.rotation, o.elevation ?? '', o.spanLength ?? '', o.corners ?? '', o.patchOnly ? 1 : 0].join('|');
 }

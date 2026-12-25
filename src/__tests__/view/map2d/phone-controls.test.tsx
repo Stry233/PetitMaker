@@ -23,7 +23,7 @@ beforeEach(() => {
 afterEach(cleanup);
 
 it('mounts the 2D view on a phone without adding a button to the page', () => {
-  render(<PixiCanvas reveal={{ duration: 0 }} />);
+  render(<PixiCanvas reveal={{ duration: 0 }} viewSwitch={{ fadeMs: 0, keepBuilt: false }} />);
   expect(document.querySelector('canvas')).not.toBeNull();
   expect([...document.querySelectorAll('button')].map((button) => button.title)).toEqual([]);
 });

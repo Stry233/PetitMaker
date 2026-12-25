@@ -99,13 +99,13 @@ function ImportCard({ change, onDragOver, onDrop, children }: {
   change: string;
   onDragOver: (e: DragEvent) => void;
   onDrop: (e: DragEvent) => void;
-  children: (fit: { stacked: boolean; gliding: boolean }) => ReactNode;
+  children: (fit: { stacked: boolean }) => ReactNode;
 }) {
   const stacked = useRoomColumns(STACK_BELOW_ROOM) === 1;
   const body = useSizeGlide<HTMLDivElement>({ change: `${change}|${stacked}`, axis: 'height', motionId: 'modal.resize' });
   return (
     <div ref={body.ref} data-testid="planet-import" style={body.gliding ? { ...windowColumn, overflow: 'hidden' } : windowColumn} onDragOver={onDragOver} onDrop={onDrop}>
-      {children({ stacked, gliding: body.gliding })}
+      {children({ stacked })}
     </div>
   );
 }
@@ -217,7 +217,7 @@ export function PlanetImportWindow(
   return (
     <>
     <ModalShell helpTarget={{ page: 'planet' }} open={open} onClose={close} size="panel" width={width} cardStyle={cardStyle} backdropStyle={backdropStyle} ariaLabel={title}>
-      <ImportCard change={`${open}|${step}|${failure}|${locale}`} onDragOver={dragOver} onDrop={drop}>{({ stacked, gliding }) => (<>
+      <ImportCard change={`${open}|${step}|${failure}|${locale}`} onDragOver={dragOver} onDrop={drop}>{({ stacked }) => (<>
         <div style={{ ...windowColumn, position: 'relative' }}>
           <AnimatePresence mode="popLayout" initial={false}>
             <PlanetStep key={step}>
@@ -226,7 +226,7 @@ export function PlanetImportWindow(
                 close={{ label: t('hint.close'), onPress: close }}>
                 {step !== 'choose' && step !== 'scanning' && <span data-testid="planet-import-beta" style={titleTag}>{t('app.beta')}</span>}
               </WindowHeader>
-              <WindowBody clipped={gliding}>
+              <WindowBody>
                 {step === 'choose' && (
                   <Choices>{(pairStacked) => (<>
                     {SUPPORTS_JSON_FILES && onPickFile && (
@@ -250,7 +250,7 @@ export function PlanetImportWindow(
         </div>
         <WindowFooter style={{ marginTop: 18 }}
           cancel={(
-            <ActionButton appearance="tertiary" hoverFill={skin.inset} data-testid="planet-import-cancel" onClick={step === 'scanning' ? cancel : close}>
+            <ActionButton appearance="tertiary" data-testid="planet-import-cancel" onClick={step === 'scanning' ? cancel : close}>
               {t('delete.cancel')}
             </ActionButton>
           )}

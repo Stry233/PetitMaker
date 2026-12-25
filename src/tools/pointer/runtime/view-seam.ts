@@ -67,10 +67,9 @@ export interface PlacementPaint {
 /** A ghost's paint: a placement or the preview card. A tool reports validity; the view colours it. */
 export type GhostPaint = PlacementPaint | PreviewCell;
 
-/** A region's dimension guides: the edges they measure, in map cells, and the ink scale they draw at. */
+/** A region's size readout: the edges its rulers read, in map cells. */
 export interface RegionGuides {
   edges: CellEdges;
-  scale: number;
 }
 
 /** An area someone is at work on, drawn as a plan zone: its cells on the placement grid, a plan
@@ -98,6 +97,9 @@ export interface ViewProjection {
   /** Camera-facing annotation labels use their rendered screen bounds, including a miss. */
   pickAnnotationLabel?(sx: number, sy: number): string | null;
   annotationLabelBox?(id: string): { x: number; y: number; w: number; h: number } | null;
+  /** The cell size a view that sizes its rulers by the map draws them for, in the ruler's css px;
+   *  a view without it draws them for a cell's size on screen. */
+  rulerCellPixels?(): number | undefined;
   /** Screen bounds of an object's body, or its surface footprint without a body. */
   objectScreenBox?(id: string): { x: number; y: number; w: number; h: number } | null;
 }
@@ -145,7 +147,7 @@ export interface ToolOverlay {
   /** One acknowledgement over every set, each on its own grid: one undo step can hold a terrain
    *  change and an object change, and the two lie on different grids. */
   flashCommit(sets: readonly CellSet[], opts?: { color?: number }): void;
-  /** The region's wash, with its dimension guides when `guides` is given. */
+  /** The region's wash, with the rulers that read its size when `guides` is given. */
   showBuildableRegion(cells: CellSet, guides?: RegionGuides): void;
   clearBuildableRegion(): void;
   /**

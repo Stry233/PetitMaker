@@ -17,7 +17,7 @@ import { RoadRegionCache, roadSurfaceTiles } from '../../../shared/road/region-c
 import { roadFeatherOutline } from '../../../shared/road/feather';
 import { roadBandLayout, roadMaterialReady, type RoadMaterialPatch } from '../../../shared/road/material';
 import { RoadBuildCache } from '../../../shared/road/build-cache';
-import { carriedRoadSurfaces, standingRoadSurfaces } from '../../../shared/road/flight';
+import { carriedRoadSurface, standingRoadSurfaces } from '../../../shared/road/flight';
 import type { Pt } from '../../../shared/terrain/quadrant-poly';
 import { cellCornerWorld, surfaceY, ROAD_DECAL_LIFT } from '../coords';
 import { hexToRgb01, objectColor, type Rgb } from '../../draw/palette';
@@ -268,9 +268,7 @@ export function buildRoadTrimMeshes(
     }
     const key = `${region.signature}#${flying.map((o) => o.id).sort().join(',')}`;
     for (const standing of cache.standing.get(key, () => standingRoadSurfaces(region, carried, roads))) drawSurface(standing, y);
-    for (const member of flying) {
-      for (const surface of carriedRoadSurfaces(member, roads)) drawSurface(surface, y, offsets!.get(member.id));
-    }
+    for (const member of flying) drawSurface(carriedRoadSurface(member, roads), y, offsets!.get(member.id));
   }
   cache.finish();
   const out = [...parts.values()].filter((p) => p.mesh.positions.length > 0);

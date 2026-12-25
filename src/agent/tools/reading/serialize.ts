@@ -28,9 +28,9 @@ export const REGION_CAP = 45;
 // tracks the elevation ceiling.
 const WATER_GLYPH_MAX = String.fromCharCode(65 + ELEVATION_MAX);
 
-// A buildable zone is marked buildable, and the rim unbuildable because it draws as land.
+// A buildable zone is marked buildable, and the rim by what may stand on it, since it draws as land.
 const zoneLegend = (zone: CellZone): string =>
-  `${zoneGlyph(zone)} ${zoneName(zone)}${isBuildableZone(zone) ? ' (buildable)' : isRimZone(zone) ? ' (unbuildable)' : ''}`;
+  `${zoneGlyph(zone)} ${zoneName(zone)}${isBuildableZone(zone) ? ' (buildable)' : isRimZone(zone) ? ' (items that may stand on sand)' : ''}`;
 const ANCHOR = anchorTerm();
 
 /** A cell resting partly on water. */

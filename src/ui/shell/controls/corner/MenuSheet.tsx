@@ -7,6 +7,7 @@
 import type { RefObject } from 'react';
 import { useT } from '../../../../i18n/context';
 import type { ModalId } from '../../../../state/store';
+import { PLANET_ENTRY } from '../../../../state/slices/shell';
 import type { FramePose } from '../../../../state/session/frame-pose';
 import { sessionOffers, sessionOpens } from '../../../../state/session/session-offer';
 import { useFramePose } from '../../../session/readings/use-frame-pose';
@@ -26,7 +27,7 @@ type RowHelp = { page: HelpPageId; anchor?: string };
 type MenuRow = ({ modal: ModalId; labelKey: I18nKey } | { command: string }) & { help?: RowHelp; rule?: boolean };
 
 const ROWS: readonly MenuRow[] = forEdition<MenuRow>([
-  { modal: 'newProject', labelKey: 'modal.new_title', help: { page: 'planet' } },
+  { modal: PLANET_ENTRY, labelKey: 'modal.new_title', help: PLANET_ENTRY === 'maps' ? { page: 'save', anchor: 'save-maps' } : { page: 'planet' } },
   // The Import window reads map pictures in every build that has it.
   { modal: 'import', labelKey: 'import.title', help: { page: 'save' }, needs: 'pictureImport' },
   { modal: 'settings', labelKey: 'modal.settings_title', help: { page: 'settings' }, rule: true },

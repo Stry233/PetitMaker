@@ -31,4 +31,11 @@ export const GENERATION_STYLE = {
    * set in a garden) keeps its ground.
    */
   pavedFloors: { share: 0.75, minFrontage: 0.2 },
+  /**
+   * The room automatic builders give a building, which no rule asks of a placement, in cells:
+   * `apart` open between two buildings, and before a house's door side land at the house's layer
+   * for `forecourt.level` before any drop, with neither higher ground nor water nearer than
+   * `forecourt.open`.
+   */
+  buildingRoom: { apart: 1, forecourt: { level: 1.5, open: 2.5 } },
 } as const;

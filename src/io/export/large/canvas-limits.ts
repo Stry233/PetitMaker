@@ -48,8 +48,8 @@ function measureCanvasLimits(probe: (w: number, h: number) => boolean): CanvasLi
 
 let measured: CanvasLimits | null = null;
 
-/** This device's ceiling, measured on first use and kept: the probe allocates real pixels, and the
- *  answer cannot change within a session. */
+/** This device's ceiling, measured on first use and kept: the probe allocates real pixels. Only a
+ *  picture that came out unusable lowers it (`lowerCanvasLimits`). */
 export function deviceCanvasLimits(): CanvasLimits {
   if (measured) return measured;
   measured = typeof document === 'undefined' ? CANVAS_LIMITS : measureCanvasLimits(probeCanvas2d);
@@ -70,3 +70,12 @@ export function layoutWithinDevice<T extends { width: number; height: number }>(
   const least = layout(CANVAS_FLOOR);
   return roomy.width === least.width && roomy.height === least.height ? roomy : layout(deviceCanvasLimits());
 }
+
+/** Drops this session's ceiling to the floor after a canvas produced an unusable picture: a probe
+ *  passes while memory is free, and a GPU that lost one large canvas loses the next one too. */
+export function lowerCanvasLimits(): void {
+  const now = deviceCanvasLimits();
+  measured = { maxDim: Math.min(now.maxDim, CANVAS_FLOOR.maxDim), maxArea: Math.min(now.maxArea, CANVAS_FLOOR.maxArea) };
+}
+
+export function __resetCanvasLimits(): void { measured = null; }

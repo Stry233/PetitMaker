@@ -88,7 +88,7 @@ The project grants permission only within its authority. Ownership and permitted
 
 JSON saves contain map data. The Planning annotations option is enabled by default; turning it off excludes annotation data. Depending on your selections, these files may also include notes, generation details, provenance, undo history and editor state. A file with undo history may retain earlier content that is no longer visible on the current map.
 
-When Importability is enabled and code generation succeeds, a share image includes a PetitGlyph map code. Anyone holding the image may recover its map and annotations, including annotations hidden from the picture. Show notes affects the rendered picture only. To share the picture alone, choose Plain image or turn off Importability.
+When you choose Share Image and PetitGlyph ribbon generation succeeds, a share image includes that ribbon. Anyone holding the image may recover its map and planning annotations, including annotations not shown in the picture. Turning off Show notes affects only the picture display; to share only the picture, choose Plain image.
 
 A plain image still shows its visible text and designs. Choose recipients and publication settings based on the information the file actually contains. Sharing a file with recoverable map data does not itself grant the recipient a copyright license to adapt or distribute the work. You may separately specify permission to adapt or republish your work.
 
@@ -106,7 +106,7 @@ For violations within our control, we may take necessary and proportionate measu
 
 Autosave helps restore progress in the current browser; it is not an independent backup. Browser cleanup, private browsing, storage failures, device damage or accidental actions can cause data loss. We hold no cloud copy from which to restore your work.
 
-For long-term storage or editing on another device, export a JSON save and review the additional sections included. If you use a share image as a backup, confirm that it contains a usable map code and retain the original file. Plain images cannot restore an editable map.
+For long-term storage or editing on another device, export a JSON save and review the additional sections included. If you use a share image as a backup, confirm that it contains a usable PetitGlyph ribbon and retain the original file. Plain images cannot restore an editable map.
 
 ## 10. Functional Limits and Warranties
 

@@ -91,13 +91,31 @@ describe('corner cuts', () => {
     expect(run(w, trimTerrainCommand(c.x, c.y + 1, ['square', 'tri-SW', 'square', 'square'])).ok).toBe(true);
   });
 
-  spec('V-CUT-01', 'refuses a cut on a road joined on opposite sides and takes it on the road at the end of the row', () => {
+  spec('V-CUT-01', 'refuses a cut on a road joined on opposite sides and takes one far corner round on the road at the end of the row', () => {
     const w = world();
     const c = w.openGround(5, 3);
-    const roads = [0, 1, 2].map((i) => placed(w, 'path-blue-board', c.x + 1 + i, c.y + 1));
+    const roads = [0, 1, 2].map((i) => placed(w, 'path-overgrown-dirt', c.x + 1 + i, c.y + 1));
     const before = w.fingerprint();
-    expect(run(w, trimRoadCommand(roads[1]!, c.x + 2, c.y + 1, ['fan', 'square', 'square', 'square'])).refusedBy).toEqual(['V-CUT-01']);
+    expect(run(w, trimRoadCommand(roads[1]!, c.x + 2, c.y + 1, ['square', 'square', 'square', 'fan'])).refusedBy).toEqual(['V-CUT-01']);
+    expect(run(w, trimRoadCommand(roads[2]!, c.x + 3, c.y + 1, ['square', 'fan', 'square', 'fan'])).refusedBy, 'both far corners').toEqual(['V-CUT-01']);
+    expect(run(w, trimRoadCommand(roads[2]!, c.x + 3, c.y + 1, ['tri-SE', 'tri-SE', 'square', 'square'])).refusedBy, 'a straight cut').toEqual(['V-CUT-01']);
     expect(w.fingerprint()).toBe(before);
-    expect(run(w, trimRoadCommand(roads[2]!, c.x + 3, c.y + 1, ['square', 'fan', 'square', 'fan'])).ok).toBe(true);
+    expect(run(w, trimRoadCommand(roads[2]!, c.x + 3, c.y + 1, ['square', 'fan', 'square', 'square'])).ok).toBe(true);
+  });
+
+  spec('V-CUT-01', 'refuses any cut on a road standing alone and takes a round or a straight cut at the outer corner of a corner tile', () => {
+    const w = world();
+    const c = w.openGround(6, 4);
+    const lone = placed(w, 'path-overgrown-dirt', c.x, c.y);
+    const before = w.fingerprint();
+    for (const cut of [['square', 'square', 'square', 'fan'], ['square', 'fan', 'square', 'square'], ['tri-SE', 'tri-SE', 'square', 'square'], ['square', 'square', 'tri-NE', 'tri-NE']] as const) {
+      expect(run(w, trimRoadCommand(lone, c.x, c.y, [...cut])).refusedBy, cut.join()).toEqual(['V-CUT-01']);
+    }
+    expect(w.fingerprint()).toBe(before);
+    // A corner tile joined on its west and its north: its outer corner is the lower right.
+    const bend = [[3, 2], [2, 2], [3, 1]].map(([dx, dy]) => placed(w, 'path-overgrown-dirt', c.x + dx!, c.y + dy!))[0]!;
+    expect(run(w, trimRoadCommand(bend, c.x + 3, c.y + 2, ['square', 'square', 'square', 'fan'])).ok, 'round').toBe(true);
+    expect(run(w, trimRoadCommand(bend, c.x + 3, c.y + 2, ['square', 'square', 'tri-NE', 'tri-NE'])).ok, 'straight').toBe(true);
+    expect(run(w, trimRoadCommand(bend, c.x + 3, c.y + 2, ['square', 'fan', 'square', 'square'])).refusedBy, 'a corner on a joined side').toEqual(['V-CUT-01']);
   });
 });

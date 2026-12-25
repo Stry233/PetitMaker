@@ -78,19 +78,19 @@ _为《[星布谷地](https://planet.mihoyo.com/home)》设计的地图规划工
 
 ## 绘制自己的星球
 
-除了内置星球，你还可以绘制自己的星球。从菜单打开「换一颗星球」，选择「新建星球」，即可在空白海面上塑造星球：「地面」把海面或沙滩画成草地，「沙滩」铺设沙滩，「水体」模式的画笔可以添加池塘，海岸会沿草地自动生成。友邻中心可以放在平整的草地上，也可以不放。点「完成」为星球命名，星球会保存到「我的星球」，之后可以重新编辑形状、重命名、复制，或在上面开始一张新地图。
+除了内置星球，你还可以绘制自己的星球。从菜单打开「换一颗星球」，选择「新建地图」，再选择「新建星球」，即可在空白海面上塑造星球：「地面」把海面或沙滩画成草地，「沙滩」铺设沙滩，「水体」模式的画笔可以添加池塘，海岸会沿草地自动生成。友邻中心可以放在平整的草地上，也可以不放。点「完成」为星球命名，星球会保存到「我的星球」，之后可以重新编辑形状、重命名、复制，或在上面开始一张新地图。
 
 「导出」会把已保存的星球下载为星球文件，「导入星球」会把星球文件加入「我的星球」。在自己的星球上制作的 JSON 存档和分享图片会一并带上这颗星球，因此在其他设备上导入地图或分享给朋友时，星球也会随之而来。
 
 ## 分享图片可以直接导入
 
 <div align="center">
-<img src="./media/share-map.zh.png" alt="谷地工坊的分享图：顶部是标题和一行说明，星球显示在带行列坐标的网格上，右侧是逐层缩略图，下方依次为四张 3D 视图和 PetitGlyph 色带，页脚标注导出日期与图片尺寸" width="480">
+<img src="./media/share-map.zh.png" alt="谷地工坊的分享图：顶部是标题和一行说明，星球显示在带行列坐标的网格上，右侧是逐层缩略图，下方依次为四张 3D 视图和 PetitGlyph 地图码，页脚标注导出日期与图片尺寸" width="480">
 </div>
 
 这张分享图包含完整的地图数据。**[下载原图](./media/share-map.zh.png)**（请保存图片文件，不要使用截图），然后将文件拖入 **[petitmaker.com.cn](https://petitmaker.com.cn/)** 的导入窗口，即可打开页首展示的「鱼松的爱心桃花岛」。其中的台地、水面和物品都会按原地图恢复。
 
-图片底部的色带称为 **PetitGlyph**，其中保存了地图和规划标注。纠错机制可以容忍一定程度的缩小和 JPEG、WebP 压缩。为保证分享可靠，请保留原始文件；发布平台的图片处理仍可能使地图码无法读取。导入时会先校验数据，再打开地图。此过程在浏览器本地完成，不会上传图片。
+图片底部的彩色马赛克图案称为 **PetitGlyph 地图码**，其中保存了地图和规划标注。纠错机制可以容忍一定程度的缩小和 JPEG、WebP 压缩。为保证分享可靠，请保留原始文件；发布平台的图片处理仍可能使地图码无法读取。导入时会先校验数据，再打开地图。此过程在浏览器本地完成，不会上传图片。
 
 需要独立备份时，可以导出 JSON 存档。「规划标注」默认开启，也可单独关闭；「备注」单独控制是否写入地图的标题和描述。普通图片无法恢复为可编辑地图。中国大陆站点与国际站点的浏览器存档相互独立，切换站点时可以通过文件导出、导入来转移地图。
 
@@ -192,7 +192,7 @@ npx -y petitmaker-mcp@latest
 node scripts/mcp/server.mts --dir /path/to/maps
 ```
 
-在这种方式下，程序只读写 `--dir` 指定的文件夹，不建立任何网络连接。保存的文件会放在打开的原文件旁边；启动时加上 `--in-place` 后，保存可以覆盖原文件。
+在这种方式下，程序只读写 `--dir` 指定的文件夹，不建立任何网络连接。保存的文件会放在打开的原文件旁边；启动时加上 `--in-place` 后，保存可以覆盖原文件。启动时再加上 `--link`，程序还会建立实时方式所用的本地连接：它像实时方式一样与打开的 PetitMaker 标签页配对，经玩家批准后，可以把正在编辑的地图作为新地图发送到该标签页。
 
 ## 实现原理
 
@@ -206,7 +206,7 @@ node scripts/mcp/server.mts --dir /path/to/maps
 以下四项设计约束说明了编辑器如何保证地图数据与操作结果的一致性。
 
 - **所有编辑使用同一条命令通道。** 画笔、生成器、内置智能体和你连接的外部智能体都会生成命令，每条命令均由同一个执行器（`core/commands/command-executor`）处理。规则可以在命令执行前拒绝无效操作，也会在一次笔画结束后检查最终状态，并在结果不符合规则时撤回无效改动。
-- **分享图只能完整导入。** PetitGlyph 色带存储地图数据，并使用 Reed-Solomon 纠错；其 SHA-256 覆盖规范地图和规划标注。导入过程会解码、重建并逐格比较数据；只有完整通过校验才会返回地图，否则会提示图片已损坏。校验在本地完成，无需上传图片。
+- **分享图只能完整导入。** PetitGlyph 地图码存储地图数据，并使用 Reed-Solomon 纠错；其 SHA-256 覆盖规范地图和规划标注。导入过程会解码、重建并逐格比较数据；只有完整通过校验才会返回地图，否则会提示图片已损坏。校验在本地完成，无需上传图片。
 - **完整的生成参数可以复现结果。** 在应用版本相同的前提下，配方号、生成方式和设置共同驱动带种子的随机数发生器（mulberry32），并列选择按索引决定。分享图不依赖重新运行生成算法，而是保存完整的规范地图；可选的配方记录仅用于说明地图的生成方式。
 - **自动化测试持续验证这些约束。** `npm run test:run` 覆盖规则集、编解码和生成器，其中一项测试会导入本页的分享图；如果图片无法还原地图，测试便会失败。
 
@@ -268,6 +268,7 @@ npm run build        # 生产构建
 
 <table align="center">
 <tr>
+<td align="center"><img src="../src/assets/team/fufulin.jpg" width="72" alt="芙芙琳 的头像"><br><sub><b>芙芙琳</b></sub></td>
 <td align="center"><a href="https://github.com/hi1049/PetitMapOverlay"><img src="../src/assets/team/hi1049.jpg" width="72" alt="hi1049 的头像"><br><sub><b>hi1049</b></sub></a></td>
 <td align="center"><a href="https://furinafans.com"><img src="../src/assets/team/huxiaotao.jpg" width="72" alt="HuXiaotao 的头像"><br><sub><b>HuXiaotao</b></sub></a></td>
 <td align="center"><a href="https://space.bilibili.com/215541807"><img src="../src/assets/team/215541807.jpg" width="72" alt="晶焰EXFire 的头像"><br><sub><b>晶焰EXFire</b></sub></a></td>
@@ -275,6 +276,7 @@ npm run build        # 生产构建
 <td align="center"><a href="https://github.com/Th1nhNg0"><img src="../src/assets/team/ngophuthinh.jpg" width="72" alt="Ngô Phú Thịnh 的头像"><br><sub><b>Ngô Phú Thịnh</b></sub></a></td>
 </tr>
 <tr>
+<td align="center"><a href="https://github.com/setobox"><img src="../src/assets/team/setobox.jpg" width="72" alt="Setobox 的头像"><br><sub><b>Setobox</b></sub></a></td>
 <td align="center"><a href="https://www.xiaohongshu.com/user/profile/62dc2383000000001f0067f2"><img src="../src/assets/team/shiruixi.jpg" width="72" alt="是瑞茜！ 的头像"><br><sub><b>是瑞茜！</b></sub></a></td>
 <td align="center"><a href="https://github.com/Tianbuyu-wwx"><img src="../src/assets/team/tianbuyu.jpg" width="72" alt="天不语 的头像"><br><sub><b>天不语</b></sub></a></td>
 <td align="center"><a href="https://space.bilibili.com/671142687"><img src="../src/assets/team/671142687.jpg" width="72" alt="星灭散落 的头像"><br><sub><b>星灭散落</b></sub></a></td>

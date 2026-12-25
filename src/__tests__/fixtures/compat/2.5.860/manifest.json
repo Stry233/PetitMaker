@@ -178,6 +178,18 @@
        }
       },
       "undoDepth": 11
+     },
+     "current": {
+      "migrations": [
+       "road-cuts"
+      ],
+      "digest": {
+       "objects": "c4934a2da5118fd1"
+      },
+      "undoDepth": 0,
+      "warnings": [
+       "dropped-section"
+      ]
      }
     },
     "json-min": {
@@ -197,6 +209,14 @@
        }
       },
       "undoDepth": 0
+     },
+     "current": {
+      "migrations": [
+       "road-cuts"
+      ],
+      "digest": {
+       "objects": "c4934a2da5118fd1"
+      }
      }
     },
     "share": {
@@ -214,6 +234,14 @@
         "objects": 56,
         "annotations": 0
        }
+      }
+     },
+     "current": {
+      "migrations": [
+       "road-cuts"
+      ],
+      "digest": {
+       "objects": "c4934a2da5118fd1"
       }
      }
     },
@@ -233,6 +261,15 @@
        }
       },
       "history": 11
+     },
+     "current": {
+      "migrations": [
+       "road-cuts"
+      ],
+      "digest": {
+       "objects": "c4934a2da5118fd1"
+      },
+      "history": 0
      }
     }
    }
@@ -522,6 +559,18 @@
        }
       },
       "undoDepth": 96
+     },
+     "current": {
+      "migrations": [
+       "road-cuts"
+      ],
+      "digest": {
+       "objects": "f126b9278e84a36a"
+      },
+      "undoDepth": 0,
+      "warnings": [
+       "dropped-section"
+      ]
      }
     },
     "json-min": {
@@ -541,6 +590,14 @@
        }
       },
       "undoDepth": 0
+     },
+     "current": {
+      "migrations": [
+       "road-cuts"
+      ],
+      "digest": {
+       "objects": "f126b9278e84a36a"
+      }
      }
     },
     "share": {
@@ -558,6 +615,14 @@
         "objects": 213,
         "annotations": 11
        }
+      }
+     },
+     "current": {
+      "migrations": [
+       "road-cuts"
+      ],
+      "digest": {
+       "objects": "f126b9278e84a36a"
       }
      }
     },
@@ -577,6 +642,15 @@
        }
       },
       "history": 60
+     },
+     "current": {
+      "migrations": [
+       "road-cuts"
+      ],
+      "digest": {
+       "objects": "f126b9278e84a36a"
+      },
+      "history": 0
      }
     },
     "planet": {
@@ -865,6 +939,20 @@
        }
       },
       "undoDepth": 0
+     },
+     "current": {
+      "migrations": [
+       "current-rules",
+       "game-ground",
+       "road-cuts"
+      ],
+      "digest": {
+       "cells": "2f393d5c39be75c8",
+       "objects": "fb27920768feeefd"
+      },
+      "warnings": [
+       "landmark-cleared"
+      ]
      }
     },
     "share": {
@@ -883,6 +971,20 @@
         "annotations": 11
        }
       }
+     },
+     "current": {
+      "migrations": [
+       "current-rules",
+       "game-ground",
+       "road-cuts"
+      ],
+      "digest": {
+       "cells": "2f393d5c39be75c8",
+       "objects": "fb27920768feeefd"
+      },
+      "warnings": [
+       "landmark-cleared"
+      ]
      }
     },
     "autosave": {
@@ -901,6 +1003,21 @@
        }
       },
       "history": 60
+     },
+     "current": {
+      "migrations": [
+       "current-rules",
+       "game-ground",
+       "road-cuts"
+      ],
+      "digest": {
+       "cells": "2f393d5c39be75c8",
+       "objects": "fb27920768feeefd"
+      },
+      "history": 0,
+      "warnings": [
+       "landmark-cleared"
+      ]
      }
     },
     "blueprint": {
@@ -2258,6 +2375,18 @@
        }
       },
       "undoDepth": 30
+     },
+     "current": {
+      "migrations": [
+       "road-cuts"
+      ],
+      "digest": {
+       "objects": "b679abfbcfd086e2"
+      },
+      "undoDepth": 0,
+      "warnings": [
+       "dropped-section"
+      ]
      }
     },
     "json-min": {
@@ -2277,6 +2406,14 @@
        }
       },
       "undoDepth": 0
+     },
+     "current": {
+      "migrations": [
+       "road-cuts"
+      ],
+      "digest": {
+       "objects": "b679abfbcfd086e2"
+      }
      }
     },
     "share": {
@@ -2294,6 +2431,14 @@
         "objects": 208,
         "annotations": 0
        }
+      }
+     },
+     "current": {
+      "migrations": [
+       "road-cuts"
+      ],
+      "digest": {
+       "objects": "b679abfbcfd086e2"
       }
      }
     },
@@ -2313,6 +2458,15 @@
        }
       },
       "history": 30
+     },
+     "current": {
+      "migrations": [
+       "road-cuts"
+      ],
+      "digest": {
+       "objects": "b679abfbcfd086e2"
+      },
+      "history": 0
      }
     }
    }
@@ -2513,6 +2667,20 @@
        }
       },
       "undoDepth": 69
+     },
+     "current": {
+      "migrations": [
+       "current-rules",
+       "game-ground"
+      ],
+      "digest": {
+       "cells": "fcdc2d358fca409b"
+      },
+      "undoDepth": 0,
+      "warnings": [
+       "dropped-section",
+       "landmark-cleared"
+      ]
      }
     },
     "json-min": {
@@ -2532,6 +2700,18 @@
        }
       },
       "undoDepth": 0
+     },
+     "current": {
+      "migrations": [
+       "current-rules",
+       "game-ground"
+      ],
+      "digest": {
+       "cells": "fcdc2d358fca409b"
+      },
+      "warnings": [
+       "landmark-cleared"
+      ]
      }
     },
     "share": {
@@ -2550,6 +2730,18 @@
         "annotations": 0
        }
       }
+     },
+     "current": {
+      "migrations": [
+       "current-rules",
+       "game-ground"
+      ],
+      "digest": {
+       "cells": "fcdc2d358fca409b"
+      },
+      "warnings": [
+       "landmark-cleared"
+      ]
      }
     }
    }
@@ -2600,6 +2792,19 @@
        }
       },
       "undoDepth": 0
+     },
+     "current": {
+      "migrations": [
+       "current-rules",
+       "game-ground"
+      ],
+      "digest": {
+       "cells": "28dd23a9ddc8aaac",
+       "objects": "0d9c22798d94714c"
+      },
+      "warnings": [
+       "landmark-cleared"
+      ]
      }
     },
     "share": {
@@ -2618,6 +2823,19 @@
         "annotations": 0
        }
       }
+     },
+     "current": {
+      "migrations": [
+       "current-rules",
+       "game-ground"
+      ],
+      "digest": {
+       "cells": "28dd23a9ddc8aaac",
+       "objects": "0d9c22798d94714c"
+      },
+      "warnings": [
+       "landmark-cleared"
+      ]
      }
     }
    }
@@ -2668,6 +2886,19 @@
        }
       },
       "undoDepth": 0
+     },
+     "current": {
+      "migrations": [
+       "current-rules",
+       "game-ground"
+      ],
+      "digest": {
+       "cells": "b5cd934ee577dbbf",
+       "objects": "4012be576fac8f7f"
+      },
+      "warnings": [
+       "landmark-cleared"
+      ]
      }
     },
     "share": {
@@ -2686,6 +2917,19 @@
         "annotations": 0
        }
       }
+     },
+     "current": {
+      "migrations": [
+       "current-rules",
+       "game-ground"
+      ],
+      "digest": {
+       "cells": "b5cd934ee577dbbf",
+       "objects": "4012be576fac8f7f"
+      },
+      "warnings": [
+       "landmark-cleared"
+      ]
      }
     }
    }
@@ -2736,6 +2980,19 @@
        }
       },
       "undoDepth": 0
+     },
+     "current": {
+      "migrations": [
+       "current-rules",
+       "game-ground"
+      ],
+      "digest": {
+       "cells": "cb6a6e4324b5f635",
+       "objects": "8a9b5651ae391df2"
+      },
+      "warnings": [
+       "landmark-cleared"
+      ]
      }
     },
     "share": {
@@ -2754,6 +3011,19 @@
         "annotations": 0
        }
       }
+     },
+     "current": {
+      "migrations": [
+       "current-rules",
+       "game-ground"
+      ],
+      "digest": {
+       "cells": "cb6a6e4324b5f635",
+       "objects": "8a9b5651ae391df2"
+      },
+      "warnings": [
+       "landmark-cleared"
+      ]
      }
     }
    }
@@ -2804,6 +3074,19 @@
        }
       },
       "undoDepth": 0
+     },
+     "current": {
+      "migrations": [
+       "current-rules",
+       "game-ground"
+      ],
+      "digest": {
+       "cells": "4a1daa0519fa2e1e",
+       "objects": "c7b335f225d77285"
+      },
+      "warnings": [
+       "landmark-cleared"
+      ]
      }
     },
     "share": {
@@ -2822,6 +3105,19 @@
         "annotations": 0
        }
       }
+     },
+     "current": {
+      "migrations": [
+       "current-rules",
+       "game-ground"
+      ],
+      "digest": {
+       "cells": "4a1daa0519fa2e1e",
+       "objects": "c7b335f225d77285"
+      },
+      "warnings": [
+       "landmark-cleared"
+      ]
      }
     }
    }
@@ -2956,6 +3252,18 @@
        }
       },
       "undoDepth": 0
+     },
+     "current": {
+      "migrations": [
+       "current-rules",
+       "game-ground"
+      ],
+      "digest": {
+       "cells": "bfa466a27197c094"
+      },
+      "warnings": [
+       "landmark-cleared"
+      ]
      }
     },
     "share": {
@@ -2974,6 +3282,18 @@
         "annotations": 0
        }
       }
+     },
+     "current": {
+      "migrations": [
+       "current-rules",
+       "game-ground"
+      ],
+      "digest": {
+       "cells": "bfa466a27197c094"
+      },
+      "warnings": [
+       "landmark-cleared"
+      ]
      }
     }
    }
@@ -3025,6 +3345,18 @@
        }
       },
       "undoDepth": 0
+     },
+     "current": {
+      "migrations": [
+       "current-rules",
+       "game-ground"
+      ],
+      "digest": {
+       "cells": "24e85716d34d62ed"
+      },
+      "warnings": [
+       "landmark-cleared"
+      ]
      }
     },
     "share": {
@@ -3043,6 +3375,18 @@
         "annotations": 0
        }
       }
+     },
+     "current": {
+      "migrations": [
+       "current-rules",
+       "game-ground"
+      ],
+      "digest": {
+       "cells": "24e85716d34d62ed"
+      },
+      "warnings": [
+       "landmark-cleared"
+      ]
      }
     }
    }
@@ -3094,6 +3438,18 @@
        }
       },
       "undoDepth": 0
+     },
+     "current": {
+      "migrations": [
+       "current-rules",
+       "game-ground"
+      ],
+      "digest": {
+       "cells": "f913f985985050ab"
+      },
+      "warnings": [
+       "landmark-cleared"
+      ]
      }
     },
     "share": {
@@ -3112,6 +3468,18 @@
         "annotations": 0
        }
       }
+     },
+     "current": {
+      "migrations": [
+       "current-rules",
+       "game-ground"
+      ],
+      "digest": {
+       "cells": "f913f985985050ab"
+      },
+      "warnings": [
+       "landmark-cleared"
+      ]
      }
     }
    }
@@ -3258,7 +3626,13 @@
       "undoDepth": 0
      },
      "current": {
-      "migrations": [],
+      "migrations": [
+       "current-rules",
+       "game-ground"
+      ],
+      "digest": {
+       "cells": "3933a78f26ab25e9"
+      },
       "warnings": [
        "landmark-cleared"
       ]
@@ -3288,7 +3662,13 @@
       }
      },
      "current": {
-      "migrations": [],
+      "migrations": [
+       "current-rules",
+       "game-ground"
+      ],
+      "digest": {
+       "cells": "3933a78f26ab25e9"
+      },
       "warnings": [
        "landmark-cleared"
       ]

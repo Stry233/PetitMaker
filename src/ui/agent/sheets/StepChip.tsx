@@ -1,7 +1,5 @@
-import { useState, type CSSProperties } from 'react';
-import { useReducedMotionConfig } from 'framer-motion';
+import type { CSSProperties } from 'react';
 import { useT } from '../../../i18n/context';
-import { cssMotion } from '../../design/motion';
 import { cursors, font, radii } from '../../design/styles';
 import { roleFont } from '../../design/text-weight';
 import { ACTIVE, DANGER_INK, DANGER_SURFACE, INK, INSET, MUTED } from '../../design/tokens';
@@ -12,7 +10,6 @@ import { StepGlyph } from '../glyphs/StepGlyph';
 import { useStepWords } from '../parts/step-words';
 import { FIGURES, ONE_LINE, text } from '../parts/text';
 import { useTip } from '../parts/tip';
-import { SeenPicture } from '../site/PictureFrame';
 import { useGoThere, useLookHere } from '../site/marks';
 
 const CHIP: CSSProperties = {
@@ -80,25 +77,5 @@ export function StepChip({ run, moving = false }: { run: StepRun; moving?: boole
       {under ? <span data-testid="record-step-target" style={{ ...text.note, color: MUTED, lineHeight: 1.45, padding: '0 8px' }}>{target}</span> : null}
       {reason !== undefined ? <span data-testid="record-step-reason" style={{ ...text.note, color: DANGER_INK, lineHeight: 1.45, padding: '0 8px' }}>{reason}</span> : null}
     </div>
-  );
-}
-
-/** The picture's width at rest, in px. */
-const SAW_W = 148;
-
-/** The map as it stood when the model looked at it: the picture alone, since the map has moved on
- *  and the model's view is not the user's. A press shows it at the record's full width. */
-export function Saw({ src, taken = false }: { src: string; taken?: boolean }) {
-  const t = useT();
-  const reduced = useReducedMotionConfig() === true;
-  const [large, setLarge] = useState(false);
-  const label = t('agent.op_view_alt');
-  return (
-    <ActionButton
-      interaction="row" data-testid="record-look" aria-label={label} aria-expanded={large} onClick={() => setLarge(!large)}
-      style={{ position: 'relative', display: 'block', width: large ? '100%' : SAW_W, border: 'none', padding: 0, background: 'none', cursor: cursors.clickable, opacity: taken ? recede.apart : 1, transition: cssMotion('panel.repaint', ['width'], reduced) }}
-    >
-      <SeenPicture src={src} words={label} />
-    </ActionButton>
   );
 }

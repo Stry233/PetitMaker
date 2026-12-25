@@ -1,18 +1,15 @@
 import { paintTerrainCommand, materialisePatchCommand, trimRoadCommand, trimTerrainCommand } from '../../../core/model/command-build';
-import { TerrainType, type Rotation, ROTATIONS } from '../../../core/model/types';
+import { TerrainType } from '../../../core/model/types';
 import { ToolType } from '../../../state/editing/vocabulary';
-import type { Corners, CornerTrim, GridState, PlacedObject } from '../../../core/model/types';
+import type { Corners, CornerTrim, PlacedObject } from '../../../core/model/types';
 import type { Tool, ToolHost } from '../runtime/types';
 import type { CursorId } from '../../../assets/cursors/cursor-spec';
 import { getCell } from '../../../core/model/grid-model';
 import { cornerWrappedAt, highestNeighborTerrain, groundConvexCornerInWater } from '../../../core/domain/edge-cut/silhouette';
 import { gammaTier, outerCutSites } from '../../../core/domain/edge-cut/cut-sites';
 import { patchSupport } from '../../../core/domain/terrain/terrain-surface';
-import { validateCut, isInnerCorner, OUTER_TRI, INNER_TRI } from '../../../core/domain/edge-cut/cut-validator';
-import {
-  CANONICAL_ROAD_STATES, ROTATION_TO_CONN,
-  canonicalToActual, cornersMatch, detectRoadConn, countRoadNeighbors, matchCanonicalRoadState, roadCycleStates,
-} from '../../../core/domain/edge-cut/road-cut-states';
+import { isInnerCorner, OUTER_TRI, INNER_TRI } from '../../../core/domain/edge-cut/cut-validator';
+import { roadCellShape, roadCuts, roadStateCorners } from '../../../core/domain/edge-cut/road-cut-states';
 import type { RoadLookup } from '../../../core/domain/edge-cut/road-lookup';
 import { roadLookup } from '../../../state/objects/object-index';
 import { SQUARE_CORNERS, EMPTY_CORNERS, mapCorners } from '../../../core/model/corners';
@@ -54,40 +51,12 @@ interface CutSite {
   gamma?: { type: TerrainType; elev: number };
 }
 
-interface RoadCutResult {
-  corners: Corners;
-  rotation?: Rotation;
-}
-
-/** The shape a press moves `road` to: its next state in `roadCycleStates` order and whole again after
- *  the last, a lone road running through each side in turn as its rotation says which side that is. */
-function nextValidRoadState(state: GridState, roads: RoadLookup, road: PlacedObject): RoadCutResult | null {
-  const current = matchCanonicalRoadState(road.corners) ?? 0;
-
-  if (countRoadNeighbors(roads, road) === 0) {
-    // A lone road meets no road, so no seam can refuse a shape and validateCut is not consulted.
-    const slots: RoadCutResult[] = [{ corners: [...SQUARE_CORNERS], rotation: 0 }];
-    for (const rotation of ROTATIONS) {
-      for (const cut of roadCycleStates(ROTATION_TO_CONN[rotation])) {
-        slots.push({ corners: [...CANONICAL_ROAD_STATES[cut]!], rotation });
-      }
-    }
-    const at = current === 0 ? 0 : slots.findIndex((slot) => slot.rotation === road.rotation && cornersMatch(slot.corners, road.corners));
-    return slots[(at + 1) % slots.length] ?? null;
-  }
-
-  // A joined road: the next state its seams accept, whole included.
-  const conn = detectRoadConn(roads, road);
-  const cycle = [...roadCycleStates(conn), 0];
-  const from = cycle.indexOf(current);
-  for (let i = 1; i < cycle.length; i++) {
-    const canonical = CANONICAL_ROAD_STATES[cycle[(from + i) % cycle.length]!];
-    const corners: Corners = canonical ? [...canonical] : [...SQUARE_CORNERS];
-    if (validateCut(state, roads, { x: road.position.x, y: road.position.y }, 'road', canonicalToActual(corners, conn))) {
-      return { corners };
-    }
-  }
-  return null;
+/** The corners a press moves `road` to: the next of the cuts it may hold where it stands
+ *  (`roadCuts`) and whole again after the last, or null for a tile that takes no cut. */
+function nextRoadCorners(roads: RoadLookup, road: PlacedObject): Corners | null {
+  const cycle = [...roadCuts(roads, road).map((cut) => cut.state), 0];
+  if (cycle.length === 1) return null;
+  return roadStateCorners(cycle[(cycle.indexOf(roadCellShape(roads, road).state) + 1) % cycle.length]!);
 }
 
 export class EdgeCutTool implements Tool<typeof PLACEMENT_GRID> {
@@ -129,7 +98,7 @@ export class EdgeCutTool implements Tool<typeof PLACEMENT_GRID> {
 
       // (B) A cuttable outer corner (`outerCutSites`); one click may meet several (a diagonal pinch),
       //     which cycle jointly after the loop.
-      if (outerCutSites(ctx.state, roads, slot.cellX, slot.cellY)(slot.cornerIdx)) sites.push({ slot });
+      if (outerCutSites(ctx.state, slot.cellX, slot.cellY)(slot.cornerIdx)) sites.push({ slot });
     }
 
     // One base-3 odometer over every cut site at this click — gamma fillets and outer cuts cycle together
@@ -138,10 +107,9 @@ export class EdgeCutTool implements Tool<typeof PLACEMENT_GRID> {
 
     const road = roads(coord.x, coord.y);
     if (road) {
-      const next = nextValidRoadState(ctx.state, roads, road);
+      const next = nextRoadCorners(roads, road);
       if (next) {
-        // The rotation change rides on the command, so the history entry records the road turned.
-        ctx.execute(trimRoadCommand(road, coord.x, coord.y, next.corners, next.rotation));
+        ctx.execute(trimRoadCommand(road, coord.x, coord.y, next));
         acted = true;
       }
     }

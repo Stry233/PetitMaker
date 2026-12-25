@@ -3,10 +3,11 @@
  * the finger until it does).
  *
  * The store holds which block was clicked and where; the rows it offers for that block and the card
- * they stand on are `objectMenuRows`/`terrainMenuRows` + `ContextMenuFace` below, so the Help
- * Center's figure of this menu is this menu rather than a drawing of it. One row list serves both
- * input modes, each row naming the modes it shows in: a finger's menu carries the selection card's
- * actions and the ways to move and multi-select that a mouse has in a drag and a modifier key.
+ * they stand on are `mapMenuRows` + `ContextMenuFace` below, so the Help Center's figure of this
+ * menu is this menu rather than a drawing of it. Every row is defined once (`MENU_ROWS`): its words,
+ * its mark and when it is offered. A hand chooses only which rows it is offered: a finger's menu
+ * carries the selection card's actions and the ways to move and multi-select that a mouse has in a
+ * drag and a modifier key, and a mouse's the four facings.
  */
 import type { ReactElement, ReactNode } from 'react';
 import { TOUCH_TARGET } from '../../../design/scale';
@@ -30,7 +31,10 @@ import { Thumb } from '../card-plate';
 import { FloatMenu } from '../../../primitives/surface/FloatMenu';
 import type { HelpPageId } from '../../../../editor/help/page-schema';
 import { ROTATIONS, type Rotation } from '../../../../core/model/types';
-import type { Translate } from '../../../../i18n/keys';
+import type { I18nKey, Translate } from '../../../../i18n/keys';
+import { getActiveView } from '../../../../view/active-view';
+import { DirectionArrow } from '../map-direction';
+import { facingAngle } from './use-selection-card-place';
 
 /** Hands `children` the chrome lift for as long as it is mounted, so the menu, closed most of the
  *  time, hears no scale or window change while closed. */
@@ -44,12 +48,12 @@ const MENU_HELP = { page: 'select' satisfies HelpPageId, anchor: 'select-menu' }
 
 type Resolver = Translate;
 
-/** One row of the menu: the words on it, and how it stands. */
+/** One row of the menu as drawn: the words on it, and how it stands. */
 interface ContextMenuRow {
   id: string;
   label: string;
-  /** The row's mark, which a finger's rows carry. */
-  icon?: ReactNode;
+  /** The row's mark. */
+  icon: ReactNode;
   /** Removal, in the error ink. */
   danger?: boolean;
   /** The facing the piece already stands at: ticked, and filled the way a chosen row is. */
@@ -60,49 +64,74 @@ interface ContextMenuRow {
   separated?: boolean;
 }
 
-/** What a finger's menu offers on an object beyond what every menu does, from the selection card's rules. */
-interface TouchMenuOffers { pickable: boolean; movable: boolean }
-
-
-const PC: readonly InputMode[] = ['pc'];
-const TOUCH: readonly InputMode[] = ['touch'];
-const NEVER: readonly InputMode[] = [];
-
-/**
- * What the menu offers on an object, for a mouse without `touch` and for a finger with it. A mouse
- * gets the four facings, where the piece turns at all, then removal. A finger gets the selection
- * card's turn and pick, then move, multi-select and removal, each row with its mark. Paste joins
- * both once something is copied (EDIT-56); Copy does not, since Pick arms one object again (EDIT-53).
- */
-export function objectMenuRows(
-  t: Resolver, rotation: number, rotatable: boolean, touch?: TouchMenuOffers, paste = false,
-): ContextMenuRow[] {
-  const mode: InputMode = touch ? 'touch' : 'pc';
-  const rows: [readonly InputMode[], ContextMenuRow][] = [];
-  if (rotatable) {
-    for (const a of ROTATIONS) {
-      rows.push([PC, { id: `rotate_${a}`, label: t(`context.rotate_${a}`), current: rotation === a }]);
-    }
-    rows.push([TOUCH, { id: 'rotate', label: t('a11y.rotate'), icon: <RotateIcon /> }]);
-  }
-  rows.push([touch?.pickable ? TOUCH : NEVER, { id: 'pick', label: t('a11y.pick_material'), icon: <PickIcon /> }]);
-  rows.push([touch?.movable ? TOUCH : NEVER, { id: 'move', label: t('menu.move'), icon: <MoveIcon /> }]);
-  rows.push([TOUCH, { id: 'multi_select', label: t('shortcut.multi_select'), icon: <MultiSelectIcon /> }]);
-  const both = [...PC, ...TOUCH];
-  rows.push([paste ? both : NEVER, { id: 'paste', label: t('context.paste'), separated: rotatable && !touch, ...(touch ? { icon: <PasteIcon /> } : {}) }]);
-  rows.push([both, {
-    id: 'delete', label: t('context.delete'), danger: true, separated: (rotatable || paste) && !touch, ...(touch ? { icon: <TrashIcon /> } : {}),
-  }]);
-  return rows.filter(([modes]) => modes.includes(mode)).map(([, row]) => row);
+/** What a menu's rows are read from: the hand that opened it, its target and whether a copy waits. */
+interface MenuOn {
+  hand: InputMode;
+  /** The object it was opened on and what that object allows; none on a terrain cell. */
+  object?: { rotation: number; rotatable: boolean; pickable: boolean; movable: boolean };
+  /** A terrain cell with a layer left to peel. */
+  peelable?: boolean;
+  /** Something is copied and may be pasted (EDIT-56). */
+  paste?: boolean;
+  /** The screen angle, clockwise from up, a facing's front stands at; the flat map's without one. */
+  angleOf?: (facing: Rotation) => number;
 }
 
-/** What it offers on a terrain cell: Paste once something is copied, and removal, which peels one
- *  layer. */
-export function terrainMenuRows(t: Resolver, isGround: boolean, paste = false, touch = false): ContextMenuRow[] {
-  const rows: ContextMenuRow[] = [];
-  if (paste) rows.push({ id: 'paste', label: t('context.paste'), ...(touch ? { icon: <PasteIcon /> } : {}) });
-  rows.push({ id: 'delete', label: t('context.delete'), danger: true, inactive: isGround, separated: paste && !touch, ...(touch && paste ? { icon: <TrashIcon /> } : {}) });
-  return rows;
+/** One row of the map's menu, the same for every hand. */
+interface MenuRowDef {
+  id: string;
+  label: I18nKey;
+  mark: (on: MenuOn) => ReactNode;
+  /** Rows of one group stand together, and a mouse's menu draws a rule between groups. */
+  group: 'facing' | 'act' | 'paste' | 'remove';
+  offered: (on: MenuOn) => boolean;
+  danger?: boolean;
+  current?: (on: MenuOn) => boolean;
+  inactive?: (on: MenuOn) => boolean;
+}
+
+/** A row's mark, in css px: the line set's own size, which the facing arrows take beside it. */
+const MARK = 22;
+const byMouse = (on: MenuOn): boolean => on.hand === 'pc';
+const byFinger = (on: MenuOn): boolean => on.hand === 'touch';
+const flatAngle = (facing: Rotation): number => facingAngle(facing, null, undefined);
+
+/**
+ * Every row the map's menu has, in the order it stands. A mouse gets the four facings where the
+ * piece turns at all, each marked with the arrow the selection card draws for it; a finger gets the
+ * selection card's turn and pick, then move and multi-select. Paste joins both once something is
+ * copied (EDIT-56), and removal ends both; Copy is no row, since Pick arms one object again (EDIT-53).
+ */
+const MENU_ROWS: readonly MenuRowDef[] = [
+  ...ROTATIONS.map((angle): MenuRowDef => ({
+    id: `rotate_${angle}`, label: `context.rotate_${angle}`, group: 'facing',
+    mark: (on) => <DirectionArrow facing={String(angle)} deg={(on.angleOf ?? flatAngle)(angle)} size={MARK} />,
+    offered: (on) => byMouse(on) && !!on.object?.rotatable,
+    current: (on) => on.object?.rotation === angle,
+  })),
+  { id: 'rotate', label: 'a11y.rotate', group: 'act', mark: () => <RotateIcon size={MARK} />, offered: (on) => byFinger(on) && !!on.object?.rotatable },
+  { id: 'pick', label: 'a11y.pick_material', group: 'act', mark: () => <PickIcon size={MARK} />, offered: (on) => byFinger(on) && !!on.object?.pickable },
+  { id: 'move', label: 'menu.move', group: 'act', mark: () => <MoveIcon size={MARK} />, offered: (on) => byFinger(on) && !!on.object?.movable },
+  { id: 'multi_select', label: 'shortcut.multi_select', group: 'act', mark: () => <MultiSelectIcon size={MARK} />, offered: (on) => byFinger(on) && !!on.object },
+  { id: 'paste', label: 'context.paste', group: 'paste', mark: () => <PasteIcon size={MARK} />, offered: (on) => !!on.paste },
+  {
+    id: 'delete', label: 'context.delete', group: 'remove', danger: true, mark: () => <TrashIcon size={MARK} />, offered: () => true,
+    // Removal peels a terrain cell by one layer, so bare ground has nothing to give.
+    inactive: (on) => !on.object && !on.peelable,
+  },
+];
+
+/** The rows the menu offers `on` what it was opened on, each as its one definition reads. A finger's
+ *  rows stand a fingertip apart and take no rule between their groups. */
+export function mapMenuRows(t: Resolver, on: MenuOn): ContextMenuRow[] {
+  const offered = MENU_ROWS.filter((row) => row.offered(on));
+  return offered.map((row, i) => ({
+    id: row.id, label: t(row.label), icon: row.mark(on),
+    ...(row.danger ? { danger: true } : {}),
+    ...(row.current?.(on) ? { current: true } : {}),
+    ...(row.inactive?.(on) ? { inactive: true } : {}),
+    ...(byMouse(on) && i > 0 && offered[i - 1]!.group !== row.group ? { separated: true } : {}),
+  }));
 }
 
 /** The head of a finger's menu: the object's picture and name over a rule. Nothing hovers in touch
@@ -160,7 +189,8 @@ export function ContextMenu() {
   const menu = useEditorStore((s) => s.contextMenu);
   // The rows and their size follow the press that opened the menu, whatever the input mode becomes
   // while it stands; a finger's rows reach a fingertip.
-  const touch = menu?.mode === 'touch';
+  const hand: InputMode = menu?.mode ?? 'pc';
+  const touch = hand === 'touch';
   const gridState = useEditorStore((s) => s.gridState);
   const executor = useEditorStore((s) => s.commandExecutor);
   const planetSession = useEditorStore((s) => s.planetSession);
@@ -192,7 +222,7 @@ export function ContextMenu() {
         <ChromeLifted key="menu" control={TOUCH_TARGET} touch={touch}>
           {({ zoom: chrome }) => (
             <ContextMenuFace
-              rows={terrainMenuRows(t, !target.peelable, canPaste, touch)}
+              rows={mapMenuRows(t, { hand, peelable: target.peelable, paste: canPaste })}
               onPick={handleTerrainPick}
               touch={touch}
               anchor={anchor} zoom={chrome} onDismiss={close} backId={MAP_MENU_ENTRY}
@@ -212,7 +242,10 @@ export function ContextMenu() {
       content = (
         <ChromeLifted key="menu" control={TOUCH_TARGET} touch={touch}>{({ zoom: chrome }) => (
         <ContextMenuFace
-          rows={objectMenuRows(t, obj.rotation, target.rotatable, touch ? target : undefined, canPaste)}
+          rows={mapMenuRows(t, {
+            hand, paste: canPaste, angleOf: (facing) => facingAngle(facing, obj, getActiveView()?.projection),
+            object: { rotation: obj.rotation, rotatable: target.rotatable, pickable: target.pickable, movable: target.movable },
+          })}
           onPick={(id) => {
             // Delete and the finger's turn press the commands that act on the menu's object: each
             // one's key command has another body (whatever stands in front for Delete, the

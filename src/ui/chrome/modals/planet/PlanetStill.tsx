@@ -10,6 +10,9 @@ import { useGridRevision } from '../../../session/readings/use-map-derived';
 import { useEffectEvent } from '../../../primitives/render/use-effect-event';
 import { useObservedSize } from '../../../primitives/render/use-observed-size';
 import { usePlanetPicture } from './use-planet-picture';
+import { shadows } from '../../../design/styles';
+import { SEA } from '../../../design/tokens';
+import { skin } from '../../../design/window-skin';
 
 const REST = { tx: 0, ty: 0, scale: 1 } as const;
 
@@ -41,4 +44,19 @@ export function PlanetStill({ template, state, margin, style, testId }: {
   useObservedSize(() => ref.current, () => paintRef.current(), []);
 
   return <canvas ref={ref} aria-hidden data-testid={testId} data-picture={picture ? 'ready' : 'pending'} style={style} />;
+}
+
+/** The thumbnail's margin as a share of its size: a square fitted this far in keeps its corners
+ *  inside the disc, since (1 - 1/sqrt 2) / 2 is about 0.146. */
+const THUMB_MARGIN = 0.15;
+
+/** A saved planet's round thumbnail of `size` css px, drawn as the preview draws it; `drop` casts
+ *  the thumbnail's drop shadow. */
+export function PlanetThumb({ template, size, drop = false }: { template: MapTemplate; size: number; drop?: boolean }) {
+  return (
+    <PlanetStill template={template} margin={size * THUMB_MARGIN} style={{
+      width: size, height: size, flex: 'none', display: 'block', borderRadius: '50%', background: SEA,
+      boxShadow: `inset 0 0 0 1.5px ${skin.line}`, ...(drop ? { filter: shadows.thumbDrop } : {}),
+    }} />
+  );
 }

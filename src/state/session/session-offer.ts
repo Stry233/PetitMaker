@@ -57,8 +57,8 @@ const SESSION_CONTROLS = ['selection.all', 'selection.flip', 'overlay.grid'] as 
 
 /** What no session runs among the commands without a key: the welcome tips, the regional load
  *  switch, the planet editor's opening, which Change planet's controls press, and resuming the saved
- *  session, which would replace the map the session set aside. */
-const SESSION_WITHHELD: readonly string[] = ['tour.start', 'map.load_enforced', 'planet.edit', 'session.restore'];
+ *  map on offer or opening a stored one, either of which would replace the map the session set aside. */
+const SESSION_WITHHELD: readonly string[] = ['tour.start', 'map.load_enforced', 'planet.edit', 'session.restore', 'maps.open', 'maps.take_over'];
 
 /** The surfaces no session has: Blueprint with its library, the planets and Generate's batch. */
 const SESSION_FAMILIES: ReadonlySet<string> = new Set(['blueprints', 'planets', 'generate']);

@@ -4,10 +4,9 @@
  * out as a brand band over two panes; narrow ones stack it in one column.
  */
 import type { MutableRefObject, ReactElement } from 'react';
-import { motion } from 'framer-motion';
 import { useLocale, useT } from '../../../../i18n/context';
 import { joinList } from '../../../../i18n/locale-info';
-import { SUPPORTS_CLIPBOARD, SUPPORTS_EXTERNAL_LINKS, inEdition } from '../../../../platform/build/edition';
+import { SHOWS_SUPPORT_LINKS, SUPPORTS_CLIPBOARD, SUPPORTS_EXTERNAL_LINKS, inEdition } from '../../../../platform/build/edition';
 import { EDITION_COPY } from '../../../../i18n/terms/edition-copy';
 import { APP_VERSION, BUILD_DATE, BUILD_NUMBER, BUILD_SHA, BUILD_YEAR } from '../../../../platform/build/build-info';
 import { copyText } from '../../../../platform/device/clipboard';
@@ -22,6 +21,7 @@ import { LEGAL, memberUrl } from '../../../../legal/config';
 import { teamAvatarUrl } from '../../../../assets/team-avatars';
 import { cursors } from '../../../design/styles';
 import { ActionButton } from '../../../primitives/controls/ActionButton';
+import { ActionLink } from '../../../primitives/controls/ActionLink';
 import { CopiedBubble, useCopyFeedback } from '../../../primitives/callout/CopiedBubble';
 import { BrandLockup } from '../../BrandLockup';
 import {
@@ -29,7 +29,6 @@ import {
   filingRow, footerRow, gridIcon, gridLabel, gridRow, gridStyle, hairline, memberCard, memberName, pane, paneDivider, panes,
   repositoryLink, sectionLabel, teamGrid, teamNote, versionButton, versionButtonWrap, wideCard, wideGrid,
 } from './about-styles';
-import { useInteractionProfiles } from '../../../design/input-mode';
 
 /** The documents About drills into, in reading order, of those the edition carries (`legal/registry.ts`). */
 const DOC_ROWS: readonly DocId[] = ['privacy', 'terms', 'license', 'third-party', 'asset-licenses', 'security', 'contact', 'changelog'];
@@ -115,7 +114,6 @@ export function AboutView({ wide, onOpenDoc, rowRefs }: AboutViewProps) {
 /** The version line, which copies the build and the browser for a report, and the source link. */
 function VersionRow({ wide }: { wide: boolean }) {
   const t = useT();
-  const press = useInteractionProfiles().action;
   const { copied, copy } = useCopyFeedback<'build'>(copyText);
   const locale = useLocale();
   const versionText = joinList(locale, [
@@ -138,9 +136,9 @@ function VersionRow({ wide }: { wide: boolean }) {
         )}
       </div>
       {SUPPORTS_EXTERNAL_LINKS && (
-        <motion.a style={repositoryLink} href={LEGAL.repoUrl} target="_blank" rel="noopener noreferrer" {...press}>
+        <ActionLink style={repositoryLink} href={LEGAL.repoUrl} target="_blank" rel="noopener noreferrer">
           {t('about.repository_link')} <span aria-hidden>↗</span>
-        </motion.a>
+        </ActionLink>
       )}
     </>
   );
@@ -148,26 +146,29 @@ function VersionRow({ wide }: { wide: boolean }) {
 
 function Roster({ members, wide, gridTestId, cardTestId }: { members: typeof LEGAL.team; wide: boolean; gridTestId: string; cardTestId: string }) {
   const t = useT();
-  const press = useInteractionProfiles().action;
-  const Member = SUPPORTS_EXTERNAL_LINKS ? motion.a : motion.div;
   return (
     <div style={wide ? wideGrid : teamGrid} data-testid={gridTestId}>
       {teamInReadingOrder(members).map((m) => {
         const avatar = teamAvatarUrl(m.profileId);
-        return (
-          <Member
-            key={m.profileId}
-            data-testid={cardTestId}
-            style={{ ...(wide ? wideCard : memberCard), ...(!SUPPORTS_EXTERNAL_LINKS ? { cursor: cursors.default } : {}) }}
-            {...(!SUPPORTS_EXTERNAL_LINKS ? {} : { href: memberUrl(m), target: '_blank', rel: 'noopener noreferrer', 'aria-label': t('about.team_link', { name: m.name }), ...press })}
-         >
+        // A card is a link only where the edition allows outside links and the person has a page.
+        const url = SUPPORTS_EXTERNAL_LINKS ? memberUrl(m) : null;
+        const face = (
+          <>
             <span style={avatarRing}>
               {avatar && <img src={avatar} alt={m.name} style={avatarImg} />}
-              {SUPPORTS_EXTERNAL_LINKS && <span style={avatarBadge} aria-hidden>↗</span>}
+              {url !== null && <span style={avatarBadge} aria-hidden>↗</span>}
             </span>
             <span style={memberName}>{m.name}</span>
-          </Member>
+          </>
         );
+        return url === null
+          ? <div key={m.profileId} data-testid={cardTestId} style={{ ...(wide ? wideCard : memberCard), cursor: cursors.default }}>{face}</div>
+          : (
+            <ActionLink key={m.profileId} data-testid={cardTestId} style={wide ? wideCard : memberCard}
+              href={url} target="_blank" rel="noopener noreferrer" aria-label={t('about.team_link', { name: m.name })}>
+              {face}
+            </ActionLink>
+          );
       })}
     </div>
   );
@@ -193,7 +194,6 @@ function LegalGrid({ onOpenDoc, rowRefs }: Pick<AboutViewProps, 'onOpenDoc' | 'r
 
 function Feedback() {
   const t = useT();
-  const press = useInteractionProfiles().action;
   if (!SUPPORTS_EXTERNAL_LINKS) {
     return (
       <div data-testid="feedback-links">
@@ -208,22 +208,22 @@ function Feedback() {
     <div data-testid="feedback-links">
       <div style={sectionLabel}>{t('about.feedback_title')}</div>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-        <motion.a href={qqChannelPageUrl(LEGAL.qqFeedbackChannel)} target="_blank" rel="noopener noreferrer" style={gridRow} data-testid="qq-feedback-channel" {...press}>
+        <ActionLink href={qqChannelPageUrl(LEGAL.qqFeedbackChannel)} target="_blank" rel="noopener noreferrer" style={gridRow} data-testid="qq-feedback-channel">
           <span style={{ ...gridLabel, display: 'flex', flexDirection: 'column', gap: 6 }}>
             <span>{t('about.qq_channel_name')}</span>
             <span style={{ ...teamNote, margin: 0 }}>{t('about.qq_channel_number', { number: LEGAL.qqFeedbackChannel })}</span>
           </span>
           <span style={chevron} aria-hidden><ExternalLinkIcon size={16} /></span>
-        </motion.a>
+        </ActionLink>
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }} data-testid="report-links">
-          <motion.a href={`${LEGAL.repoUrl}/issues`} target="_blank" rel="noopener noreferrer" style={gridRow} {...press}>
+          <ActionLink href={`${LEGAL.repoUrl}/issues`} target="_blank" rel="noopener noreferrer" style={gridRow}>
             <span style={gridLabel}>{t('about.github_issues')}</span>
             <span style={chevron} aria-hidden><ExternalLinkIcon size={16} /></span>
-          </motion.a>
-          <motion.a href={`mailto:${LEGAL.privacyContactEmail}`} style={gridRow} {...press}>
+          </ActionLink>
+          <ActionLink href={`mailto:${LEGAL.privacyContactEmail}`} style={gridRow}>
             <span style={gridLabel}>{t('about.email_feedback')}</span>
             <span style={chevron} aria-hidden><ExternalLinkIcon size={16} /></span>
-          </motion.a>
+          </ActionLink>
         </div>
       </div>
     </div>
@@ -232,8 +232,7 @@ function Feedback() {
 
 function Support() {
   const t = useT();
-  const press = useInteractionProfiles().action;
-  if (!SUPPORTS_EXTERNAL_LINKS) return null;
+  if (!SHOWS_SUPPORT_LINKS) return null;
   return (
     <div>
       <div style={sectionLabel}>{t('about.sponsorship_title')}</div>
@@ -242,11 +241,11 @@ function Support() {
           { href: LEGAL.sponsorship.patreon, key: 'about.patreon' },
           { href: LEGAL.sponsorship.afdian, key: 'about.afdian' },
         ] as const).map(({ href, key }) => (
-          <motion.a key={key} href={href} target="_blank" rel="noopener noreferrer" style={gridRow} {...press}>
+          <ActionLink key={key} href={href} target="_blank" rel="noopener noreferrer" style={gridRow}>
             <span style={gridIcon}><HeartIcon size={16} /></span>
             <span style={gridLabel}>{t(key)}</span>
             <span style={chevron} aria-hidden><ExternalLinkIcon size={16} /></span>
-          </motion.a>
+          </ActionLink>
         ))}
       </div>
     </div>

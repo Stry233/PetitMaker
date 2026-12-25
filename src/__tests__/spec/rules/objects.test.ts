@@ -2,6 +2,7 @@
 import { describe, expect } from 'vitest';
 import { spec } from '../../_support/spec';
 import { rect, TerrainType, world } from '../_world';
+import type { Rotation } from '../../../core/model/types';
 import { build, inStroke, move, peel, placed, turn } from './_rules';
 
 const M = TerrainType.Mountain;
@@ -95,6 +96,32 @@ describe('what each item needs', () => {
     expect(w.fingerprint()).toBe(held);
   });
 
+  spec('V-PLACE-TRAIT', 'takes two houses side by side, back to back, door to door and corner to corner', () => {
+    // The first house's door side is its bottom edge; a half turn faces the second's the other way.
+    const beside: readonly [how: string, dx: number, dy: number, rotation: Rotation][] = [
+      ['side by side', 5, 0, 0], ['back to back', 0, -5, 180], ['door to door', 0, 5, 180], ['corner to corner', 5, 5, 0],
+    ];
+    for (const [how, dx, dy, rotation] of beside) {
+      const w = world();
+      const at = w.openGround(9, 15);
+      placed(w, 'building-myhouse', at.x, at.y + 5);
+      expect(w.place('building-boat-cabin', at.x + dx, at.y + 5 + dy, { rotation }).refusedBy, how).toEqual([]);
+    }
+  });
+
+  spec('V-PLACE-TRAIT', 'takes a house against Glenn\'s Goods and against the Omni-Gallery, and the two against each other', () => {
+    const w = world();
+    const at = w.openGround(16, 7);
+    // The shop is 7 wide and the gallery 4.
+    placed(w, 'facility-shop', at.x + 4, at.y);
+    expect(w.place('facility-pavilion', at.x, at.y).refusedBy).toEqual([]);
+    expect(w.place('building-myhouse', at.x + 11, at.y).refusedBy).toEqual([]);
+
+    const gallery = world();
+    placed(gallery, 'facility-pavilion', at.x, at.y);
+    expect(gallery.place('building-myhouse', at.x + 4, at.y).refusedBy).toEqual([]);
+  });
+
   spec('V-PLACE-TRAIT', 'refuses a tree on a half cell and takes a ramp there', () => {
     const w = world();
     const at = w.openGround(6, 9);
@@ -154,45 +181,57 @@ describe('what each item needs', () => {
   });
 });
 
-describe('a house door', () => {
+describe('the ground at a house door', () => {
   const HOUSE = 'building-myhouse';
 
-  spec('V-PLACE-DOOR', 'refuses a house with higher ground within two and a half cells of its door and takes it at two and a half', () => {
-    // The 5-by-5 house's door side is its bottom edge, at y + 5; terrain cell row r covers [r - 0.5, r + 0.5).
-    const near = world();
-    const at = near.openGround(5, 9);
-    build(near, [[{ x: at.x + 2, y: at.y + 7 }], M, 1]);
-    const before = near.fingerprint();
-    expect(near.place(HOUSE, at.x, at.y).refusedBy).toContain('V-PLACE-DOOR');
-    expect(near.fingerprint()).toBe(before);
+  // The 5-by-5 house's door side is its bottom edge, at y + 5; terrain cell row r covers [r - 0.5, r + 0.5),
+  // so row y + 6 is the first that lies wholly past the footprint.
+  spec('V-PLACE-TRAIT', 'takes a house whose door side meets a drop, higher ground or water half a cell past its footprint', () => {
+    const ledge = world();
+    const at = ledge.openGround(6, 9);
+    build(ledge, [rect(at, 6, 6), M, 1]);
+    expect(ledge.place(HOUSE, at.x, at.y, { elevation: 1 }).refusedBy).toEqual([]);
 
-    const far = world();
-    build(far, [[{ x: at.x + 2, y: at.y + 8 }], M, 1]);
-    expect(far.place(HOUSE, at.x, at.y).ok).toBe(true);
+    const cliff = world();
+    build(cliff, [rect({ x: at.x, y: at.y + 6 }, 6, 2), M, 1]);
+    expect(cliff.place(HOUSE, at.x, at.y).refusedBy).toEqual([]);
+
+    const pond = world();
+    build(pond, [rect({ x: at.x, y: at.y + 6 }, 6, 2), W, 0]);
+    expect(pond.place(HOUSE, at.x, at.y).refusedBy).toEqual([]);
   });
 
-  spec('V-PLACE-DOOR', 'refuses lowering the ground within one and a half cells of a standing door and takes it beyond', () => {
+  spec('V-PLACE-TRAIT', 'refuses a house whose own row at the door is not level with the rest of its footprint', () => {
     const w = world();
-    const at = w.openGround(6, 8);
-    build(w, [rect(at, 6, 8), M, 1]);
-    placed(w, HOUSE, at.x, at.y, { elevation: 1 });
-    const row = (y: number) => rect({ x: at.x, y }, 6, 1);
-    expect(peel(w, row(at.y + 7)).ok).toBe(true);
+    const at = w.openGround(6, 9);
+    build(w, [rect(at, 6, 5), M, 1]);
     const before = w.fingerprint();
-    expect(peel(w, row(at.y + 6)).refusedBy).toContain('V-PLACE-DOOR');
+    expect(w.place(HOUSE, at.x, at.y, { elevation: 1 }).refusedBy).toEqual(['V-PLACE-TRAIT']);
     expect(w.fingerprint()).toBe(before);
   });
 
-  spec('V-PLACE-DOOR', 'refuses turning a house to face higher ground', () => {
+  spec('V-PLACE-TRAIT', 'takes lowering, raising and flooding the ground right in front of a standing door', () => {
+    const w = world();
+    const at = w.openGround(6, 9);
+    build(w, [rect(at, 6, 8), M, 1]);
+    placed(w, HOUSE, at.x, at.y, { elevation: 1 });
+    const row = (y: number) => rect({ x: at.x, y }, 6, 1);
+    expect(peel(w, row(at.y + 7)).refusedBy).toEqual([]);
+    expect(peel(w, row(at.y + 6)).refusedBy).toEqual([]);
+    expect(w.stroke(row(at.y + 6), M, 1).refusedBy).toEqual([]);
+    expect(w.stroke(row(at.y + 6), M, 2).refusedBy).toEqual([]);
+    const before = w.fingerprint();
+    expect(peel(w, row(at.y + 5)).refusedBy).toContain('V-PLACE-BLOCK');
+    expect(w.fingerprint()).toBe(before);
+  });
+
+  spec('V-PLACE-TRAIT', 'takes turning a house to face higher ground', () => {
     const w = world();
     const at = w.openGround(5, 5, 4);
     // A quarter turn faces the door to -x (`state/objects/object-geometry.ts:doorOf`).
     build(w, [[{ x: at.x - 2, y: at.y + 2 }], M, 1]);
     const house = placed(w, HOUSE, at.x, at.y);
-    const before = w.fingerprint();
-    expect(turn(w, house, 90).refusedBy).toContain('V-PLACE-DOOR');
-    expect(w.fingerprint()).toBe(before);
-    expect(turn(w, house, 270).ok).toBe(true);
+    expect(turn(w, house, 90).refusedBy).toEqual([]);
   });
 });
 

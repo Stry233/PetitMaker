@@ -10,7 +10,7 @@ import { createDefaultTerrainCell } from '../../../core/model/grid-model';
 import { makeState, setTerrain, makeExecutor } from '../../_support/map-state';
 import { evidenceOn } from '../../../core/grid/grids';
 import { createExecutor } from '../../../state/executor';
-import { repairsOnly } from '../../_support/kernel';
+import { bareExecutor, repairsOnly } from '../../_support/kernel';
 
 function setup() {
   const state = makeState(10, 10);
@@ -199,7 +199,7 @@ describe('undo/redo — objects map', () => {
 
   it('records every object step as the objects it removed and added, from the map rather than the command', () => {
     const state = makeState(10, 10);
-    const executor = makeExecutor(state);
+    const executor = bareExecutor(state);
     const obj = placeRoad(executor, 3, 3);
     const placed = structuredClone(state.objects.get(obj.id)!);
     executor.execute({ type: CommandType.TrimCorners, x: 3, y: 3, layer: 'road', objectId: obj.id, afterCorners: ['fan', 'square', 'square', 'square'] });
@@ -215,7 +215,7 @@ describe('undo/redo — objects map', () => {
 
   it('undo restores road corners and rotation carried on a TrimCorners command', () => {
     const state = makeState(10, 10);
-    const executor = makeExecutor(state);
+    const executor = bareExecutor(state);
     const obj = placeRoad(executor, 3, 3); // rotation 0, no corners
     executor.execute({
       type: CommandType.TrimCorners,       x: 3, y: 3, layer: 'road', objectId: obj.id,
@@ -281,18 +281,19 @@ describe('commitStroke — batch undo', () => {
 describe('planObjectRotation — validate before mutate', () => {
   it('reports errors for an invalid rotation WITHOUT removing the object', () => {
     const state = makeState(30, 30); // all grass, elevation 0
+    // A house 4 wide and 5 deep between two raised columns, each clear of its footprint: turned a
+    // quarter it is 5 wide and rests on one of them → the rotation is rejected.
+    for (let y = 0; y < 30; y++) for (const x of [4, 10]) setTerrain(state, x, y, TerrainType.Mountain, 1);
     const executor = makeExecutor(state);
-    // A house against the left edge, its door facing +y: rotating to 90 turns the door to face -x,
-    // onto the map's edge, where a doorstep has no ground → the rotation is rejected.
     const house: PlacedObject = {
-      id: 'house', catalogId: 'building-myhouse',
-      position: { x: 0, y: 4 }, rotation: 0, elevation: 0,
+      id: 'house', catalogId: 'building-forest-cabin',
+      position: { x: 5, y: 8 }, rotation: 0, elevation: 0,
     };
     expect(executor.execute({ type: CommandType.PlaceObject, object: house } as PlaceObjectCommand).success).toBe(true);
 
     const before = state.objects.get('house');
     const { errors } = planObjectRotation(executor, state, house, 90);
-    expect(errors.length).toBeGreaterThan(0);          // the turned door faces the map's edge
+    expect(errors.length).toBeGreaterThan(0);          // the turned footprint rests on uneven ground
     expect(state.objects.get('house')).toBe(before);   // object is never removed during validation
   });
 
@@ -345,7 +346,7 @@ describe('collapsed strokes and auto-revert', () => {
 
   it('undo of a collapsed stroke restores road corners and rotation', () => {
     const state = makeState(10, 10);
-    const executor = makeExecutor(state);
+    const executor = bareExecutor(state);
     const road = placeRoadAt(executor, 3, 3);
     // Give the road a user cut before the stroke, so we can see it come back.
     executor.execute({

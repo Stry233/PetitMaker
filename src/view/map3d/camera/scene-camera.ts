@@ -16,7 +16,7 @@ import type { CameraAngle, SeenView, WorldPoint } from '../../../state/display/v
 import { isMotionReduced } from '../../../platform/channels/motion-state';
 import type { ScreenBox, ViewCamera } from '../../../tools/pointer/runtime';
 import type { Rect } from '../../../core/grid/rect';
-import { viewportRect } from '../../../platform/device/viewport-space';
+import { viewportRect } from '../../../platform/device/viewport/viewport-space';
 import { animConfig, easeOutCubic } from '../../shared/motion/anim-config';
 import { ZOOM_STEP, TURN_RAD_PER_PX, TURN_STEP_PX } from '../../shared/viewport/view-constants';
 import { introStartOffset, reportedCameraAngle } from './camera-pose';

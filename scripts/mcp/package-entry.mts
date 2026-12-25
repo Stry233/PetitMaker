@@ -6,10 +6,11 @@
  * a page offers is in the bundle as a list, written by the build, so a client sees it before a tab
  * is paired.
  *
- *   petitmaker-mcp [--live] [--dev]
+ *   petitmaker-mcp [--live] [--dev] [--live --dir <directory of files>]
  *
  * A start that names no mode is the live mode. `--dev` also answers a page served from this machine,
- * for the app under development. The file mode (`--dir`) runs from the source code and is answered
+ * for the app under development, and `--live --dir` names a directory the live mode's file tools may
+ * read and write files in. The file mode (`--dir` alone) runs from the source code and is answered
  * here with where that is. Standard output carries protocol messages only.
  */
 import { launchOptions, liveServed, protocolOutput, serveStdio } from './stdio.mts';
@@ -26,7 +27,7 @@ declare const __PETIT_PAGE_OFFER__: PageOffer;
 const { PROGRAM_PACKAGE } = await import('../../src/agent/exec/live-wire');
 const options = launchOptions(process.argv.slice(2), 'live');
 if (!options) {
-  console.error(`usage: npx -y ${PROGRAM_PACKAGE}@latest [--live] [--dev]`);
+  console.error(`usage: npx -y ${PROGRAM_PACKAGE}@latest [--live] [--dev] [--dir <directory of files>]`);
   process.exit(2);
 }
 if (!options.live) {
@@ -36,5 +37,13 @@ if (!options.live) {
 
 const { createMcpServer } = await import('./server-core.mts');
 const { createLiveSession, listenLive } = await import('./live.mts');
-await serveStdio(await liveServed({ createMcpServer, createLiveSession, listenLive }, { dev: options.dev, offer: __PETIT_PAGE_OFFER__ }, send), send);
+const { liveDirs } = await import('./live-files.mts');
+let dirs: string[];
+try {
+  dirs = liveDirs(options.dirs);
+} catch (err) {
+  console.error(`${err instanceof Error ? err.message : String(err)}. Give --dir an existing directory.`);
+  process.exit(2);
+}
+await serveStdio(await liveServed({ createMcpServer, createLiveSession, listenLive }, { dev: options.dev, offer: __PETIT_PAGE_OFFER__, dirs }, send), send);
 process.exit(0);

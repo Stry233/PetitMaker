@@ -10,8 +10,10 @@ vi.stubGlobal('localStorage', {
   setItem: (k: string, v: string) => void mem.set(k, v),
   removeItem: (k: string) => void mem.delete(k),
   clear: () => mem.clear(),
+  key: (i: number) => [...mem.keys()][i] ?? null,
+  get length() { return mem.size; },
 });
-vi.stubGlobal('sessionStorage', { getItem: () => null, setItem: () => {}, removeItem: () => {}, clear: () => {} });
+vi.stubGlobal('sessionStorage', { getItem: () => null, setItem: () => {}, removeItem: () => {}, clear: () => {}, key: () => null, length: 0 });
 
 // The page-wide library reads through the platform store; an in-memory one stands in for IndexedDB.
 const store = new Map<string, unknown>();

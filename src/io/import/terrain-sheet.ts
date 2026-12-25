@@ -9,10 +9,13 @@ import { createGridState } from '../../core/model/planet/template';
 import { NOTE_LIMITS } from '../../core/model/notes';
 import { TerrainType, type GridState, type MapNotes } from '../../core/model/types';
 import { resolveTemplate, UnknownTemplateError } from '../../config/maps/resolve';
+import { isCustomTemplate, upgradeLandmarks } from '../../core/model/planet/planet';
+import type { MapTemplate } from '../../core/model/types';
+import { parseStoredTemplate } from '../save/planet-codec';
 import { ImportError } from '../save/admission/import-error';
 import { buildSaveFile } from '../save/json-codec';
 import { parseSave } from '../save/parse';
-import { INFO, readSquare, TERRAIN_SHEET_FORMAT, TERRAIN_SHEET_VERSION, type TerrainSquare } from '../save/terrain-sheet';
+import { INFO, joinPlanetRecord, readSquare, TERRAIN_SHEET_FORMAT, TERRAIN_SHEET_VERSION, type TerrainSquare } from '../save/terrain-sheet';
 import { loadParsedSave, type LoadedSave } from '../save/open-save';
 import { standFrame } from '../../tools/repair';
 
@@ -22,6 +25,8 @@ const MAX_UNZIPPED_BYTES = 64 * 1024 * 1024;
 /** The grid a terrain sheet holds, where it lies on its planet, and its words. */
 interface TerrainSheet {
   planet: string;
+  /** The custom planet the sheet carries, as stored; absent for a built-in planet or a sheet written before it carried one. */
+  carried?: MapTemplate;
   x: number;
   y: number;
   columns: number;
@@ -122,6 +127,7 @@ export function readTerrainSheet(bytes: Uint8Array): TerrainSheet {
   const version = whole(INFO.version, 1, Number.MAX_SAFE_INTEGER);
   if (version > TERRAIN_SHEET_VERSION) throw new ImportError('future-version', `Terrain sheet version ${version} is newer than this build reads.`);
   const planet = info.get(INFO.planet) || fail('no planet');
+  const carried = carriedPlanet(joinPlanetRecord((key) => info.get(key)), planet);
   const x = whole(INFO.x, -4096, 4096), y = whole(INFO.y, -4096, 4096);
   const columns = whole(INFO.columns, 1, 4096), rows = whole(INFO.rows, 1, 4096);
   const grid = sheets.find((s) => s.name === info.get(INFO.sheet)) ?? sheets.find((s) => s !== infoSheet) ?? fail('no grid sheet');
@@ -132,7 +138,17 @@ export function readTerrainSheet(bytes: Uint8Array): TerrainSheet {
   }
   const title = info.get(INFO.title)?.slice(0, NOTE_LIMITS.title);
   const description = info.get(INFO.description)?.slice(0, NOTE_LIMITS.description);
-  return { planet, x, y, columns, rows, squares, notes: { ...(title ? { title } : {}), ...(description ? { description } : {}) } };
+  const notes = { ...(title ? { title } : {}), ...(description ? { description } : {}) };
+  return { planet, ...(carried ? { carried } : {}), x, y, columns, rows, squares, notes };
+}
+
+/** The custom planet `record` holds when it is the one the sheet names; throws `malformed` for a record that reads as no planet. */
+function carriedPlanet(record: string | null, planet: string): MapTemplate | undefined {
+  if (!record || !isCustomTemplate({ id: planet })) return undefined;
+  let raw: unknown;
+  try { raw = JSON.parse(record); } catch { return fail('the planet record is not readable'); }
+  const stored = parseStoredTemplate(raw);
+  return stored.id === planet ? stored : fail('the planet record is of another planet');
 }
 
 function refOf(column: number, row: number): string {
@@ -141,17 +157,29 @@ function refOf(column: number, row: number): string {
   return `${name}${row + 1}`;
 }
 
-/** A fresh map of the sheet's planet with its grid laid on and, for a range, the least base outside it,
- *  loaded as a save is (landmarks cleared, objects admitted). A square off the buildable ground, blank or unreadable leaves its cell as the
- *  planet opens it. Throws `ImportError` `incompatible-template` for a planet this build does not have. */
-export function terrainSheetMap(sheet: TerrainSheet): LoadedSave {
-  let template;
+/** The planet a sheet's map opens on: a built-in by its id; a custom planet as `installed` holds it,
+ *  else as the sheet carries it. Throws `ImportError` `missing-planet` for a custom planet neither
+ *  holds, `incompatible-template` for a built-in this build does not have. */
+function sheetPlanet(sheet: TerrainSheet, installed: (id: string) => MapTemplate | undefined): MapTemplate {
+  if (isCustomTemplate({ id: sheet.planet })) {
+    const template = installed(sheet.planet) ?? (sheet.carried && upgradeLandmarks(sheet.carried));
+    if (!template) throw new ImportError('missing-planet', `The terrain sheet's planet "${sheet.planet}" is neither carried nor installed.`);
+    return template;
+  }
   try {
-    template = resolveTemplate(sheet.planet);
+    return resolveTemplate(sheet.planet);
   } catch (e) {
     if (e instanceof UnknownTemplateError) throw new ImportError('incompatible-template', e.message);
     throw e;
   }
+}
+
+/** A fresh map of the sheet's planet (`sheetPlanet`, a custom one looked up in `installed`, the
+ *  device's own planets) with its grid laid on and, for a range, the least base outside it, loaded as
+ *  a save is (landmarks cleared, objects admitted). A square off the buildable ground, blank or
+ *  unreadable leaves its cell as the planet opens it. */
+export function terrainSheetMap(sheet: TerrainSheet, installed: (id: string) => MapTemplate | undefined = () => undefined): LoadedSave {
+  const template = sheetPlanet(sheet, installed);
   const state: GridState = createGridState(template);
   sheet.squares.forEach((square, i) => {
     const cell = state.cells[sheet.y + Math.floor(i / sheet.columns)]?.[sheet.x + (i % sheet.columns)];

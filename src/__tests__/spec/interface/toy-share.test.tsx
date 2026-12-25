@@ -5,12 +5,12 @@
  * like a web browser.
  */
 import { afterEach, beforeEach, describe, expect, vi } from 'vitest';
-import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { readFileSync } from 'node:fs';
 
 vi.hoisted(() => { Object.assign(globalThis, { __PETIT_LITE__: true, __PETIT_LITE_HOST__: 'bilibili' }); });
 // The Bilibili build's aliases, as `scripts/edition-build.mts` applies them.
-vi.mock('../../../editor/export/host-deliveries', () => import('../../../editor/export/host-deliveries-bilibili'));
+vi.mock('../../../editor/export/delivery/host-deliveries', () => import('../../../editor/export/delivery/host-deliveries-bilibili'));
 vi.mock('../../../platform/host/host-bridge', () => import('../../../platform/host/host-bridge-bilibili'));
 vi.mock('../../../editor/review/edition-review', () => import('../../../editor/review/edition-review-bilibili'));
 vi.mock('../../../pipelines/moderation/text/run/reviewer', () => import('../../../pipelines/moderation/text/run/reviewer-lite'));
@@ -78,7 +78,7 @@ function seedMap(notes?: GridState['notes']) {
 
 /** The exported picture, `bytes` long. */
 function exportsPicture(bytes: number) {
-  vi.mocked(runImageExport).mockResolvedValue({ status: 'done', blob: new Blob([new Uint8Array(bytes)], { type: 'image/png' }), carriesCode: false, codeTooSmall: false, codeFailed: false, codeNotice: null });
+  vi.mocked(runImageExport).mockResolvedValue({ status: 'done', blob: new Blob([new Uint8Array(bytes)], { type: 'image/png' }), carriesCode: false, codeTooSmall: false, codeNotice: null });
 }
 
 const Wrapper = ({ children }: { children: React.ReactNode }) => <I18nProvider>{children}</I18nProvider>;
@@ -244,9 +244,11 @@ describe('the words a shared link carries', () => {
     seedMap(words);
     await openShareWindow();
     await pressWhenReady('Share link');
-    expect((await screen.findByRole('alert')).textContent).toContain('The text check could not finish.');
+    const notice = await screen.findByRole('alert');
+    expect(notice.textContent).toContain('The text check could not finish.');
     expect(toy.share).not.toHaveBeenCalled();
-    fireEvent.click(screen.getByRole('button', { name: 'Check again' }));
+    // The map's own check may have answered by now with its own Check again, so press the words' one.
+    fireEvent.click(within(notice).getByRole('button', { name: 'Check again' }));
     await waitFor(() => expect(screen.queryByRole('alert')).toBeNull());
     await pressWhenReady('Share link');
     await waitFor(() => expect(toy.share).toHaveBeenCalledTimes(1));

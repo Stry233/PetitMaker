@@ -9,7 +9,7 @@ import { useEffect, useMemo, useReducer, useRef, useState, type RefObject } from
 import { AnimatePresence, motion } from 'framer-motion';
 import type { Refusal } from '../../../../core/model/types';
 import { LAYER_LOCK_RULE_ID } from '../../../../rules/facts';
-import { viewportRect } from '../../../../platform/device/viewport-space';
+import { viewportRect } from '../../../../platform/device/viewport/viewport-space';
 import { useT } from '../../../../i18n/context';
 import { layerRows } from '../../../../state/map/layer-utils';
 import { useEditorStore } from '../../../../state/store';

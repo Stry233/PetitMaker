@@ -40,7 +40,7 @@ import { emptyTurnNudge, reasoningOnlyNudge } from '../../../agent/core/loop/req
 import { deriveView } from '../../../agent/core/view/project-view';
 import { deriveMessages } from '../../../agent/core/loop/request/project-messages';
 import { deserializeLog, serializeLog } from '../../../agent/session/log-codec';
-import type { Part, StreamEvent } from '../../../agent/core/types';
+import { ORDER_PICTURES_MAX, type Part, type StreamEvent } from '../../../agent/core/types';
 import type { Adapter } from '../../../agent/core/adapter';
 import { buildMapContext, executeToolCall, type AgentToolDeps } from '../../../agent/tools';
 import { helperViews, panelView, useAgentSession } from '../../../agent/session/session-store';
@@ -71,6 +71,21 @@ vi.mock('../../../pipelines/moderation/text/run/reviewer', async (importOriginal
     return [...screening.refuse].some((t) => parts[0]!.text.includes(t)) ? { allowed: false, reason: 'political', fields: ['description'] } : { allowed: true };
   },
 }));
+
+const pictureCheck = vi.hoisted(() => ({ blocked: false }));
+// The picture check reads decoded pictures in a worker; here the decoding is a stand-in and the verdict a switch.
+vi.mock('../../../platform/async/load-image', async (importOriginal) => ({
+  ...await importOriginal<object>(),
+  loadImage: async (url: string) => ({ url, width: 1, height: 1 }),
+}));
+vi.mock('../../../editor/review/map-capture', async (importOriginal) => ({
+  ...await importOriginal<object>(),
+  reviewRaster: (source: { url: string }) => ({ width: 1, height: 1, pixels: source.url }),
+}));
+vi.mock('../../../editor/review/edition-review', async (importOriginal) => {
+  const real = await importOriginal<{ liveMapCheck: object }>();
+  return { ...real, liveMapCheck: { ...real.liveMapCheck, pictures: async () => ({ status: pictureCheck.blocked ? 'blocked' : 'clear' }) } };
+});
 
 /** Drains the microtask queue. Scripted turns resolve through promise chains alone, so a fixed
  *  number of `await`s runs a job up to its next blocking wait (an open gate, or its settle). */
@@ -121,6 +136,79 @@ function makeCfg(overrides: Partial<TestConfig> = {}, draftReplies = false): Tes
 
 beforeEach(() => {
   useAgentSession.getState().clearSession();
+});
+
+describe('a picture sent with an order through the runner', () => {
+  const PICTURE = 'data:image/jpeg;base64,AAAA';
+  const given = (adapter: ReturnType<typeof createScriptedAdapter>): string[][] =>
+    adapter.requests.map((req) => req.messages.flatMap((m) => (m.role === 'user' ? m.images ?? [] : [])));
+
+  it('[ASST-128] goes into the order and its first request, and the runner says an order took it', async () => {
+    const adapter = createScriptedAdapter([textTurn('Built.')]);
+    const runner = createRunner(makeCfg({ scripted: adapter }));
+    expect(runner.send('build a pond like this', [{ from: 'file', image: PICTURE }])).toBe(true);
+    await flush();
+    const order = eventsOf(useAgentSession.getState().log)[0] as Extract<ReturnType<typeof eventsOf>[number], { kind: 'order' }>;
+    expect(order.pictures).toEqual([{ from: 'file', image: PICTURE }]);
+    expect(given(adapter)[0]).toEqual([PICTURE]);
+  });
+
+  it('[ASST-128] files no more pictures with an order than one carries, the first ones given', async () => {
+    const adapter = createScriptedAdapter([textTurn('Built.')]);
+    const runner = createRunner(makeCfg({ scripted: adapter }));
+    const six = [1, 2, 3, 4, 5, 6].map((n) => ({ from: 'file' as const, image: `${PICTURE}${n}` }));
+    expect(runner.send('build a pond like these', six)).toBe(true);
+    await flush();
+    expect(given(adapter)[0]).toEqual(six.slice(0, ORDER_PICTURES_MAX).map((picture) => picture.image));
+  });
+
+  it('[ASST-129] is kept out of the requests of a model that takes no pictures', async () => {
+    const adapter = createScriptedAdapter([textTurn('Built.')]);
+    const runner = createRunner(makeCfg({ scripted: adapter, providerId: 'deepseek', model: 'deepseek-chat' }));
+    runner.send('build a pond like this', [{ from: 'file', image: PICTURE }]);
+    await flush();
+    expect(given(adapter)[0]).toEqual([]);
+  });
+
+  it('[ASST-128] hands the pictures back with the words when the order is refused for its words', async () => {
+    screening.refuse.add('forbidden thing');
+    const adapter = createScriptedAdapter([textTurn('should never stream')]);
+    const runner = createRunner(makeCfg({ scripted: adapter }));
+    const pictures = [{ from: 'file' as const, image: PICTURE }, { from: 'view' as const, image: `${PICTURE}B` }];
+    expect(runner.send('draw the forbidden thing', pictures)).toBe(true);
+    await flush();
+    screening.refuse.clear();
+    expect(adapter.requests).toHaveLength(0);
+    expect(useAgentSession.getState().returnedNotes).toBe('draw the forbidden thing');
+    // Each returned picture reaches a field once.
+    expect(useAgentSession.getState().takeReturnedPictures()).toEqual(pictures);
+    expect(useAgentSession.getState().takeReturnedPictures()).toBeNull();
+  });
+
+  it('[ASST-130] hands the words back and no picture when the check refuses a picture', async () => {
+    pictureCheck.blocked = true;
+    const adapter = createScriptedAdapter([textTurn('should never stream')]);
+    const runner = createRunner(makeCfg({ scripted: adapter }));
+    expect(runner.send('build a pond like this', [{ from: 'file', image: PICTURE }])).toBe(true);
+    await flush();
+    pictureCheck.blocked = false;
+    expect(adapter.requests).toHaveLength(0);
+    expect(useAgentSession.getState().returnedNotes).toBe('build a pond like this');
+    expect(useAgentSession.getState().takeReturnedPictures()).toBeNull();
+  });
+
+  it('[ASST-128] stays the caller\'s when the words open no order: another tab has the map, or a job is in hand', async () => {
+    const adapter = createScriptedAdapter([textTurn('Built.')]);
+    let taken = true;
+    const runner = createRunner(makeCfg({ scripted: adapter, mapTaken: () => taken }));
+    expect(runner.send('build a pond like this', [{ from: 'file', image: PICTURE }])).toBe(false);
+    expect(useAgentSession.getState().returnedNotes).toBe('build a pond like this');
+    expect(eventsOf(useAgentSession.getState().log)).toEqual([]);
+    taken = false;
+    expect(runner.send('build a pond like this', [{ from: 'file', image: PICTURE }])).toBe(true);
+    expect(runner.send('make it rounder', [{ from: 'view', image: PICTURE }])).toBe(false);
+    await flush();
+  });
 });
 
 afterEach(() => {
@@ -715,6 +803,38 @@ describe('exec/runner', () => {
     runner.end();
     expect(eventsOf(log).at(-1)).toMatchObject({ kind: 'jobEnd', outcome: 'aborted', stoppedBy: 'key-removed' });
     expect(deriveView(log).jobs.at(-1)?.stoppedBy, 'the record keeps why it stopped').toBe('key-removed');
+  });
+
+  it('[ASST-125] another tab taking the map stops a running job where it stands, and nothing starts or goes on while that tab has the map', async () => {
+    const adapter = createScriptedAdapter([textTurn('never gets here'), textTurn('nor here')]);
+    let taken = false;
+    const runner = createRunner(makeCfg({ scripted: adapter, mapTaken: () => taken }));
+
+    runner.send('go');
+    taken = true;
+    const ordered = vi.spyOn(useAgentSession.getState(), 'stopOrdered');
+    runner.stop('map-taken');
+    expect(ordered, 'the session hears the stop as it is ordered, before the loop has left').toHaveBeenCalledWith('map-taken');
+    ordered.mockRestore();
+    await runner.settled();
+
+    const log = useAgentSession.getState().log;
+    expect(runner.active()).toBe(false);
+    expect(eventsOf(log).at(-1)).toMatchObject({ kind: 'paused', by: 'map-taken' });
+    expect(deriveView(log).held).toEqual({ why: 'stopped', by: 'map-taken' });
+
+    const before = eventsOf(log).length;
+    runner.resume();
+    runner.send('carry on');
+    await flush();
+    expect(runner.active(), 'no job goes on a map nothing saves').toBe(false);
+    expect(eventsOf(log)).toHaveLength(before);
+    expect(useAgentSession.getState().returnedNotes, 'the typed words go back to the field').toBe('carry on');
+
+    taken = false;
+    runner.resume();
+    await runner.settled();
+    expect(eventsOf(log).some((e) => e.kind === 'resumed'), 'once the tab has its map back the job continues').toBe(true);
   });
 
   it('[ASST-05] a key removed under a job the user had stopped leaves that job as the user stopped it', async () => {

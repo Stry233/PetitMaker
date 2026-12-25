@@ -13,7 +13,7 @@
  * a bottom dock (`plateRef`) stands as tall as its strip.
  */
 import { useEffect, useRef, type CSSProperties } from 'react';
-import { viewportBleed, type Insets } from '../../../platform/device/viewport-space';
+import { viewportBleed, type Insets } from '../../../platform/device/viewport/viewport-space';
 import { useDenseScript, useDevicePixelRatio, useViewportSize } from '../../design/scale';
 import { z } from '../../design/styles';
 import { useSettledUiZoom } from '../../design/ui-zoom-anim';

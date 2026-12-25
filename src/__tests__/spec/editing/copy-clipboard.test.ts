@@ -12,6 +12,9 @@ import { COMMAND_BY_ID, type CommandContext } from '../../../editor/commands/com
 import { useEditorStore } from '../../../state/store';
 import { resetStore } from '../../_support/store';
 import type { Arrangement } from '../../../state/selection/clipboard';
+import { PLANET_MAX_CELLS } from '../../../core/model/planet/planet';
+import { setToastPresenter } from '../../../platform/channels/toast-bus';
+import { translateFor } from '../../../i18n/context';
 import { TerrainType, type Corners } from '../../../core/model/types';
 
 const ROW: Arrangement = {
@@ -81,8 +84,29 @@ describe('the clipboard text of a copy', () => {
       wire({ members: [{ id: 'flower-rose', x: 0, y: 0, r: 0, z: -1 }] }),
       wire({ members: [{ id: 'flower-rose', x: 1e9, y: 0, r: 0, z: 0 }] }),
       wire({ members: [{ id: 'flower-rose', x: 0, y: 0, r: 0, z: 0, corners: ['bogus'] }] }),
-      wire({ members: Array.from({ length: 5000 }, () => ({ id: 'flower-rose', x: 0, y: 0, r: 0, z: 0 })) }),
     ]) expect(decodeArrangement(bad).kind, bad.slice(0, 80)).toBe('malformed');
+  });
+
+  spec('EDIT-62', 'a copy of a whole large map reads back, and one larger than any planet holds is refused as too large', () => {
+    const rows = (n: number) => wire({ members: Array.from({ length: n }, (_, i) => ({ id: 'flower-rose', x: i % 256, y: Math.floor(i / 256), r: 0, z: 0 })) });
+    // The largest maps people have built hold about 7,400 objects.
+    const large = decodeArrangement(rows(7500));
+    expect(large.kind === 'ok' && large.arrangement?.members.length).toBe(7500);
+    expect(decodeArrangement(rows(PLANET_MAX_CELLS * PLANET_MAX_CELLS + 1)).kind).toBe('too-large');
+  });
+
+  spec('EDIT-62', 'a pasted copy too large to take says so', () => {
+    resetStore();
+    stop = installClipboardBridge();
+    const shown: string[] = [];
+    const quiet = setToastPresenter((text) => { shown.push(text); });
+    try {
+      COMMAND_BY_ID.get('selection.paste')!.run({ toggleMenu: () => {} } as unknown as CommandContext);
+      const huge = wire({ members: Array.from({ length: PLANET_MAX_CELLS * PLANET_MAX_CELLS + 1 }, () => ({ id: 'flower-rose', x: 0, y: 0, r: 0, z: 0 })) });
+      expect(pasteEvent(document.body, huge).defaultPrevented).toBe(true);
+    } finally { quiet(); }
+    expect(shown).toEqual([translateFor('en', 'paste.too_large')]);
+    expect(useEditorStore.getState().clipboard).toBeNull();
   });
 
   spec('EDIT-62', 'a placed blueprint copied whole reads back with its terrain and the group it records', () => {

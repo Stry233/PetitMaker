@@ -8,9 +8,9 @@
  * concave inner corners (empty cells in a notch of the stroke) with a Γ patch. Already-trimmed
  * corners are kept, so a repaint preserves manual edits.
  *
- * Roads render only the canonical cut states, so a road cell takes the first canonical state of the
- * requested kind that validateCut() accepts; interior road cells stay square, so only end-caps and
- * bends trim.
+ * A road tile takes the cut of the requested kind where its neighbours allow exactly one
+ * (`road-cut-states.ts:roadCuts`): a corner tile's outer corner. An end tile may be cut on either
+ * far corner and no stroke says which, so it stays whole, as a lone tile and every other tile does.
  */
 import { materialisePatchCommand, trimRoadCommand, trimTerrainCommand } from '../../core/model/command-build';
 import { CommandType, TerrainType } from '../../core/model/types';
@@ -21,15 +21,13 @@ import { gammaTier, outerCutSites } from '../../core/domain/edge-cut/cut-sites';
 import { cornerWrappedAt, highestNeighborTerrain } from '../../core/domain/edge-cut/silhouette';
 import { patchSupport } from '../../core/domain/terrain/terrain-surface';
 import { validateCut, isInnerCorner, OUTER_TRI, INNER_TRI } from '../../core/domain/edge-cut/cut-validator';
-import {
-  CANONICAL_ROAD_STATES, canonicalToActual, detectRoadConn,
-} from '../../core/domain/edge-cut/road-cut-states';
+import { roadCuts, roadStateCorners } from '../../core/domain/edge-cut/road-cut-states';
 import type { RoadLookup } from '../../core/domain/edge-cut/road-lookup';
 import type { CommandSink } from '../../core/commands/command-sink';
 import { roadLookup } from '../../state/objects/object-index';
 import { SQUARE_CORNERS, EMPTY_CORNERS, isSquareCorners } from '../../core/model/corners';
 import { cellKey, uniqueCells } from '../../core/grid/rect';
-import { NEIGHBORS8 } from '../../core/grid/directions';
+import { NEIGHBORS8, SIDES, SIDE_DELTA } from '../../core/grid/directions';
 
 /** What the corner-cut passes take: a map and its command door, which a tool's context, a generator
  *  and the assistant all supply. */
@@ -44,12 +42,6 @@ export interface EdgeCutCtx extends CommandSink {
 function roadsOf(ctx: EdgeCutCtx): RoadLookup {
   return ctx.roads ?? roadLookup(ctx.state);
 }
-
-// Canonical road states (indices into CANONICAL_ROAD_STATES) by kind, in
-// preference order. 'round' prefers the wedge (both far corners), then the
-// single fans; 'rect' uses the two diagonals.
-const ROUND_STATES = [5, 1, 2];
-const DIRECT_STATES = [3, 4];
 
 /**
  * Which shape a corner should take, asked per corner.
@@ -107,7 +99,7 @@ function cutTerrainOuter(ctx: EdgeCutCtx, cells: MacroCoord[], pick: CornerChoos
     const terrain = getCell(ctx.state.cells, x, y)?.terrain;
     if (!terrain || terrain.type === TerrainType.None || terrain.patchOnly) continue;
 
-    const site = outerCutSites(ctx.state, roads, x, y);
+    const site = outerCutSites(ctx.state, x, y);
     const before: Corners = terrain.corners
       ? [...terrain.corners]
       : [...SQUARE_CORNERS];
@@ -228,11 +220,10 @@ function cutTerrainInner(ctx: EdgeCutCtx, candidates: readonly MacroCoord[], pic
  * fills a notch (see cutTerrainInner), the ground rounds instead.
  */
 function cutGroundIslands(ctx: EdgeCutCtx, candidates: readonly MacroCoord[], pick: CornerChooser, painted: ReadonlySet<string>): void {
-  const roads = roadsOf(ctx);
   for (const { x, y } of candidates) {
     const t = getCell(ctx.state.cells, x, y)?.terrain;
     if (t && t.type !== TerrainType.None) continue; // only plain ground / an existing islet cut
-    const site = outerCutSites(ctx.state, roads, x, y);
+    const site = outerCutSites(ctx.state, x, y);
     const before: Corners = t?.corners ? [...t.corners] : [...SQUARE_CORNERS];
     const after: Corners = [...before];
     let changed = false;
@@ -262,9 +253,35 @@ function nearElevatedWater(state: GridState, x: number, y: number): boolean {
   return false;
 }
 
-/** Trim road end-caps/bends to the requested kind via the canonical states. */
+/** A cell whose road tile a stroke changed. A stroke that took the tile away and left the cell bare
+ *  names the surface it lifted (a catalog id); otherwise the tile standing in the cell is the one
+ *  the stroke laid. */
+export interface RoadStrokeCell extends MacroCoord { readonly lifted?: string }
+
+/**
+ * The road cells a stroke over `cells` may trim, in sweep order: each tile the stroke laid and, on
+ * the four sides of each of its cells, the tiles of the surface it laid or lifted there, whose join
+ * it changed. Only tiles of one surface join, and only across a side, so a tile of another surface
+ * and a tile the stroke meets at a corner keep their join and their shape.
+ */
+function strokeRoadCells(roads: RoadLookup, cells: readonly RoadStrokeCell[]): MacroCoord[] {
+  const own = new Set<string>();
+  for (const cell of cells) {
+    const laid = cell.lifted === undefined ? roads(cell.x, cell.y) : null;
+    const surface = cell.lifted ?? laid?.catalogId;
+    if (surface === undefined) continue;
+    if (laid) own.add(cellKey(cell.x, cell.y));
+    for (const side of SIDES) {
+      const [dx, dy] = SIDE_DELTA[side];
+      if (roads(cell.x + dx, cell.y + dy)?.catalogId === surface) own.add(cellKey(cell.x + dx, cell.y + dy));
+    }
+  }
+  return withBorder(cells).filter((c) => own.has(cellKey(c.x, c.y)));
+}
+
+/** Cut each whole road tile of `cells` that may hold exactly one cut of the requested kind. */
 function cutRoads(ctx: EdgeCutCtx, cells: MacroCoord[], round: boolean): void {
-  const order = round ? ROUND_STATES : DIRECT_STATES;
+  const kind = round ? 'round' : 'direct';
   const roads = roadsOf(ctx);
   const seen = new Set<string>();
   for (const { x, y } of cells) {
@@ -274,22 +291,14 @@ function cutRoads(ctx: EdgeCutCtx, cells: MacroCoord[], round: boolean): void {
     const road = roads(x, y);
     if (!road) continue;
     if (!isSquareCorners(road.corners)) continue; // already trimmed
-
-    const conn = detectRoadConn(roads, road);
-    for (const idx of order) {
-      const canonical = CANONICAL_ROAD_STATES[idx];
-      if (!canonical) continue;
-      const actual = canonicalToActual([...canonical], conn);
-      if (!validateCut(ctx.state, roads, { x, y }, 'road', actual)) continue;
-      ctx.execute(trimRoadCommand(road, x, y, [...canonical]));
-      break;
-    }
+    const cuts = roadCuts(roads, road).filter((cut) => cut.kind === kind);
+    if (cuts.length === 1) ctx.execute(trimRoadCommand(road, x, y, roadStateCorners(cuts[0]!.state)));
   }
 }
 
 /**
  * Auto-trim the corners of a finished stroke. `terrainCells` are mountain/water
- * cells; `roadCells` are tile/road cells. No-op when mode is 'off'.
+ * cells; `roadCells` are the cells whose road tile the stroke laid or lifted. No-op when mode is 'off'.
  *
  * Returns every cell the pass actually changed — which is not the set it was handed: the sweep runs
  * over the stroke's 8-neighbourhood, so a block just outside the stroke can round, and a notch just
@@ -301,7 +310,7 @@ export function applyAutoEdgeCut(
   ctx: EdgeCutCtx,
   mode: AutoEdgeCut,
   terrainCells: MacroCoord[],
-  roadCells: MacroCoord[],
+  roadCells: readonly RoadStrokeCell[],
 ): MacroCoord[] {
   if (mode === 'off') return [];
   const changed: MacroCoord[] = [];
@@ -334,11 +343,10 @@ export function applyAutoEdgeCut(
     cutTerrainInner(rec, ring, pick, painted, true); // stroke path may fillet a lower same-type block (raised disc on a base)
     cutGroundIslands(rec, ring, pick, painted);      // river bends/tips: ground corners in water round out (manual-reachable)
   }
-  // Roads get the same border sweep as terrain: painting a segment changes a neighbour road's
-  // connectivity, so a cell just outside the stroke can become a freshly-trimmable end-cap/bend.
-  // cutRoads skips already-trimmed roads (manual cuts survive) and interior cells (validateCut
-  // forces them square), so the sweep only touches genuinely new cut opportunities.
-  if (roadCells.length > 0) cutRoads(rec, withBorder(roadCells), round); // withBorder dedupes
+  // Laying or lifting a tile changes the join of the tiles of its surface beside it, so a tile just
+  // outside the stroke can become a corner tile (`strokeRoadCells`). cutRoads skips tiles already
+  // cut, so manual cuts survive.
+  if (roadCells.length > 0) cutRoads(rec, strokeRoadCells(roadsOf(rec), roadCells), round);
   return changed;
 }
 
@@ -400,10 +408,12 @@ export function edgeCutTerrainWith(ctx: EdgeCutCtx, terrainCells: MacroCoord[], 
 }
 
 /** Edge-cut for generated roads — the road mirror of edgeCutGeneratedTerrain, for a caller that has
- *  just paved a network and wants its end-caps and bends trimmed in one pass. Trims via the
- *  canonical states; interior/through roads stay square (validateCut forces it), and already-trimmed
- *  roads are skipped. */
-export function edgeCutGeneratedRoads(ctx: EdgeCutCtx, roadCells: MacroCoord[], mode: AutoEdgeCut): void {
+ *  just paved a network of `surface` and wants its bends trimmed in one pass: each corner tile's
+ *  outer corner is cut, every other tile stays whole, and tiles already cut are skipped. A tile of
+ *  another surface standing in `roadCells`, pavement the caller's route walked over or could not
+ *  replace, keeps its shape. */
+export function edgeCutGeneratedRoads(ctx: EdgeCutCtx, roadCells: MacroCoord[], mode: AutoEdgeCut, surface: string): void {
   if (mode === 'off' || roadCells.length === 0) return;
-  cutRoads(ctx, roadCells, mode === 'round');
+  const roads = roadsOf(ctx);
+  cutRoads(ctx, roadCells.filter((c) => roads(c.x, c.y)?.catalogId === surface), mode === 'round');
 }

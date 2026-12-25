@@ -6,6 +6,13 @@ export interface SessionLog {
   /** Injected clock: Date.now in the app, a constant in tests. */
   readonly now: () => number;
   nextSeq: number;
+  /** The first number given on the map the session is kept with now: a session goes on as its tab
+   *  takes another map, and the orders below this were given on the maps before. Absent where the
+   *  session never left a map. */
+  since?: number;
+  /** The orders below `since` were stored by a version that kept no such place, so which map each
+   *  was given on is unknown. Absent once the tab takes another map: they were given before it. */
+  unplaced?: true;
   /** Subscribers notified once per append; the store bridges this to React. */
   readonly listeners: Set<() => void>;
 }

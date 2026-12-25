@@ -4,6 +4,83 @@ All notable changes to PetitMaker are documented here.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project aims to follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.6.1578] - 2026-12-25
+
+### Added
+
+- Added a list of maps to the Change a planet window, so several maps can be kept and managed at once. On supported browsers, every map saved in this browser is listed there and can be opened, renamed, duplicated or deleted at any time.
+- Added two preset maps to the Change a planet window. Opening one gives a copy of it to edit as a new map.
+- Added the assistant conversation to map files. With Assistant conversation turned on in Keep working, an exported map file carries the map's assistant conversation, which continues after the file is imported in another browser or on another device.
+- Added the assistant conversation to shared maps. With Assistant conversation turned on in For a friend, Share Images and map links carry the orders sent to the assistant and each job's summary, which appear in the assistant panel when the map is opened.
+- Added pictures to assistant orders. Each order can carry up to four pictures, either picture files or the current view of the map.
+- Added map links to the TapTap edition. In TapTap's desktop client and Android app a map link can be copied; opening it in a browser shows the map on the PetitMaker site, where it can be saved.
+- Added exporting to TapTap's desktop client. The client cannot save files, so maps are exported through Copy map link and Copy picture.
+- Added a lens to the 3D Play camera. As in the Photo camera, the zoom buttons, the mouse wheel or a pinch adjust it.
+- Added a touch gesture that tilts the 3D view. Two fingers placed side by side on the map and slid up or down together tilt the view; two fingers one above the other move the map forward and back.
+- Added rotating the map with the trackpad in Safari, in both the 2D and 3D views.
+- Added file exchange with external agents. With the player's approval, a paired external agent can export the current map, whole or in part, as a map file or a Share Image, store the map in a map file or a Share Image in the list of maps, export blueprints and add blueprints to the blueprint library. An external agent running in file mode can also send the map it is editing to the open tab.
+
+### Changed
+
+- Share Images have a much larger capacity and can export larger maps. Before, maps with much content could not be exported as a Share Image.
+- Map files and blueprint files can now be up to 56 MB, up from 32 MB.
+- In the 3D view, the models of the twelve houses, the Omni-Gallery and Glenn's Goods were remade as they look in the game now, at the game's size and position; the icons of the houses and Glenn's Goods were updated with them.
+- On supported browsers, creating or importing a map keeps the map that was open in the list of maps in the Change a planet window. Before, the new map replaced it.
+- Choosing Start fresh in Welcome back keeps the earlier map in the list of maps. Before, the next saved map replaced it.
+- Blueprints in the blueprint library no longer share names. An imported blueprint whose name is already in use gets a number after its name, and a blueprint cannot be renamed to another blueprint's name.
+- Exported files of a map with a title are named after the title. Before, they were named after the planet or the export time.
+- The Allow importing the map from the picture switch was removed from For a friend. Every Share Image can be imported into PetitMaker, and Plain Images cannot.
+- Show source badge moved from For a friend to Appearance.
+- Keep working offers only the options a map file can hold: Edit history and Assistant conversation.
+- PetitMaker checks the map before exporting a map file or copying a map link; a map that needs changes cannot be exported, and the window says why.
+- The Change a planet window always shows Export first when creating a map. Before, it showed only when the current map had content not yet exported.
+- Planet previews in the Change a planet window show the planet's size instead of its name.
+- Exported map files include the map's title and description by default. Before, they did not.
+- The browser tab's title is the current map's title, so tabs holding different maps can be told apart.
+- After the page closes unexpectedly, the editor starts in the 2D view next time and waits for the player to choose Resume session or Start fresh in Welcome back. Before, the prompt opened the saved map by itself after twelve seconds.
+- After the page closes unexpectedly twice in a row, the editor starts on a new map next time; the earlier map is kept in the list of maps and can be downloaded from there.
+- On phones, maps with 2,000 or more items take time to load each time the view switches between 2D and 3D. Before, switching again after the first 3D view was immediate.
+- Measurements and the sizes of zones and region frames are drawn as dotted lines with the count in the middle, at a label size that does not change with zoom, so they read more clearly.
+- In the Keyboard Shortcuts window, clicking a key with no command opens a search to give that key a command. Before, clicking such a key did nothing.
+- In the Keyboard Shortcuts window, giving a command a key that another command uses swaps the two commands' keys. Before, the other command lost its key.
+- On supported browsers, the keyboard pictures in the Keyboard Shortcuts window and in Settings follow the system keyboard layout.
+- In Save and share for blueprints, each picture now holds the number of blueprints chosen in Blueprints per image. Before, a picture could hold fewer.
+- The image compression note was removed from For a friend for blueprints.
+- Mark a region moved into the Add menu of the assistant's input field. Before, it was a separate button beside Send.
+- Every item of the map's context menu has an icon, matching the long-press menu on touch screens.
+- Notices with buttons appear on a bar at the bottom of the window, such as the notice that the map was not saved automatically.
+- The TapTap edition keeps API keys only while the page is open, so they must be entered again next time.
+
+### Fixed
+
+- Fixed two open tabs overwriting each other's saved map.
+- Fixed the page not responding for a long time when opening a map that needs repair.
+- Fixed map files saved before 2.4 failing to import when the file name no longer ended in .json.
+- Fixed some Share Images failing to import or being reported as badly damaged, including images compressed by chat apps.
+- Fixed exported pictures of large maps at Native size coming out blank on some computers.
+- Fixed blank blueprint pictures being exported without any notice.
+- Fixed Share Images being exported without a PetitGlyph when it could not be built.
+- Fixed large blocks in Annotations taking PetitGlyph space and reducing how much map a Share Image can hold.
+- Fixed a Share Image exported without text carrying the title and description in its PetitGlyph.
+- Fixed Excel Terrain workbooks exported from planet maps in My planets failing to import.
+- Fixed exports in TapTap and other apps' built-in browsers reporting a saved file when none was saved.
+- Fixed the illustration chosen in Art style carrying over to the next map.
+- Fixed houses, Glenn's Goods and the Omni-Gallery needing a gap of one cell between them.
+- Fixed decorations not fitting on the twenty pieces of furniture that work as tables in the game.
+- Fixed houses needing extra flat ground in front of their doors.
+- Fixed Edge Cut and Auto Trim cutting roads differently from the game.
+- Fixed the grass along planet shores being half a cell narrower than in the game.
+- Fixed furniture, ornaments and fences not spanning grass and sand.
+- Fixed eight cells on Taffeh's shore that cannot be built on in the game being buildable in PetitMaker.
+- Fixed Excel Terrain numbering coast cells where no terrain block can be placed.
+- Fixed map files with unknown items importing without a notice.
+- Fixed the Roads brush preview drawing extra edges.
+- Fixed pasting thousands of items from another tab doing nothing.
+- Fixed the map view moving when other shortcuts are pressed.
+- Fixed the pointer in Help's demonstrations pointing above its target.
+- Fixed scroll bars flickering and content jumping when the window is resized.
+- Fixed the external agent connection dropping after the tab sat in the background or the computer slept.
+
 ## [2.5.882] - 2026-12-16
 
 ### Fixed

@@ -19,7 +19,9 @@ import { TerrainType, type GridState } from '../../../core/model/types';
 import { getMapTemplate } from '../../../config/maps';
 import { installEditorSession } from '../../../editor/session/install';
 import { openFresh } from '../../../editor/opening/planet-switch';
-import { __setRestoreOffer, acceptRestoreOffer, standRestoreOffer } from '../../../editor/opening/restore';
+import { __setRestoreOffer, acceptRestoreOffer } from '../../../editor/opening/restore';
+import { openTabMap } from '../../../editor/opening/tab-start';
+import { __setLiveMaps } from '../../../editor/live/tab-map';
 import { readRestorableAutosave } from '../../../io/storage/autosave';
 import { runCommand } from '../../../editor/commands/run';
 import { autosave } from '../../../editor/live/autosave';
@@ -123,7 +125,9 @@ describe('the start question', () => {
     const saved = mapFingerprint(live().gridState!);
     act(() => { autosave.schedule(live().gridState!); autosave.flush(); });
     openFresh('hexia', 'flat');
-    act(() => { standRestoreOffer(); });
+    // The visit is a page of its own, whose start stands the saved map on offer.
+    __setLiveMaps();
+    act(() => { void openTabMap(); });
     const stop = session();
     expect(asked()).toBe(true);
     // The offer stands behind the question, so it cannot resume by itself meanwhile.

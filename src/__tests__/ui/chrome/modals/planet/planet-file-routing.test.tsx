@@ -58,9 +58,10 @@ const PLANET = planetFixture();
 const textFile = (text: string, name: string, type = '') => Object.assign(new File([text], name, { type }), { text: async () => text });
 const planetFile = () => textFile(writePlanetFile('Bay', PLANET), 'Bay.planet.json', 'application/json');
 const videoFile = () => new File([new Uint8Array([0, 0, 0, 0x20, 0x66, 0x74, 0x79, 0x70, 0x69, 0x73, 0x6f, 0x6d, 0, 0, 0, 0])], 'scan.mp4', { type: 'video/mp4' });
-const mapFile = () => {
+/** The open map as a map file, titled `title` where one is given. */
+const mapFile = (title?: string) => {
   const state = useEditorStore.getState().gridState!;
-  return textFile(serialize(state), 'garden.json', 'application/json');
+  return textFile(serialize(title === undefined ? state : { ...state, notes: { title } }), 'garden.json', 'application/json');
 };
 
 function Host() {
@@ -131,6 +132,19 @@ describe('the page-level drop', () => {
     expect(screen.queryByTestId('import-redirect')).toBeNull();
     // [UI-66] The confirmation that stands in for the window's body carries its one title heading.
     expect(within(confirm).getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual([t('import.confirm_title')]);
+  });
+
+  it('[FILE-29] shows a map file without a title as an untitled map over the file\'s name, and a titled one under its title alone', async () => {
+    render(<Host />);
+    dropOnWindow(mapFile());
+    const untitled = await screen.findByTestId('import-confirm');
+    expect(within(untitled).getByTestId('import-title').textContent).toBe(t('maps.untitled'));
+    expect(within(untitled).getByTestId('import-file-name').textContent).toBe(mapFile().name);
+    cleanup();
+    render(<Host />);
+    dropOnWindow(mapFile('Harbour town'));
+    await waitFor(() => expect(screen.getByTestId('import-title').textContent).toBe('Harbour town'));
+    expect(screen.queryByTestId('import-file-name')).toBeNull();
   });
 });
 

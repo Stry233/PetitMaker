@@ -37,7 +37,7 @@ import { ShareWindow, type ShareSection } from '../../../chrome/modals/export/Sh
 import { ExportPreview } from '../../../chrome/modals/export/ExportPreview';
 import { ExportControls } from '../../../chrome/modals/export/ExportControls';
 import { FooterEditor } from '../../../chrome/modals/export/FooterEditor';
-import { footerTokenValues } from '../../../../editor/export/preview';
+import { footerTokenValues } from '../../../../editor/export/picture/preview';
 import { DirectionBooklet } from '../../../chrome/modals/export/stylize/DirectionBooklet';
 import { STUDIO_CARD, StylizeWindow } from '../../../chrome/modals/export/stylize/StylizeWindow';
 import { useShareCode } from '../../../chrome/modals/export/use-share-code';
@@ -105,7 +105,6 @@ export function SharePreview() {
           summary={null}
           codeImg={code.asset?.canvas ?? null}
           codePending={code.pending}
-          codeIssue={code.issue}
         />
       </div>
     </PreviewFrame>

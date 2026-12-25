@@ -5,7 +5,7 @@ import type * as Web from './edition-review';
 
 export {
   applyExportPreset, automaticExportReview, automaticTextReview, exportPresetDescriptions, isReviewTooLong, liveMapCheck,
-  reviewBlueprintText, reviewCustomTags, reviewGroupText, reviewPlanetNames,
+  reviewBlueprintText, reviewCustomTags, reviewDesignNotes, reviewGroupText, reviewMapTitles, reviewPlanetNames, reviewTagsOf, retryDesignNotes,
 } from './edition-review-lite';
 
 export const textReviewAtCommit: typeof Web.textReviewAtCommit = true;

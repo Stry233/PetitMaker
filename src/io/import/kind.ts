@@ -23,8 +23,8 @@ type ImportSource = 'map-save' | 'map-image' | 'map-sheet' | 'planet' | 'bluepri
  *  files whose type it does not map to `video/*`, Matroska among them. */
 const VIDEO_EXTENSIONS = ['.mp4', '.mov', '.m4v', '.mkv', '.webm'] as const;
 export const VIDEO_ACCEPT = ['video/*', ...VIDEO_EXTENSIONS].join(',');
-/** The pictures a map picker offers. */
-const IMAGE_ACCEPT = 'image/png,image/jpeg,image/webp';
+/** The pictures a picker offers: a map picker, and the assistant's field for a picture given with an order. */
+export const IMAGE_ACCEPT = 'image/png,image/jpeg,image/webp';
 /** What a JSON file picker offers, by name as well as by type. */
 export const JSON_ACCEPT = '.json,application/json';
 /** A zip of share pictures, by name as well as by type. */
@@ -155,7 +155,9 @@ export async function classifyImport(file: File | Blob, name = file instanceof F
         if (hasFormat(text, MAP_FILE_FORMAT)) return classified('map-save', text);
       } catch { /* unreadable text is the map reader's to refuse */ }
     }
-    if (isJsonFile(file, name)) return classified('map-save', text);
+    // A JSON object without a known format is a map save from before the format field, whatever a
+    // chat app renamed it to; the map reader refuses anything else as damaged or not a map file.
+    if (isJsonFile(file, name) || text !== null) return classified('map-save', text);
   }
   if (isImageFile(file, name)) return classified('map-image');
   if (SUPPORTS_VIDEO_IMPORT && namesVideo(file, name)) return classified('video');

@@ -11,7 +11,7 @@ import { isCoatingItem, isTable } from '../../core/model/catalog/traits';
 import type { CatalogItem, Command, GridState, MacroCoord, PlacedObject, ValidationResult } from '../../core/model/types';
 import type { BlueprintBody, BlueprintObject } from '../../core/model/blueprint';
 import { getCatalogItem } from '../../state/catalog/catalog';
-import { ridersAmong } from '../../state/objects/table-top';
+import { ridersAmong, tableTopRect } from '../../state/objects/table-top';
 import { maxCountRoom } from '../../rules/placement/placement-max-count';
 import { laidElevation, objectRect, snapsOwnPlacement } from '../../state/objects/object-geometry';
 import type { PasteDoor } from '../objects/arrangement';
@@ -87,6 +87,6 @@ const expectedToLand = (door: PasteDoor, laid: ReadonlySet<string>) => ({ obj, i
  *  laid after it. */
 export function landingOffers(door: PasteDoor, laid: ReadonlySet<string>, offers: readonly Offer[], riders: ReadonlySet<string>): Offer[] {
   const expected = new Set(offers.filter((o) => !riders.has(o.obj.id)).filter(expectedToLand(door, laid)));
-  const tables = [...expected].filter((o) => isTable(o.item)).map((o) => objectRect(o.obj, o.item));
+  const tables = [...expected].filter((o) => isTable(o.item)).map((o) => tableTopRect(o.obj, o.item));
   return offers.filter((o) => (riders.has(o.obj.id) ? tables.some((t) => rectWithin(objectRect(o.obj, o.item), t)) : expected.has(o)));
 }

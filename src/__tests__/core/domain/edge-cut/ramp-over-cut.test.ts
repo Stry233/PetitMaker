@@ -8,7 +8,6 @@
 import { describe, it, expect } from 'vitest';
 import { CommandType, TerrainType, type Corners, type GridState, type PlaceObjectCommand } from '../../../../core/model/types';
 import { createDefaultRegistry } from '../../../../rules';
-import { roadLookup } from '../../../../state/objects/object-index';
 import { computeLockedCorners } from '../../../../core/domain/edge-cut/trim-lock';
 import { makeState, setTerrain, makeExecutor } from '../../../_support/map-state';
 
@@ -22,7 +21,7 @@ function trimmedPlateau(): { state: GridState; corners: Corners } {
   const state = makeState(20, 20);
   for (let y = 5; y <= 14; y++) for (let x = 5; x <= 10; x++) setTerrain(state, x, y, TerrainType.Mountain, 1);
   state.cells[14]![7]!.terrain = null;
-  const locked = computeLockedCorners(state, roadLookup(state), CUT_AT.x, CUT_AT.y, 'terrain');
+  const locked = computeLockedCorners(state, CUT_AT.x, CUT_AT.y);
   const free = locked.indexOf(false);
   if (free < 0) throw new Error('fixture: the lip cell has no cuttable corner');
   const corners: Corners = ['square', 'square', 'square', 'square'];

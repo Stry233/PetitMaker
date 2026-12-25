@@ -13,6 +13,8 @@ import type { PlacementAnalysis } from './analysis';
 import { generateObjectId } from '../../core/model/object-id';
 import { CLEARANCE } from '../../core/game/profile';
 import { crossingEndClearance } from './crossings';
+import { crowdsStructure } from './building-room';
+import { lacksForecourt } from './forecourt';
 
 /** Context threaded through every placement stage. */
 export interface PlaceCtx extends CommandSink {
@@ -135,12 +137,14 @@ export function buildingGate(
 /** Attempt a placement through the live rules. On success the object is committed; on any rule
  *  rejection nothing changes (reject-and-skip). Returns the placed object (so
  *  callers can mark/roll-back its footprint without rescanning state.objects), or null on rejection.
- *  Two gate regulations live here so every placement phase inherits them:
+ *  Three regulations of its own live here so every placement phase inherits them:
  *  - solid structures (anything but a road/bridge/ramp) may not land on reserved clearance, so a
  *    later stall/facility can never wall off an earlier house's gate or a crossing approach;
  *  - a house reserves its own gate strip, and a ramp or bridge the squares at its two ends, the
  *    moment it lands (sweeping any decor already there), so everything placed after it keeps the
- *    doorstep and the crossing's approaches open for the road. */
+ *    doorstep and the crossing's approaches open for the road;
+ *  - a building keeps the room builders give it, a cell from another building (`building-room.ts`)
+ *    and a forecourt before its door (`forecourt.ts`), where the rules would let it stand without. */
 export function tryPlace(ctx: PlaceCtx, catalogId: string, x: number, y: number, rotation: Rotation = 0): PlacedObject | null {
   const cmd = placeCommandFor(ctx, catalogId, x, y, rotation);
   if (!cmd) return null;
@@ -170,6 +174,7 @@ export function tryPlace(ctx: PlaceCtx, catalogId: string, x: number, y: number,
       if (!e.coating && rectsOverlap(rect, e.rect)) return null;
     }
   }
+  if (crowdsStructure(ctx.state, item, objectRect(cmd.object, item)) || lacksForecourt(ctx.state, cmd.object, item)) return null;
   if (ctx.execute(cmd).success) {
     // What landed: a bridge or ramp resolves its own footprint.
     const landed = ctx.state.objects.get(cmd.object.id)!;

@@ -8,8 +8,9 @@ import {
   type DroppedRows, type ExportComposition, type ExportOptions, type ResolutionKey,
 } from '../types';
 import { canvasFitScale, CANVAS_LIMITS, type CanvasLimits, type PixelSize } from './sizing';
-import { moduleBaseFor, currentBandSize } from '../../share/glyph/geometry';
+import { moduleBaseFor, currentBandSize, GRID_COLS } from '../../share/glyph/geometry';
 import type { Rect } from '../../../core/grid/rect';
+import type { SharePage } from '../../share/glyph/planner';
 import { THUMB_ASPECT } from '../../blueprint/facts';
 
 /** Composition width per preset. `original` is resolved from the captured canvas width. */
@@ -69,12 +70,26 @@ function outPx(v: number, clamped: boolean): number {
 /** The code band at a given output width: its own pixel geometry plus the gap above it. Null where
  *  the composition is too narrow to host a legible code. The band's modules must land on whole
  *  device pixels (`glyph/geometry.ts`), so this is measured from the output width rather than
- *  scaled out of the BASE-800 layout — which is also why the fit has to reserve it in advance. */
-function codeBandFootprint(widthPx: number, S: number): { gapPx: number; bandW: number; bandBlockH: number } | null {
+ *  scaled out of the BASE-800 layout — which is also why the fit has to reserve it in advance. A code
+ *  that stands on more base rows than one ribbon (`codeRows`) is reserved at its own height. */
+function codeBandFootprint(widthPx: number, S: number, codeRows = 0): { gapPx: number; bandW: number; bandBlockH: number } | null {
   const mb = moduleBaseFor(widthPx - 2 * Math.round(PAD * S));
   if (mb === null) return null;
-  const { width: bandW, height: mosaicH } = currentBandSize(mb);
-  return { gapPx: Math.round(GAP * S), bandW, bandBlockH: Math.round(CODE_LABEL_H * S) + mosaicH };
+  const { width: bandW, height: ribbonH } = currentBandSize(mb);
+  return { gapPx: Math.round(GAP * S), bandW, bandBlockH: Math.round(CODE_LABEL_H * S) + Math.max(ribbonH, codeRows * mb) };
+}
+
+/** The base rows a built code raster stands on: what a code taller than one ribbon hands the layout,
+ *  which reserves rows and not pixels because a fitted width changes the module base under them. */
+export function codeRowsOf(raster: { width: number; height: number }): number {
+  return Math.round(raster.height * GRID_COLS / raster.width);
+}
+
+/** The page a composition's code is planned for (`io/share/glyph/planner.ts`): its width, and its
+ *  height apart from the code's own raster, which is the same whichever code comes to stand in it.
+ *  Null for a composition that reserves no code. */
+export function sharePageOf(comp: { width: number; height: number; scale: number; codeBand?: Rect }): SharePage | null {
+  return comp.codeBand ? { width: comp.width, rest: comp.height - (comp.codeBand.h - Math.round(CODE_LABEL_H * comp.scale)) } : null;
 }
 
 /** The output width before any device fit: presets are fixed; Native uses the map's native pixel
@@ -106,7 +121,7 @@ export function computeComposition(
   opts: ExportOptions,
   mapAspect: number,
   badges: Badge[],
-  ctx: { layerCount: number; mapPx?: PixelSize; limits?: CanvasLimits; dropped?: DroppedRows },
+  ctx: { layerCount: number; mapPx?: PixelSize; limits?: CanvasLimits; dropped?: DroppedRows; codeRows?: number },
 ): ExportComposition {
   const innerW = BASE_WIDTH - PAD * 2;
   // The device's own ceiling where the caller measured it (`canvas-limits.ts`); desktop's constants
@@ -182,7 +197,7 @@ export function computeComposition(
   let clamped = false;
   for (let pass = 0; pass < 8; pass++) {
     const s = width / BASE_WIDTH;
-    const band = codeBandRow ? codeBandFootprint(width, s) : null;
+    const band = codeBandRow ? codeBandFootprint(width, s, ctx.codeRows) : null;
     const f = canvasFitScale(width, baseH * s + (band ? band.gapPx + band.bandBlockH : 0), limits);
     if (f >= 1) break;
     width = Math.max(1, Math.floor(width * f));
@@ -202,7 +217,7 @@ export function computeComposition(
   // Code band: Exact pixel geometry driven by the final fitted width. The band sits at the same
   // `PAD` as everything else and takes its module base from that inset width.
   if (codeBandRow) {
-    const band = codeBandFootprint(out.width, S);
+    const band = codeBandFootprint(out.width, S, ctx.codeRows);
     if (!band) {
       out.codeBandUnavailable = true; // composition too small to host a legible code
     } else {
@@ -382,9 +397,10 @@ function scaleCard(c: BlueprintCardLayout, S: number): BlueprintCardLayout {
 
 /** A blueprint share image's layout: one blueprint shared alone as its own page, a set's image as a
  *  grid of cards, over one band carrying them all, then the footer and the maker's band. A header
- *  names the set over several cards and over any image of a split set (`part.count` above one). */
+ *  names the set over several cards and over any image of a split set (`part.count` above one). A
+ *  code that stands on more base rows than one ribbon (`codeRows`) is reserved at its own height. */
 export function computeBlueprintComposition(
-  facts: readonly BlueprintCardFacts[], opts: BlueprintImageOptions, part: { index: number; count: number } = { index: 0, count: 1 },
+  facts: readonly BlueprintCardFacts[], opts: BlueprintImageOptions, part: { index: number; count: number } = { index: 0, count: 1 }, codeRows = 0,
 ): BlueprintComposition {
   const innerW = BASE_WIDTH - PAD * 2;
   const several = facts.length > 1;
@@ -410,7 +426,7 @@ export function computeBlueprintComposition(
     ...(footer ? { footer: scaleRect(footer, S) } : {}),
   };
   if (isImportable(opts)) {
-    const band = codeBandFootprint(width, S);
+    const band = codeBandFootprint(width, S, codeRows);
     if (!band) out.codeBandUnavailable = true;
     else {
       const bandY = Math.round(contentBottom * S) + band.gapPx;

@@ -10,10 +10,13 @@ import { FIELD_RADIUS, WELL_PAD } from './metrics';
 /** The side of a row's leading glyph, in px. */
 export const ROW_GLYPH = 15;
 
-const ROW_STYLE: CSSProperties = {
+/** A row's plate above the text, which every row of the capsule stands on. */
+export const ROW_PLATE: CSSProperties = {
   display: 'flex', alignItems: 'center', gap: 8, flex: '0 0 auto',
-  background: PLATE, borderRadius: nest(FIELD_RADIUS, WELL_PAD), padding: '4px 4px 4px 12px',
+  background: PLATE, borderRadius: nest(FIELD_RADIUS, WELL_PAD),
 };
+
+const ROW_STYLE: CSSProperties = { ...ROW_PLATE, padding: '4px 4px 4px 12px' };
 
 const GLYPH_STYLE: CSSProperties = { color: MUTED, display: 'grid', flex: '0 0 auto' };
 

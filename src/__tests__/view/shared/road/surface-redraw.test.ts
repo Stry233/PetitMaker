@@ -35,13 +35,13 @@ const tile = (catalogId: string, x: number, y: number, corners?: PlacedObject['c
   id: `${catalogId}-${x}-${y}`, catalogId, position: { x, y }, rotation: 0, elevation: 0, ...(corners ? { corners } : null),
 });
 
-/** Each surface by its material, how many pieces it draws and how many cells it draws in. */
+/** Each surface by its material, the tiles it draws and the shape each holds. */
 const signatures = (regions: readonly RoadRegion[]): string[] =>
-  regions.map((r) => `${r.material}: ${r.pieces.length} pieces in ${r.cells.length} cells`).sort();
+  regions.map((r) => `${r.material}: ${r.pieces.map((p) => `${p.x},${p.y} ${p.key.slice(p.key.lastIndexOf(':') + 1)}`).sort().join(' ')}`).sort();
 
 describe('road surfaces after an edit', () => {
-  it('keeps the fills in the cut corners of a patch away from the edit', () => {
-    // A brick yard holding two cobble patches with bevelled corners, which the brick fills.
+  it('draws the surfaces round a patch with cut corners as a freshly opened map does', () => {
+    // A brick yard holding two cobble patches with bevelled corners.
     const w = world();
     const at = w.openGround(16, 8);
     const pave = (material: string, from: MacroCoord, to: MacroCoord, autoEdgeCut: 'off' | 'rect' = 'off'): void =>
@@ -53,9 +53,6 @@ describe('road surfaces after an edit', () => {
     const regions = (cache: RoadRegionCache): string[] =>
       signatures(cache.regionsFor(w.state, roadSurfaceTiles(w.state), roadLookup(w.state)));
     const built = (): string[] => signatures(buildRoadRegions(roadSurfaceTiles(w.state), roadLookup(w.state)));
-    const fed = (): number => buildRoadRegions(roadSurfaceTiles(w.state), roadLookup(w.state))
-      .filter((r) => r.material === BRICK).reduce((n, r) => n + r.cells.length - r.members.length, 0);
-    expect(fed(), 'the brick fills the eight cut corners').toBe(8);
     const cache = new RoadRegionCache();
     expect(regions(cache)).toEqual(built());
 

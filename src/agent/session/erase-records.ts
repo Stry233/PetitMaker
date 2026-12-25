@@ -59,6 +59,8 @@ export function eraseRecords(log: SessionLog, cleared: ReadonlySet<number>): Ses
   const next = createLog(log.now);
   next.events.push(...retained);
   next.nextSeq = log.nextSeq;
+  if (log.since !== undefined) next.since = log.since;
+  if (log.unplaced === true) next.unplaced = true;
   // A job that can still go on plans its pending calls again, whether it runs or is held.
   const running = isJobActive(next);
   if (running || deriveHold(next) !== undefined) {

@@ -2,10 +2,9 @@
  * The start question: once per browser, the editor asks whether the map starts from its planet's
  * original terrain or from flat ground. It is owed until `PREFS.newMapStart` is stored, which the
  * question's opening, its answer and Settings all write, and the full reset clears; it is asked as
- * soon as no welcome tips stand, a build on the map or on the welcome-back offer included, and
+ * soon as no welcome tips stand, over a map that holds a build included, and
  * passed over for good where a planet session holds the map or the planet has no terrain of its own.
- * The answer opens the map afresh only where the open map holds no build; the saved session on offer
- * is never touched. The session asks it (`session/greetings.ts:watchStartChoice`); its answer is here.
+ * The answer opens the map afresh only where the open map holds no build. The session asks it (`session/greetings.ts:watchStartChoice`); its answer is here.
  */
 import type { PlanetStart } from '../../core/model/planet/template';
 import { isCustomTemplate } from '../../core/model/planet/planet';

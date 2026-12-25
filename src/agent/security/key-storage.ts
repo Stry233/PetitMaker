@@ -6,6 +6,7 @@
 import type { ProviderId } from '../providers/defaults';
 import { sealSecret, openSecret, type SealedBlob } from '../../platform/storage/vault';
 import { readStoredPref, writePref } from '../../platform/storage/prefs';
+import { SHARES_ORIGIN } from '../../platform/build/edition';
 
 /** The stored settings record, or null when it is unset or storage is unavailable. */
 export function storedSettings(): string | null {
@@ -63,6 +64,12 @@ function keyringSignature(keys: Partial<Record<ProviderId, string>>): string {
 
 /** Decrypt stored keys for the startup merge. */
 export async function hydrateSealedKeys(seal: SealState): Promise<Partial<Record<ProviderId, string>> | null> {
+  // On a shared origin no key is read from a store, whatever an earlier build left there.
+  if (SHARES_ORIGIN) {
+    seal.sealedUnread = false;
+    seal.signature = null;
+    return null;
+  }
   try {
     const stored = readStoredPref('agentSettings');
     // Unreadable storage leaves the unread-blob state as it was: the blob may still be there.
@@ -109,6 +116,22 @@ export function keysToStore(keyring: Partial<Record<ProviderId, string>>, seal: 
     }
   }
   return { keys: sealedIsCurrent && keysSealed ? undefined : keys, keysSealed };
+}
+
+/** The stored record's fields that hold a key. */
+export const KEY_FIELDS: readonly string[] = ['keys', 'keysSealed'];
+
+/** Takes `fields` off the stored settings record, as a build on a shared origin does on its start with
+ *  what an earlier build of it wrote; whether the record held any. */
+export function forgetStoredFields(fields: readonly string[]): boolean {
+  const stored = readStoredPref('agentSettings');
+  if (!stored.available || !stored.raw) return false;
+  let rec: Record<string, unknown> | null = null;
+  try { rec = JSON.parse(stored.raw) as Record<string, unknown> | null; } catch { return false; }
+  if (!rec || typeof rec !== 'object' || !fields.some((field) => rec[field] !== undefined)) return false;
+  for (const field of fields) delete rec[field];
+  writePref('agentSettings', JSON.stringify(rec));
+  return true;
 }
 
 /** Seal obfuscated keys without overwriting a newer settings save. */

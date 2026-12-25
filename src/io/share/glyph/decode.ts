@@ -1,32 +1,40 @@
 import {
-  GRID_COLS, TOP_ROWS, CURRENT_TOP_ROWS, RS_N, RS_K, HEADER_NSYM, HEADER_BYTES, HEADER_VERSION,
-  HEADER_OFFSET, HEADER_ENC_BYTES, HEADER_SYMBOL_BITS, HEADER_MODULES, FINDER, CALIB_CELLS,
+  TOP_ROWS, CURRENT_TOP_ROWS, RS_N, RS_K, HEADER_NSYM, HEADER_VERSION,
+  HEADER_OFFSET, HEADER_MODULES, FINDER, CALIB_CELLS,
   TIERS, type Tier, calibrationRect, headerModuleAt, nBlocks,
+  MIN_MODULE_BASE,
 } from './geometry';
-import { dataCellAt, GLYPH_PROFILES, planFor, type GlyphPlan } from './profiles';
+import { dataCellAt, KNOWN_PROFILES, planFor, type GlyphPlan } from './profiles';
 import {
-  PALETTE8_INDICES, HEADER_LEVELS, rgbToYcc, classify, paletteForVersion, type RGB,
+  PALETTE8_INDICES, HEADER_LEVELS, classify, paletteForVersion, type RGB,
 } from './palette';
 import { rsDecode } from './rs';
 import { deinterleave, deinterleaveErasures } from './interleave';
 import { bytesToSymbols, symbolsToBytes, symbolErasuresToByteErasures } from './bitpack';
 import { crc32 } from '../../../core/base/crc32';
-import { median } from '../../../core/base/math';
 import { whiten } from './encode';
 import { convolutionDecode, codedBits } from './convolution';
 import { BlockRecovery, type RecoveryBudget } from './recovery';
+import { fitSparse, polishSparse, readSparse, type SparseFit } from './sparse-read';
+import { clusterLevels, headerBytesAt, headerBytesInSequence } from './header-read';
+import { findFinders, luminance, measureRise, refineGeometry, sampleRect, type Geometry, type Raster } from './finders';
 
 const ERASURE_CONFIDENCE = 0.2;
-const HEADER_ERASURE_CONFIDENCE = 0.15;
-const NEWEST_PROFILE = Math.max(...GLYPH_PROFILES.map((profile) => profile.id));
+const NEWEST_PROFILE = Math.max(...KNOWN_PROFILES.map((profile) => profile.id));
 
 /** What a read found: the payload, or why there is none. A header that passes its Reed-Solomon check
  *  is a PetitGlyph, so `damaged` is a code whose payload could not be recovered and `newer` one whose
- *  header names a version or profile this build does not know; `nothing` found no such header. */
-export type GlyphRead = { payload: Uint8Array } | { payload: null; found: 'nothing' | 'damaged' | 'newer' };
+ *  header names a version or profile this build does not know; `nothing` found no such header;
+ *  `shrunk` found a code whose picture is smaller than any export draws one (`MIN_MODULE_BASE`). */
+export type GlyphRead = { payload: Uint8Array } | { payload: null; found: 'nothing' | 'damaged' | 'shrunk' | 'newer' };
 
-/** The headers the finder candidates of one read carried. */
-interface HeaderEvidence { known: boolean; newer: boolean }
+/** How far under `MIN_MODULE_BASE` a measured module must fall before the picture reads as shrunk,
+ *  in pixels: the finder measure of a full-size export is within a fraction of a pixel. */
+const SHRUNK_MARGIN = 0.5;
+
+/** The headers the finder candidates of one read carried; `module` is the largest module, in pixels,
+ *  of a current code whose header this build read, 0 for none. */
+interface HeaderEvidence { known: boolean; newer: boolean; module: number }
 
 /** A Reed-Solomon-valid header this build cannot parse because a later build wrote it. */
 function isNewerHeader(bytes: Uint8Array): boolean {
@@ -34,176 +42,7 @@ function isNewerHeader(bytes: Uint8Array): boolean {
   return version > HEADER_VERSION || (version === HEADER_VERSION && bytes[HEADER_OFFSET.tier]! > NEWEST_PROFILE);
 }
 
-interface Component { minx: number; maxx: number; miny: number; maxy: number; count: number }
-interface Geometry { ox: number; oy: number; module: number }
-
-function luminance(color: RGB): number {
-  return rgbToYcc(color[0], color[1], color[2])[0];
-}
-
 const HEADER_LUMAS = HEADER_LEVELS.map((color) => luminance(color));
-
-/** An RGBA pixel buffer and its size. */
-interface Raster { rgba: Uint8Array; width: number; height: number }
-
-/** Median RGB over the inner half of a pixel rectangle. */
-function sampleRect(img: Raster, box: { x0: number; y0: number; w: number; h: number }): RGB | null {
-  const { rgba, width, height } = img;
-  const { x0, y0, w, h } = box;
-  const xa = Math.ceil(x0 + w * 0.25);
-  const xb = Math.floor(x0 + w * 0.75);
-  const ya = Math.ceil(y0 + h * 0.25);
-  const yb = Math.floor(y0 + h * 0.75);
-  const red: number[] = [];
-  const green: number[] = [];
-  const blue: number[] = [];
-  const push = (x: number, y: number): void => {
-    if (x < 0 || y < 0 || x >= width || y >= height) return;
-    const index = (y * width + x) * 4;
-    red.push(rgba[index]!);
-    green.push(rgba[index + 1]!);
-    blue.push(rgba[index + 2]!);
-  };
-  for (let y = ya; y <= yb; y++) {
-    for (let x = xa; x <= xb; x++) push(x, y);
-  }
-  if (red.length === 0) push(Math.round(x0 + w / 2), Math.round(y0 + h / 2));
-  return red.length > 0 ? [median(red, 'lower'), median(green, 'lower'), median(blue, 'lower')] : null;
-}
-
-/** Finder separation distinguishes the share band from dark shapes elsewhere in the image. */
-function findFinders(img: Raster): Geometry[] {
-  const { rgba, width, height } = img;
-  const dark = (pixel: number) => rgba[pixel * 4]! + rgba[pixel * 4 + 1]! + rgba[pixel * 4 + 2]! < 100;
-  const seen = new Uint8Array(width * height);
-  const components: Component[] = [];
-  const stack: number[] = [];
-  for (let pixel = 0; pixel < width * height; pixel++) {
-    if (seen[pixel] || !dark(pixel)) continue;
-    let minx = width;
-    let maxx = 0;
-    let miny = height;
-    let maxy = 0;
-    let count = 0;
-    stack.push(pixel);
-    seen[pixel] = 1;
-    while (stack.length > 0) {
-      const current = stack.pop()!;
-      const x = current % width;
-      const y = Math.floor(current / width);
-      count++;
-      minx = Math.min(minx, x);
-      maxx = Math.max(maxx, x);
-      miny = Math.min(miny, y);
-      maxy = Math.max(maxy, y);
-      if (x > 0 && !seen[current - 1] && dark(current - 1)) { seen[current - 1] = 1; stack.push(current - 1); }
-      if (x < width - 1 && !seen[current + 1] && dark(current + 1)) { seen[current + 1] = 1; stack.push(current + 1); }
-      if (y > 0 && !seen[current - width] && dark(current - width)) { seen[current - width] = 1; stack.push(current - width); }
-      if (y < height - 1 && !seen[current + width] && dark(current + width)) { seen[current + width] = 1; stack.push(current + width); }
-      if (count > width * height) return [];
-    }
-    const componentWidth = maxx - minx + 1;
-    const componentHeight = maxy - miny + 1;
-    if (
-      componentWidth >= 6
-      && componentHeight >= 6
-      && count > 0.55 * componentWidth * componentHeight
-      && componentWidth / componentHeight > 0.6
-      && componentWidth / componentHeight < 1.66
-    ) {
-      components.push({ minx, maxx, miny, maxy, count });
-    }
-  }
-  if (components.length < 2) return [];
-
-  components.sort((a, b) => b.count - a.count);
-  const candidates = components.slice(0, 64);
-  const pairs: { left: Component; right: Component; score: number }[] = [];
-  for (let i = 0; i < candidates.length; i++) {
-    for (let j = i + 1; j < candidates.length; j++) {
-      const a = candidates[i]!;
-      const b = candidates[j]!;
-      const aw = a.maxx - a.minx + 1;
-      const ah = a.maxy - a.miny + 1;
-      const bw = b.maxx - b.minx + 1;
-      const bh = b.maxy - b.miny + 1;
-      if (Math.min(aw, bw) / Math.max(aw, bw) < 0.7 || Math.min(ah, bh) / Math.max(ah, bh) < 0.7) continue;
-      if (Math.abs(a.miny - b.miny) > Math.max(ah, bh)) continue;
-      const acx = (a.minx + a.maxx) / 2;
-      const bcx = (b.minx + b.maxx) / 2;
-      const spanInFinderWidths = Math.abs(acx - bcx) / ((aw + bw) / 2);
-      if (spanInFinderWidths < 28 || spanInFinderWidths > 60) continue;
-      const [left, right] = acx < bcx ? [a, b] : [b, a];
-      pairs.push({ left, right, score: a.count + b.count });
-    }
-  }
-  pairs.sort((a, b) => b.score - a.score);
-
-  const geometries: Geometry[] = [];
-  for (const { left, right } of pairs.slice(0, 4)) {
-    const leftCx = (left.minx + left.maxx + 1) / 2;
-    const rightCx = (right.minx + right.maxx + 1) / 2;
-    const leftCy = (left.miny + left.maxy + 1) / 2;
-    const rightCy = (right.miny + right.maxy + 1) / 2;
-    const centeredModule = (rightCx - leftCx) / (GRID_COLS - FINDER);
-    const candidatesForPair: Geometry[] = [
-      {
-        module: centeredModule,
-        ox: leftCx - FINDER * centeredModule / 2,
-        oy: (leftCy + rightCy) / 2 - FINDER * centeredModule / 2,
-      },
-      {
-        module: (right.maxx - left.minx + 1) / GRID_COLS,
-        ox: left.minx,
-        oy: left.miny,
-      },
-    ];
-    for (const geometry of candidatesForPair) {
-      const { module, ox, oy } = geometry;
-      if (module < 2.5) continue;
-      if (ox + GRID_COLS * module > width + 2 * module) continue;
-      if (oy + TOP_ROWS * module > height + 2 * module) continue;
-      const leftSize = (left.maxx - left.minx + 1 + left.maxy - left.miny + 1) / 2;
-      const rightSize = (right.maxx - right.minx + 1 + right.maxy - right.miny + 1) / 2;
-      if (Math.abs(leftSize - FINDER * module) > 1.5 * module) continue;
-      if (Math.abs(rightSize - FINDER * module) > 1.5 * module) continue;
-      if (!geometries.some((item) => Math.abs(item.ox - ox) < 0.01 && Math.abs(item.oy - oy) < 0.01 && Math.abs(item.module - module) < 0.01)) {
-        geometries.push(geometry);
-      }
-    }
-  }
-  return geometries;
-}
-
-/** Finder darkness supplies fractional edge coverage after antialiased resizing. */
-function refineGeometry(img: Raster, geometry: Geometry): Geometry {
-  const { rgba, width, height } = img;
-  const { ox, oy, module } = geometry;
-  const ink = sampleRect(img, { x0: ox, y0: oy, w: FINDER * module, h: FINDER * module });
-  const paper = sampleRect(img, { x0: ox + 80 * module, y0: oy + module, w: module, h: module });
-  if (!ink || !paper) return geometry;
-  const white = luminance(paper);
-  const contrast = white - luminance(ink);
-  if (contrast < 80) return geometry;
-  const center = (left: number): { x: number; y: number } => {
-    let sx = 0, sy = 0, total = 0;
-    for (let y = Math.max(0, Math.floor(oy - 2)); y < Math.min(height, oy + FINDER * module + 2); y++) {
-      for (let x = Math.max(0, Math.floor(left - 2)); x < Math.min(width, left + FINDER * module + 2); x++) {
-        const p = (y * width + x) * 4;
-        const value = luminance([rgba[p]!, rgba[p + 1]!, rgba[p + 2]!]);
-        const weight = Math.max(0, Math.min(1, (white - value) / contrast));
-        sx += (x + 0.5) * weight;
-        sy += (y + 0.5) * weight;
-        total += weight;
-      }
-    }
-    return { x: sx / total, y: sy / total };
-  };
-  const left = center(ox), right = center(ox + (GRID_COLS - FINDER) * module);
-  const refinedModule = (right.x - left.x) / (GRID_COLS - FINDER);
-  return { module: refinedModule, ox: left.x - FINDER * refinedModule / 2,
-    oy: (left.y + right.y) / 2 - FINDER * refinedModule / 2 };
-}
 
 interface HeaderBase { payloadLen: number; crc: number; palette: readonly RGB[] }
 interface LegacyHeader extends HeaderBase { kind: 'legacy'; tier: Tier }
@@ -216,6 +55,12 @@ interface CurrentCandidate {
   centroids: readonly RGB[];
   recovery: BlockRecovery;
 }
+
+/** A sparse band's header and where a finder pair put the band. */
+interface SparseCandidate { geometry: Geometry; header: CurrentHeader }
+
+/** The fits of a sparse band that are polished, best first, for the one decoding a read spends. */
+const SPARSE_POLISHED = 2;
 
 function parseHeader(bytes: Uint8Array): Header | null {
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
@@ -230,7 +75,7 @@ function parseHeader(bytes: Uint8Array): Header | null {
     return { kind: 'legacy', palette, tier, payloadLen, crc };
   }
   if (version !== HEADER_VERSION) return null;
-  const profile = GLYPH_PROFILES.find((item) => item.id === transportId);
+  const profile = KNOWN_PROFILES.find((item) => item.id === transportId);
   if (!profile || profile.id !== transportId) return null;
   const plan = planFor(payloadLen, profile);
   if (!plan) return null;
@@ -286,7 +131,35 @@ function decodeCurrent(
   return recoverCurrent(img, { geometry, header, centroids, recovery }, still, { attempts: 1000 });
 }
 
-function decodeAt(img: Raster, geometry: Geometry, current: CurrentCandidate[], evidence: HeaderEvidence): Uint8Array | null {
+/** The luma of each header module as the mean of nine bilinear samples across its middle half. */
+function headerMeans(img: Raster, geometry: Geometry): number[] {
+  const { rgba, width, height } = img;
+  const { ox, oy, module } = geometry;
+  const at = (x: number, y: number): number => {
+    const sx = Math.max(0, Math.min(width - 1.001, x - 0.5)), sy = Math.max(0, Math.min(height - 1.001, y - 0.5));
+    const ix = Math.floor(sx), iy = Math.floor(sy), fx = sx - ix, fy = sy - iy;
+    const pixel = (px: number, py: number): number => {
+      const p = (py * width + px) * 4;
+      return luminance([rgba[p]!, rgba[p + 1]!, rgba[p + 2]!]);
+    };
+    return (1 - fy) * ((1 - fx) * pixel(ix, iy) + fx * pixel(ix + 1, iy)) + fy * ((1 - fx) * pixel(ix, iy + 1) + fx * pixel(ix + 1, iy + 1));
+  };
+  const means: number[] = [];
+  for (let k = 0; k < HEADER_MODULES; k++) {
+    const { col, row } = headerModuleAt(k);
+    let sum = 0;
+    for (const dy of [-0.25, 0, 0.25]) for (const dx of [-0.25, 0, 0.25]) sum += at(ox + (col + 0.5 + dx) * module, oy + (row + 0.5 + dy) * module);
+    means.push(sum / 9);
+  }
+  return means;
+}
+
+/** What the finder candidates of one read gave so far: the current codes still to recover, the sparse bands still to read, and the headers seen. */
+interface Reading { current: CurrentCandidate[]; sparse: SparseCandidate[]; evidence: HeaderEvidence }
+
+/** Reads the code at `geometry`. */
+function decodeAt(img: Raster, geometry: Geometry, reading: Reading): Uint8Array | null {
+  const { current, sparse, evidence } = reading;
   const { ox, oy, module } = geometry;
   const ink = sampleRect(img, { x0: ox, y0: oy, w: FINDER * module, h: FINDER * module });
   const paper = sampleRect(img, { x0: ox + 80 * module, y0: oy + module, w: module, h: module });
@@ -295,41 +168,43 @@ function decodeAt(img: Raster, geometry: Geometry, current: CurrentCandidate[], 
   const paperY = luminance(paper);
   const headerReferences = HEADER_LUMAS.map((value) => inkY + (paperY - inkY) * (value / 255));
 
-  const headerSymbols: number[] = [];
-  const headerErasures: number[] = [];
+  const headerValues: number[] = [];
   for (let k = 0; k < HEADER_MODULES; k++) {
     const { col, row } = headerModuleAt(k);
     const sample = sampleRect(img, { x0: ox + col * module, y0: oy + row * module, w: module, h: module });
     if (!sample) return null;
-    const value = luminance(sample);
-    let best = 0;
-    let nearest = Infinity;
-    let second = Infinity;
-    for (let index = 0; index < headerReferences.length; index++) {
-      const distance = Math.abs(value - headerReferences[index]!);
-      if (distance < nearest) {
-        second = nearest;
-        nearest = distance;
-        best = index;
-      } else if (distance < second) {
-        second = distance;
-      }
-    }
-    headerSymbols.push(best);
-    const confidence = second > 0 ? (second - nearest) / second : 1;
-    if (confidence < HEADER_ERASURE_CONFIDENCE) headerErasures.push(k);
+    headerValues.push(luminance(sample));
   }
-  const encodedHeader = symbolsToBytes(headerSymbols, HEADER_SYMBOL_BITS, HEADER_ENC_BYTES);
-  const byteErasures = symbolErasuresToByteErasures(headerErasures, HEADER_SYMBOL_BITS, HEADER_ENC_BYTES);
-  if (byteErasures.length > HEADER_NSYM) return null;
-  const headerBytes = rsDecode(encodedHeader, HEADER_NSYM, byteErasures);
-  if (!headerBytes || headerBytes.length < HEADER_BYTES) return null;
-  const header = parseHeader(headerBytes);
+  let headerBytes = headerBytesAt(headerValues, headerReferences, HEADER_NSYM);
+  let header = headerBytes && parseHeader(headerBytes);
+  if (!header) {
+    // A strong recompression of a small picture lightens the dark modules past the levels the
+    // finder and the paper give; the modules' own four clusters still stand apart, and where a
+    // resize ran the modules together, their best sequence does.
+    const levels = clusterLevels(headerValues);
+    // The mean of each module's middle steadies a module of a few pixels, where one pixel's recompression noise decides a median.
+    const means = headerMeans(img, geometry);
+    const meanLevels = clusterLevels(means);
+    const readings = [
+      () => headerBytesAt(headerValues, levels, HEADER_NSYM / 2),
+      () => headerBytesInSequence(headerValues, levels, paperY),
+      () => headerBytesAt(means, meanLevels, HEADER_NSYM / 2),
+      () => headerBytesInSequence(means, meanLevels, paperY),
+    ];
+    for (const read of readings) {
+      const bytes = read();
+      const parsed = bytes && parseHeader(bytes);
+      if (parsed) { headerBytes = bytes; header = parsed; break; }
+    }
+  }
+  if (!headerBytes) return null;
   if (!header) {
     if (isNewerHeader(headerBytes)) evidence.newer = true;
     return null;
   }
   evidence.known = true;
+  // Only the current transport's exports are bound to `MIN_MODULE_BASE`.
+  if (header.kind !== 'legacy') evidence.module = Math.max(evidence.module, module);
 
   const centroids: RGB[] = [];
   for (let i = 0; i < header.palette.length; i++) {
@@ -340,6 +215,10 @@ function decodeAt(img: Raster, geometry: Geometry, current: CurrentCandidate[], 
   }
 
   if (header.kind === 'legacy') return decodeLegacy(img, geometry, header, centroids);
+  if (header.plan.profile.sparse) {
+    sparse.push({ geometry, header });
+    return null;
+  }
   const matching = current.find((candidate) => candidate.header.crc === header.crc
     && candidate.header.payloadLen === header.payloadLen
     && candidate.header.plan.profile.id === header.plan.profile.id);
@@ -402,12 +281,31 @@ function recoverCurrent(
   return recovery.read(bytesToSymbols(stream, 2), Array(plan.streamBytes * 4).fill(1), budget);
 }
 
+/** Reads a sparse band at the candidate geometry whose pilots fit best, each taken as the finder
+ *  pair gave it and as the finders' ink centres refine it; one decoding bounds a failed read. */
+function readSparseBand(img: Raster, candidates: readonly SparseCandidate[]): Uint8Array | null {
+  const fits: { fit: SparseFit; header: CurrentHeader }[] = [];
+  for (const { geometry, header } of candidates) {
+    const { ox, oy, module } = refineGeometry(img, geometry);
+    for (const at of [measureRise(img, geometry, header.plan), measureRise(img, { ox, oy, module }, header.plan)]) {
+      const fit = fitSparse(img.rgba, img.width, img.height, at, header.plan);
+      if (fit) fits.push({ fit, header });
+    }
+  }
+  fits.sort((a, b) => a.fit.equaliser.variance - b.fit.equaliser.variance);
+  const polished = fits.slice(0, SPARSE_POLISHED).map(({ fit, header }) => ({ fit: polishSparse(fit), header }));
+  polished.sort((a, b) => a.fit.equaliser.variance - b.fit.equaliser.variance);
+  const best = polished[0];
+  return best ? readSparse(best.fit, best.header.payloadLen, best.header.crc) : null;
+}
+
 /** Read a PetitGlyph from a larger RGBA image, saying why when there is no payload. */
 export function readGlyph(rgba: Uint8Array, width: number, height: number): GlyphRead {
-  const evidence: HeaderEvidence = { known: false, newer: false };
+  const evidence: HeaderEvidence = { known: false, newer: false, module: 0 };
   const payload = searchGlyph(rgba, width, height, evidence);
   if (payload) return { payload };
-  return { payload: null, found: evidence.known ? 'damaged' : evidence.newer ? 'newer' : 'nothing' };
+  if (evidence.known) return { payload: null, found: evidence.module > 0 && evidence.module < MIN_MODULE_BASE - SHRUNK_MARGIN ? 'shrunk' : 'damaged' };
+  return { payload: null, found: evidence.newer ? 'newer' : 'nothing' };
 }
 
 function searchGlyph(rgba: Uint8Array, width: number, height: number, evidence: HeaderEvidence): Uint8Array | null {
@@ -421,16 +319,39 @@ function searchGlyph(rgba: Uint8Array, width: number, height: number, evidence: 
     return null;
   }
   const current: CurrentCandidate[] = [];
+  const sparse: SparseCandidate[] = [];
+  const reading: Reading = { current, sparse, evidence };
   for (const geometry of candidates) {
     try {
-      const payload = decodeAt(img, geometry, current, evidence);
+      const payload = decodeAt(img, geometry, reading);
       if (payload) return payload;
     } catch {
       // A malformed candidate does not prevent testing the remaining finder pairs.
     }
   }
+  if (!evidence.known) {
+    // A header a resize shrank to a few pixels a module is read only from the finders' ink centres,
+    // and the finders of a shrunken band may need the second look.
+    const further = findFinders(img, true);
+    const refined = (geometry: Geometry) => (): Geometry => {
+      const { ox, oy, module } = refineGeometry(img, geometry);
+      return { ox, oy, module };
+    };
+    const places = [...further.map((geometry) => () => geometry), ...candidates.map(refined), ...further.map(refined)];
+    for (const place of places) {
+      try {
+        const payload = decodeAt(img, place(), reading);
+        if (payload) return payload;
+      } catch {
+        // As above.
+      }
+    }
+  }
+  const fromSparse = readSparseBand(img, sparse);
+  if (fromSparse) return fromSparse;
   for (const candidate of current.slice()) {
-    const geometry = refineGeometry(img, candidate.geometry);
+    const { ox, oy, module } = refineGeometry(img, candidate.geometry);
+    const geometry = { ox, oy, module };
     const centroids = candidate.centroids.map((_, i): RGB => {
       const rect = calibrationRect(i);
       const x = Math.floor(geometry.ox + (rect.col + CALIB_CELLS / 2) * geometry.module);
@@ -440,6 +361,7 @@ function searchGlyph(rgba: Uint8Array, width: number, height: number, evidence: 
     });
     current.push({ ...candidate, geometry, centroids });
   }
+  // A pass spends a few attempts on each block it cannot repair; the budget bounds a ribbon that never reads.
   const budget: RecoveryBudget = { attempts: 16_000 };
   const offsets = [[0, 0], [0, -0.25], [0, 0.25], [-0.25, 0], [0.25, 0],
     [-0.25, -0.25], [0.25, -0.25], [-0.25, 0.25], [0.25, 0.25]] as const;

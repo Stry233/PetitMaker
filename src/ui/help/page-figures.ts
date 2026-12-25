@@ -320,6 +320,7 @@ const WRITTEN: readonly (PageFigures & EditionVariant<PageFigures>)[] = [
   {
     id: 'agent-setup',
     figure: { kind: 'surface', surface: 'agent-setup', captionKey: 'help.agentsetup.figcap' },
+    lacking: { keptKeys: { figure: { kind: 'surface', surface: 'agent-setup', captionKey: 'help.agentsetup.figcap_visit' } } },
     sections: {
       'agsetup-paste': { kind: 'surface', surface: 'agent-setup-detect', captionKey: 'help.agentsetup.detect_figcap' },
     },

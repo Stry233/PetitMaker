@@ -1,7 +1,7 @@
 /**
  * Random editing sessions over the headless editor: fast-check draws of the gestures a person makes
- * (strokes, roads, erasing, corner cuts, placements, selection, moves, turns, deletes, copy and
- * paste, layer locks) mixed with undo and redo, every step driven through `SandboxWorld`'s pointer
+ * (strokes, roads with and without Auto Trim, erasing, corner cuts on terrain and on road tiles,
+ * placements, selection, moves, turns, deletes, copy and paste, layer locks) mixed with undo and redo, every step driven through `SandboxWorld`'s pointer
  * and keys. A run checks the history and file properties as it goes; fast-check shrinks a failing
  * step list to a minimal one that still fails and prints it.
  */
@@ -9,7 +9,9 @@ import fc from 'fast-check';
 import { SandboxWorld } from '../../../editor/sandbox/demo-world';
 import { mapFingerprint } from '../../../core/model/fingerprint';
 import type { GridState, MacroCoord, Rotation } from '../../../core/model/types';
-import { ToolType, type BuildShape } from '../../../state/editing/vocabulary';
+import { ToolType, type AutoEdgeCut, type BuildShape } from '../../../state/editing/vocabulary';
+import { roadShapeAllowed } from '../../../core/domain/edge-cut/road-cut-states';
+import { roadLookup } from '../../../state/objects/object-index';
 import { createDefaultRegistry } from '../../../rules';
 import { illegalTerrain, isLegalMap, standingViolations } from '../../../rules/legality';
 import { serialize } from '../../../io/save/json-codec';
@@ -28,9 +30,11 @@ type Cell = readonly [number, number];
  *  `fresh` paste (copy, then paste) first click their object when nothing is selected. */
 export type Step =
   | { k: 'paint'; surface: 'mountain' | 'water'; thickness: number; shape: BuildShape; size: number; path: Cell[] }
-  | { k: 'road'; material: string; shape: BuildShape; path: Cell[] }
+  | { k: 'road'; material: string; shape: BuildShape; trim: AutoEdgeCut; path: Cell[] }
   | { k: 'erase'; pick: number; path: Cell[] }
+  | { k: 'road-erase'; pick: number; trim: AutoEdgeCut }
   | { k: 'cut'; pick: number; corner: Cell }
+  | { k: 'road-cut'; pick: number }
   | { k: 'place'; item: string; at: Cell; rotation: Rotation }
   | { k: 'select'; pick: number; add: boolean }
   | { k: 'band'; from: Cell; to: Cell }
@@ -46,6 +50,7 @@ export type Step =
 const ITEMS = ['tree-apple', 'tree-fir', 'flower-rose', 'building-bamboo-cabin', 'other-medium-trading-rack', 'ramp-grassy', 'bridge-iron'];
 const ROADS = ['path-overgrown-dirt', 'path-blue-board'];
 const SHAPES: BuildShape[] = ['free', 'line', 'rect'];
+const TRIMS: AutoEdgeCut[] = ['off', 'round', 'rect'];
 const ROTATIONS: Rotation[] = [0, 90, 180, 270];
 
 /** The patch of open ground a session works on, near the planet's centre, with a rim of whatever
@@ -81,7 +86,9 @@ function sessionSteps(length: number, templateId: string): fc.Arbitrary<Step[]> 
   const kind = <S extends Step>(weight: number, arbitrary: fc.Arbitrary<S>) => ({ weight, arbitrary });
   return stepLists(fc.oneof(
     kind(16, fc.record({ k: fc.constant('paint' as const), surface: fc.oneof({ weight: 3, arbitrary: fc.constant('mountain' as const) }, { weight: 1, arbitrary: fc.constant('water' as const) }), thickness: fc.integer({ min: 1, max: 3 }), shape, size: fc.integer({ min: 1, max: 2 }), path })),
-    kind(8, fc.record({ k: fc.constant('road' as const), material: fc.constantFrom(...ROADS), shape, path })),
+    kind(8, fc.record({ k: fc.constant('road' as const), material: fc.constantFrom(...ROADS), shape, trim: fc.constantFrom(...TRIMS), path })),
+    kind(3, fc.record({ k: fc.constant('road-erase' as const), pick, trim: fc.constantFrom(...TRIMS) })),
+    kind(5, fc.record({ k: fc.constant('road-cut' as const), pick })),
     kind(6, fc.record({ k: fc.constant('erase' as const), pick: fc.nat(255), path: moves.map((by) => walk([0, 0], by)) })),
     kind(5, fc.record({ k: fc.constant('cut' as const), pick: fc.nat(255), corner: fc.tuple(fc.constantFrom(-0.45, 0.45), fc.constantFrom(-0.45, 0.45)) })),
     kind(15, fc.record({ k: fc.constant('place' as const), item: fc.constantFrom(...ITEMS), at: cell, rotation: fc.constantFrom(...ROTATIONS) })),
@@ -142,6 +149,14 @@ class Session {
     return objects.length ? objects[pick % objects.length] : undefined;
   }
 
+  /** The road tile `pick` names among the area's road tiles sorted by position, wrapped. */
+  private roadTile(pick: number) {
+    const roads = roadLookup(this.world.state);
+    const tiles = [...this.world.state.objects.values()].filter((o) => this.inArea(o.position.x, o.position.y) && roads(o.position.x, o.position.y) === o)
+      .sort((a, b) => a.position.y - b.position.y || a.position.x - b.position.x);
+    return tiles.length ? tiles[pick % tiles.length] : undefined;
+  }
+
   /** The cell `pick` names among the area's cells holding terrain or water laid in this session,
    *  else the area's corner. */
   private terrainCell(pick: number): Cell {
@@ -175,9 +190,24 @@ class Session {
         this.sweep(s.path, terrainPoint);
         break;
       case 'road':
-        this.arm(`road:${s.material}:${s.shape}`, { tool: ToolType.TerrainBrush, contentType: 'road', shape: s.shape, tileMaterial: s.material, tileMaterialPicked: true });
+        this.arm(`road:${s.material}:${s.shape}:${s.trim}`, { tool: ToolType.TerrainBrush, contentType: 'road', shape: s.shape, tileMaterial: s.material, tileMaterialPicked: true, autoEdgeCut: s.trim });
         this.sweep(s.path, objectPoint);
         break;
+      case 'road-erase': {
+        const tile = this.roadTile(s.pick);
+        if (!tile) break;
+        this.arm(`road-erase:${tile.catalogId}:${s.trim}`, { tool: ToolType.Eraser, contentType: 'road', tileMaterial: tile.catalogId, autoEdgeCut: s.trim });
+        this.sweep([[tile.position.x, tile.position.y]], objectPoint);
+        break;
+      }
+      case 'road-cut': {
+        const tile = this.roadTile(s.pick);
+        if (!tile) break;
+        this.arm('cut', { tool: ToolType.EdgeCut });
+        w.pressMap(objectPoint([tile.position.x, tile.position.y]));
+        w.releaseMap(objectPoint([tile.position.x, tile.position.y]));
+        break;
+      }
       case 'erase': {
         const [x, y] = this.terrainCell(s.pick);
         this.arm('erase', { tool: ToolType.Eraser });
@@ -287,7 +317,15 @@ function illegality(state: GridState): string | null {
   ].filter(Boolean).join('; ');
 }
 
-export type Property = 'undo-to-start' | 'undo-redo' | 'save-load' | 'legal';
+/** The road tiles of `state` whose stored corners are no shape their neighbours allow, in a line. */
+function misshapenRoads(state: GridState): string | null {
+  const roads = roadLookup(state);
+  const bad = [...state.objects.values()].filter((o) => roads(o.position.x, o.position.y) === o && !roadShapeAllowed(roads, o, o.corners)).slice(0, 4)
+    .map((o) => `${o.catalogId} at ${o.position.x},${o.position.y} holds ${JSON.stringify(o.corners)}`);
+  return bad.length ? bad.join('; ') : null;
+}
+
+export type Property = 'undo-to-start' | 'undo-redo' | 'save-load' | 'legal' | 'road-shapes';
 
 export interface Failure { property: Property; step: number; detail: string }
 
@@ -324,6 +362,10 @@ export function check(templateId: string, steps: readonly Step[], only?: Propert
       const bad = illegality(state);
       if (bad) fail('legal', i, bad);
     }
+    if (want('road-shapes')) {
+      const bad = misshapenRoads(state);
+      if (bad) fail('road-shapes', i, bad);
+    }
     if (want('undo-redo') && !Session.isHistory(step)) {
       s.world.undo();
       if (mapKey(state) !== beforeKey) fail('undo-redo', i, `undo did not give back the map before the step: ${difference(replay(templateId, steps.slice(0, i)), state)}`);
@@ -351,7 +393,7 @@ export function check(templateId: string, steps: readonly Step[], only?: Propert
   return [...failures.values()];
 }
 
-/** The four properties as tests over one batch of `count` sessions, the templates sharing them
+/** The five properties as tests over one batch of `count` sessions, the templates sharing them
  *  evenly. The batch runs once, when the first test asks; a property that failed in it runs again
  *  on its own, so fast-check shrinks the session to the fewest steps that still break it. */
 export function sessionProperties(opts: { count: number; length: number; templates: readonly string[] }): void {
@@ -366,7 +408,7 @@ export function sessionProperties(opts: { count: number; length: number; templat
     for (const templateId of opts.templates) over(templateId, (steps) => { for (const f of check(templateId, steps)) found.add(f.property); });
     return (failed = found);
   };
-  for (const property of ['undo-to-start', 'undo-redo', 'save-load', 'legal'] as const) {
+  for (const property of ['undo-to-start', 'undo-redo', 'save-load', 'legal', 'road-shapes'] as const) {
     declareSessionProperty(property, () => {
       if (!batch().has(property)) return;
       for (const templateId of opts.templates) {
@@ -386,5 +428,6 @@ function declareSessionProperty(property: Property, run: () => void): void {
     case 'undo-redo': spec('EDIT-22', 'at every step of a random session, undo then redo gives back exactly the map after the step', run); break;
     case 'save-load': spec('PLAN-27', 'a map saved after a random session opens as the same map, legal under the rules', run); break;
     case 'legal': spec('EDIT-75', 'every edit a random session makes leaves a map every rule accepts', run); break;
+    case 'road-shapes': spec('EDIT-103', 'at every step of a random session every road tile holds a shape its neighbours allow', run); break;
   }
 }

@@ -1,4 +1,4 @@
-import { viewportRect } from '../../platform/device/viewport-space';
+import { viewportRect } from '../../platform/device/viewport/viewport-space';
 import { useEffect, useRef, useState } from 'react';
 import { motion, type Transition } from 'framer-motion';
 import { useEditorStore } from '../../state/store';
@@ -15,14 +15,16 @@ import { poseOfCamera } from './camera/viewport';
 import { useAnnotationSync, useBoxSize } from './use-renderer-sync';
 import { chunkBoundsShown, shownGridOf, useViewSettings } from '../shared/viewport/view-settings';
 import { shownMap } from '../../state/map/map-stand-in';
+import { oneViewAtATime, type ViewSwitch } from '../shared/viewport/one-view';
 import type { GridState } from '../../core/model/types';
 
 /** The 2D view. A WebGL context the engine takes and never restores leaves the canvas blank, so the
  *  view is rebuilt on a fresh one; the map itself lives in the store and is untouched. */
-/** `reveal` is the one-time fade the canvas arrives on, passed down from the interface's registry. */
-export function PixiCanvas({ reveal }: { reveal: Transition }) {
+/** `reveal` is the one-time fade the canvas arrives on, passed down from the interface's registry;
+ *  `viewSwitch` is the interface's crossfade with the 3D view. */
+export function PixiCanvas({ reveal, viewSwitch }: { reveal: Transition; viewSwitch: ViewSwitch }) {
   const [generation, setGeneration] = useState(0);
-  return <Canvas2D key={generation} reveal={reveal} onUnrecoverableLoss={() => setGeneration((g) => g + 1)} />;
+  return <Canvas2D key={generation} reveal={reveal} viewSwitch={viewSwitch} onUnrecoverableLoss={() => setGeneration((g) => g + 1)} />;
 }
 
 /**
@@ -31,9 +33,13 @@ export function PixiCanvas({ reveal }: { reveal: Transition }) {
  * `use-renderer-sync.ts`. The effects run in declaration order, and that order is load-bearing: the
  * notes draw before the map is reset.
  */
-function Canvas2D({ reveal, onUnrecoverableLoss }: { reveal: Transition; onUnrecoverableLoss: () => void }) {
+function Canvas2D({ reveal, viewSwitch, onUnrecoverableLoss }: { reveal: Transition; viewSwitch: ViewSwitch; onUnrecoverableLoss: () => void }) {
   const containerRef = useRef<HTMLDivElement>(null);
   const rendererRef = useRef<MapRenderer | null>(null);
+  const { fadeMs } = viewSwitch;
+  // Read as a fade ends and as a map arrives, by which time it may have changed.
+  const keepBuilt = useRef(viewSwitch.keepBuilt);
+  keepBuilt.current = viewSwitch.keepBuilt;
   const t = useT();
 
   // The held-key pan, independent of the pointer-gesture machine below; the one-shot shortcuts
@@ -61,9 +67,21 @@ function Canvas2D({ reveal, onUnrecoverableLoss }: { reveal: Transition; onUnrec
   // is the view on screen: covered by the 3D canvas its loop draws nothing, which on a dense map
   // is the difference between a free 3D session and a second full scene rendered underneath it.
   useEffect(() => {
-    rendererRef.current?.setPresenting(viewMode !== '3d');
-    if (viewMode === '2d' && rendererRef.current) setActiveView(rendererRef.current.asEditorView());
-  }, [viewMode]);
+    const renderer = rendererRef.current;
+    renderer?.setPresenting(viewMode !== '3d');
+    if (viewMode === '2d') {
+      if (!renderer) return;
+      // Drawn again before the fade in shows it; nothing where the map's drawings were kept.
+      renderer.restoreMap();
+      setActiveView(renderer.asEditorView());
+      return;
+    }
+    // One view at a time (`shared/viewport/one-view.ts`), read as this view is left: the canvas
+    // keeps its last frame while it fades out, and the map's drawings go once it has.
+    if (keepBuilt.current || !oneViewAtATime(useEditorStore.getState().gridState)) return;
+    const wait = setTimeout(() => { if (!keepBuilt.current) rendererRef.current?.releaseMap(); }, fadeMs);
+    return () => clearTimeout(wait);
+  }, [viewMode, fadeMs]);
 
   // Mount / unmount
   useEffect(() => {
@@ -102,6 +120,8 @@ function Canvas2D({ reveal, onUnrecoverableLoss }: { reveal: Transition; onUnrec
     const drawn = renderer.asEditorView().rendersState();
     const drawnOver = drawn && drew.current?.map === drawn ? drew.current.over : drawn;
     const kept = drawn && drawnOver === over ? renderer.viewport.getView() : null;
+    // A large map that arrives under the 3D view is not drawn here until this view returns.
+    if (s.viewMode === '3d' && !keepBuilt.current && oneViewAtATime(s.gridState)) renderer.releaseMap();
     renderer.initMap(gridState, shownGridOf(s), chunkBoundsShown(s), { still: gridState !== s.gridState });
     drew.current = { map: gridState, over };
     // The camera of the map this one stands in for or for which it stood, else one parked for this

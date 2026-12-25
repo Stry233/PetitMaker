@@ -64,7 +64,7 @@ function openCell(state: GridState): { x: number; y: number } {
 describe('clearUnderLandmarks', () => {
   it('leaves a map the rules built as it is', () => {
     const state = hexia();
-    expect(clearUnderLandmarks(state, createDefaultRegistry())).toEqual({ objects: 0, cells: 0, restored: 0 });
+    expect(clearUnderLandmarks(state, createDefaultRegistry())).toEqual({ objects: 0, cells: 0, restored: 0, cuts: 0 });
   });
 
   it('lays back the template ground under a landmark and settles what then breaks a rule elsewhere', () => {
@@ -161,7 +161,7 @@ describe('clearUnderLandmarks', () => {
   });
 });
 
-describe('a pair spaced only by the narrower rule of one of them', () => {
+describe('objects standing too close in a map that opens', () => {
   const SAPLING = 'tree-apple-sapling';
   /** A hexia map holding `building` and two saplings against it, at its side and its corner, and a
    *  third a cell clear, written in the order `first` names. */
@@ -190,13 +190,29 @@ describe('a pair spaced only by the narrower rule of one of them', () => {
     expect(isLegalMap(state, rules)).toBe(true);
   });
 
-  it('[PLAN-29] repairs two houses against each other as before, both set aside', () => {
+  it.each(['house', 'tree'] as const)('[PLAN-29] sets aside both a house and a grown tree against it, neither giving way alone, the %s written first', (first) => {
     const state = hexia();
-    const at = openBlock(state, 20, 14);
-    const { width } = getCatalogItem('building-forest-cabin')!;
-    for (const [id, dx] of [['a', 4], ['b', 4 + width]] as const) {
-      state.objects.set(id, { id, catalogId: 'building-forest-cabin', position: { x: at.x + dx, y: at.y + 5 }, rotation: 0, elevation: 0 });
+    const at = openBlock(state, 16, 14);
+    const house = { id: 'house', catalogId: 'building-forest-cabin', position: { x: at.x + 6, y: at.y + 5 }, rotation: 0 as const, elevation: 0 };
+    const tree = { id: 'tree', catalogId: 'tree-apple', position: { x: house.position.x - 1, y: house.position.y }, rotation: 0 as const, elevation: 0 };
+    for (const o of first === 'house' ? [house, tree] : [tree, house]) state.objects.set(o.id, o);
+    const rules = createDefaultRegistry();
+    expect(clearUnderLandmarks(state, rules).report?.objects.map((a) => a.object.id).sort()).toEqual(['house', 'tree']);
+    expect(isLegalMap(state, rules)).toBe(true);
+  });
+
+  it('[PLAN-27] leaves two houses, Glenn\'s Goods and the Omni-Gallery standing against one another', () => {
+    const state = hexia();
+    const at = openBlock(state, 24, 12);
+    let x = at.x + 1;
+    for (const catalogId of ['building-forest-cabin', 'building-bamboo-cabin', 'facility-shop', 'facility-pavilion']) {
+      state.objects.set(catalogId, { id: catalogId, catalogId, position: { x, y: at.y + 2 }, rotation: 0, elevation: 0 });
+      x += getCatalogItem(catalogId)!.width;
     }
-    expect(clearUnderLandmarks(state, createDefaultRegistry()).report?.objects.map((a) => a.object.id).sort()).toEqual(['a', 'b']);
+    const before = [...state.objects.values()].map((o) => ({ ...o }));
+    const rules = createDefaultRegistry();
+    expect(clearUnderLandmarks(state, rules).report).toBeUndefined();
+    expect([...state.objects.values()]).toEqual(before);
+    expect(isLegalMap(state, rules)).toBe(true);
   });
 });

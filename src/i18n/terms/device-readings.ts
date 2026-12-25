@@ -126,6 +126,7 @@ const TOUCH: Partial<Record<TextKey, TextKey>> = {
   'tour.reel.blueprint.place': 'tour.reel.blueprint.place_touch',
   'tour.reel.view3d.stand': 'tour.reel.view3d.stand_touch',
   'tour.reel.view3d.turn': 'tour.reel.view3d.turn_touch',
+  'tour.reel.view3d.tilt': 'tour.reel.view3d.tilt_touch',
   'tour.reel.view3d.zoom': 'tour.reel.view3d.zoom_touch',
   'tour.reel.view3d.move': 'tour.reel.view3d.move_touch',
   'tour.reel.view3d.flat': 'tour.reel.view3d.flat_touch',

@@ -7,10 +7,15 @@ import { CANVAS_LIMITS } from '../../../../io/export/layout/sizing';
 const WEBKIT = { maxDim: 4096, maxArea: 4096 * 4096 };
 
 describe('deciding to band', () => {
-  it('bands only a composition the device canvas cannot hold', () => {
+  it('bands a composition the device canvas cannot hold', () => {
     expect(needsBanding({ width: 10848, height: 9838 }, WEBKIT)).toBe(true);
-    expect(needsBanding({ width: 10848, height: 9838 }, CANVAS_LIMITS)).toBe(false);
     expect(needsBanding({ width: 2400, height: 2200 }, WEBKIT)).toBe(false);
+  });
+
+  it('[FILE-30] bands a composition larger than one canvas safely holds, where the device ceiling would take it', () => {
+    // A 208-cell map at Size Original: one canvas of this size came back empty on desktop Edge.
+    expect(needsBanding({ width: 13312, height: 13612 }, CANVAS_LIMITS)).toBe(true);
+    expect(needsBanding({ width: 2400, height: 6000 }, CANVAS_LIMITS)).toBe(false);
   });
 });
 

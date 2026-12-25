@@ -67,6 +67,18 @@ export function joinList(locale: Locale, values: readonly string[], { conjunctio
   return `${values.slice(0, -1).join(sep)}${conjunction ? and : sep}${values[values.length - 1]}`;
 }
 
+/** Whether `at` falls on the same calendar day as `now` in the reader's own timezone, both in ms. */
+export function sameDay(at: number, now: number = Date.now()): boolean {
+  const a = new Date(at);
+  const b = new Date(now);
+  return a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
+}
+
+/** When something was last saved, as the product writes a moment: the time today, the day before that. */
+export function savedMoment(locale: Locale, at: number): string {
+  return sameDay(at) ? shortTime(locale, at) : shortDate(locale, at);
+}
+
 /** A time of day as the locale writes it short, hours and minutes, for a timestamp in ms. */
 export function shortTime(locale: Locale, at: number): string {
   return new Date(at).toLocaleTimeString(localeTag(locale), { hour: 'numeric', minute: '2-digit' });

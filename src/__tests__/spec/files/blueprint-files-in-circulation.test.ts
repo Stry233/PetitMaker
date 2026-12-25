@@ -70,7 +70,7 @@ describe('blueprint files written with a manifest, in the earlier shapes and by 
 
   it('holds the first writer of the manifest and every release published since', () => {
     expect(sinceManifest.writers.map((w) => w.name)).toEqual(['with-manifest']);
-    expect(releasedSince.map((w) => w.name)).toEqual(['2.4.1060', '2.5.860']);
+    expect(releasedSince.map((w) => w.name)).toEqual(['2.4.1060', '2.5.860', '2.5.882']);
     expect(releasedSince.every((w) => w.published)).toBe(true);
   });
 

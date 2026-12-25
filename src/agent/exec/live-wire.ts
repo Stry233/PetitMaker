@@ -144,7 +144,9 @@ export interface PollRequest extends SessionRequest { seen: number }
 /** One thing the program asks of the page's tool host; `id` names it in the page's answer and rises with each ask. */
 export type LiveAsk =
   | { id: number; op: 'tools' }
-  | { id: number; op: 'call'; name: string; input: Record<string, unknown> }
+  /** `file` carries a file beside the call (`editor/live/handed-file.ts`): the text of one it reads, or `out` for one it
+   *  hands out, which comes back beside its answer. The program puts one such call to the page at a time. */
+  | { id: number; op: 'call'; name: string; input: Record<string, unknown>; file?: { text: string } | 'out' }
   | { id: number; op: 'resources' }
   | { id: number; op: 'read'; uri: string };
 
@@ -158,7 +160,8 @@ export interface GoneReply { ended: 'replaced' | 'ended' }
 /** What the page answers an ask with, by its `op`, or that the page could not serve it. */
 export type LiveResult =
   | { tools: HostTool[] }
-  | { answer: HostAnswer }
+  /** `file` is the text of a file the call handed out beside its answer. */
+  | { answer: HostAnswer; file?: string }
   | { resources: HostResource[] }
   | { text: string | null }
   | { failed: string };

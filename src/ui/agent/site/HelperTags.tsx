@@ -7,7 +7,7 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, type RefObject } from 'react';
 import { AnimatePresence, motion, useReducedMotionConfig } from 'framer-motion';
 import { host } from '../../../editor/host/host';
-import { viewportSize } from '../../../platform/device/viewport-space';
+import { viewportSize } from '../../../platform/device/viewport/viewport-space';
 import { getActiveView, onActiveViewChange } from '../../../view/active-view';
 import { CARD_NAME_MAX, CARD_ROW, useCardLift } from '../../chrome/on-map/card-plate';
 import { projectedBox } from '../../chrome/on-map/projected-box';

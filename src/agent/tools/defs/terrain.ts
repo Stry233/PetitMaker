@@ -1,6 +1,6 @@
 /** Terrain write tools: paint and erase cells, clear an area, trim a corner. */
 import { mountainLadder, paintTerrainCommand, removeObjectCommand, trimRoadCommand, trimTerrainCommand } from '../../../core/model/command-build';
-import { ROTATIONS, TerrainType, type Command, type Corners, type CornerTrim, type PlacedObject, type Rotation } from '../../../core/model/types';
+import { TerrainType, type Command, type Corners, type CornerTrim, type PlacedObject } from '../../../core/model/types';
 import { CLEARING_ELEVATION, getCell } from '../../../core/model/grid-model';
 import { cellKey, regionBounds } from '../../../core/grid/rect';
 import { terrainCellsUnder } from '../../../core/grid/footprint';
@@ -9,14 +9,11 @@ import { ELEVATION_MAX, TERRAIN_GRID } from '../../../core/game/profile';
 import { CORNER_POS, CORNER_COMPASS, SQUARE_CORNERS, copyCorners } from '../../../core/model/corners';
 import { computeLockedCorners } from '../../../core/domain/edge-cut/trim-lock';
 import { validateCut } from '../../../core/domain/edge-cut/cut-validator';
-import {
-  CANONICAL_ROAD_STATES, ROTATION_TO_CONN, canonicalToActual, countRoadNeighbors, detectRoadConn, matchCanonicalRoadState,
-  roadStateCuts, roadStateWithCuts, type RoadConnSide, type RoadCutKind,
-} from '../../../core/domain/edge-cut/road-cut-states';
+import { roadCellShape, roadCutOnMap, roadCuts, roadStateCorners, type RoadCutKind } from '../../../core/domain/edge-cut/road-cut-states';
 import type { RoadLookup } from '../../../core/domain/edge-cut/road-lookup';
 import { roadLookup } from '../../../state/objects/object-index';
-import { doorstepTerrain } from '../../../state/objects/object-geometry';
 import { clearingPlan, lockedObjectCells } from '../../../tools/macros';
+import { forecourtTerrain } from '../../../tools/placement';
 import { edgeCutGeneratedTerrain } from '../../../tools/trim';
 import { clearBorderNote, clipBuildable, clipPaintable, clipOccupied, occupiedNote, offZoneError, offZoneNote, resolveCells, restingWholly, terrainUnder } from '../cells';
 import { argError, geometryError } from '../feedback';
@@ -94,9 +91,9 @@ export const eraseTerrainTool = defineTool({
     if (asked.length === 0) return geometryError(input, 'area');
     const zoneClip = clipBuildable(terrainUnder(asked, state), state);
     if (zoneClip.cells.length === 0) return offZoneError();
-    // A standing house keeps the ground in front of its door (V-PLACE-DOOR) as it keeps the ground under it.
-    const doorsteps = new Set([...state.objects.values()].flatMap((o) => doorstepTerrain(o)).map((t) => cellKey(t.x, t.y)));
-    const cells = clipOccupied(zoneClip.cells, state).cells.filter((t) => !doorsteps.has(cellKey(t.x, t.y)));
+    // The tool keeps a standing house's forecourt as it keeps the ground under it.
+    const forecourts = new Set([...state.objects.values()].flatMap((o) => forecourtTerrain(o)).map((t) => cellKey(t.x, t.y)));
+    const cells = clipOccupied(zoneClip.cells, state).cells.filter((t) => !forecourts.has(cellKey(t.x, t.y)));
     if (cells.length === 0) return argError('every remaining cell lies under standing objects or in front of a door; clear_area removes object and terrain together, or aim elsewhere.');
     const inZone = restingWholly(asked, zoneClip.cells, state);
     const done = restingWholly(asked, cells, state);
@@ -156,60 +153,39 @@ export const clearAreaTool = defineTool({
   },
 });
 
-type RoadCutStyle = Exclude<(typeof TRIM_STYLES)[number], 'empty'>;
-const ROAD_CUT: Record<RoadCutStyle, RoadCutKind | null> = { square: null, fan: 'round', tri: 'direct' };
+const ROAD_STYLE: Record<RoadCutKind, 'fan' | 'tri'> = { round: 'fan', direct: 'tri' };
 
 /**
- * The road state that leaves `road` with corner `idx` of its cell, as it lies on the map, cut to
- * `style` and its other corners as they stand, or null when no road shape is that. A road's stored
- * corners are markers in the frame of its joined side, so the named corner is found through what
- * each state cuts on the map; a road standing alone turns to the side that gives the shape, as the
- * pointer's corner tool turns it. Stored corners that match no state draw whole and count as uncut.
+ * The corners `road` stores once corner `idx` of its cell, as it lies on the map, is cut to `style`,
+ * or the reason no road shape is that, in the tool's own words for corners and styles. A road tile
+ * holds one of the cuts its neighbours allow (`roadCuts`) or stands whole, and its stored corners
+ * are markers in the frame of its joined side, so the named corner is found through what each cut
+ * cuts on the map.
  */
-function roadCornerCut(roads: RoadLookup, road: PlacedObject, idx: number, style: RoadCutStyle): { corners: Corners; rotation?: Rotation } | null {
-  const cut = ROAD_CUT[style];
-  const conn = detectRoadConn(roads, road);
-  const wanted = roadStateCuts(matchCanonicalRoadState(road.corners) ?? 0, conn);
-  wanted[idx] = cut;
-  const state = (side: RoadConnSide): Corners | null => {
-    const found = roadStateWithCuts(wanted, side);
-    return found === null ? null : copyCorners(CANONICAL_ROAD_STATES[found] ?? SQUARE_CORNERS);
-  };
-  if (countRoadNeighbors(roads, road) > 0) {
-    const corners = state(conn);
-    return corners && { corners };
-  }
-  for (const rotation of [road.rotation, ...ROTATIONS.filter((r) => r !== road.rotation)]) {
-    const corners = state(ROTATION_TO_CONN[rotation]);
-    if (corners) return { corners, rotation };
-  }
-  return null;
-}
-
-const ROAD_STYLE: Record<RoadCutKind, RoadCutStyle> = { round: 'fan', direct: 'tri' };
-
-/**
- * Why `road` takes no `style` cut at corner `idx` beside the cuts it has, in the tool's own words
- * for corners and styles: the cuts that stand in the way, the requests that land on the road as it
- * is (`lands`), and the way to the cut asked for.
- */
-function roadShapeRefusal(
-  roads: RoadLookup, road: PlacedObject, asked: { idx: number; style: RoadCutStyle; named: string }, lands: (idx: number, style: RoadCutStyle) => boolean,
-): string {
+function roadCornerCut(
+  roads: RoadLookup, road: PlacedObject, asked: { idx: number; style: (typeof TRIM_STYLES)[number]; named: string },
+): { corners: Corners } | { refusal: string } {
   const corner = CORNER_POS[asked.idx]!;
-  const cuts = roadStateCuts(matchCanonicalRoadState(road.corners) ?? 0, detectRoadConn(roads, road));
-  const beside = cuts.flatMap((cut, i) => (cut && i !== asked.idx ? [{ corner: CORNER_POS[i]!, style: ROAD_STYLE[cut] }] : []));
-  const landing = CORNER_POS.flatMap((pos, i) => (['fan', 'tri'] as const)
-    .filter((style) => !(i === asked.idx && style === asked.style) && !(cuts[i] && ROAD_STYLE[cuts[i]] === style) && lands(i, style))
-    .map((style) => `${pos} ${style}`));
-  return `A road cell takes one cut, or a fan on both corners of one side, so ${corner} of ${asked.named} cannot be cut to ${asked.style}`
-    + ` beside its cut at ${beside.map((b) => `${b.corner} (${b.style})`).join(' and ')}.`
-    + (landing.length > 0 ? ` What lands on this road as it is: ${landing.join(', ')}.` : '')
-    + ` To cut ${corner} to ${asked.style}, trim ${beside.map((b) => b.corner).join(' and ')} to square first.`;
+  const shape = roadCellShape(roads, road);
+  const held = roadCutOnMap(shape.state, shape.conn);
+  if (asked.style === 'square') return { corners: roadStateCorners(held && held.corner !== asked.idx ? shape.state : 0) };
+  if (asked.style === 'empty') {
+    return { refusal: `A road tile has no 'empty' corner: it is cut round or straight, or stands whole. To take the tile at ${asked.named} away, use remove_object.` };
+  }
+  const cuts = roadCuts(roads, road);
+  const cut = cuts.find((c) => c.corner === asked.idx && ROAD_STYLE[c.kind] === asked.style);
+  if (cut) return { corners: roadStateCorners(cut.state) };
+  const takes = cuts.length === 0
+    ? 'It stands alone or is joined to its own surface on opposite sides or on three, and such a tile stays whole.'
+    : `This tile takes one of: ${cuts.map((c) => `${CORNER_POS[c.corner]} ${ROAD_STYLE[c.kind]}`).join(', ')}.`;
+  return {
+    refusal: `The road tile at ${asked.named} takes no ${asked.style} at ${corner}. A road tile is cut only at the end of a run`
+      + ` (a fan on one of its two far corners) or where the road turns (a fan or a tri on its outer corner). ${takes}`,
+  };
 }
 
 export const trimCornerTool = defineTool({
-  description: "Cosmetic corner trim on the terrain under cell x,y: corner names which corner of that cell's ground is cut, so the TL corner of a pond painted under x1,y1..x2,y2 is x1,y1 with corner TL and its BR corner is x2,y2 with corner BR. Style 'fan' (rounded), 'tri' (45-degree bevel), 'square' (reset), 'empty' (cut away).",
+  description: "Cosmetic corner trim on the terrain under cell x,y: corner names which corner of that cell's ground is cut, so the TL corner of a pond painted under x1,y1..x2,y2 is x1,y1 with corner TL and its BR corner is x2,y2 with corner BR. Style 'fan' (rounded), 'tri' (45-degree bevel), 'square' (reset), 'empty' (cut away). With layer 'road' the road tile at x,y is cut, and it holds one cut at most: a tile at the end of a run takes a fan on one of its two far corners, a tile where the road turns takes a fan or a tri on its outer corner, and every other tile, one standing alone included, stays whole.",
   input: obj({
     x: req(int()),
     y: req(int()),
@@ -238,34 +214,31 @@ export const trimCornerTool = defineTool({
     const roads = roadLookup(state);
     // The persisted CornerTrim value keeps the frozen compass suffix (TL→'tri-NW', same index).
     const value: CornerTrim = style === 'tri' ? (`tri-${CORNER_COMPASS[idx]}` as CornerTrim) : style;
-    const before = layer === 'terrain' ? cell?.terrain?.corners : roadObj?.corners;
-    const after = copyCorners(before ?? SQUARE_CORNERS);
+    const after = copyCorners(cell?.terrain?.corners ?? SQUARE_CORNERS);
     after[idx] = value;
+    if (roadObj) {
+      const cut = roadCornerCut(roads, roadObj, { idx, style, named });
+      if ('refusal' in cut) return { isError: true, content: cut.refusal };
+      return runStroke(
+        deps,
+        [trimRoadCommand(roadObj, x, y, cut.corners)],
+        () => `Trimmed ${corner} corner of ${named} to ${style}.`,
+        // A silhouette-only cut cannot invalidate another cut, so the repair pass is skipped.
+        { reconcile: false },
+      );
+    }
     // same gates as the manual edge-cut tool: structural locks (incl. the
     // waterfall-frame policy) and edge-contact validity
-    const locked = computeLockedCorners(state, roads, x, y, layer);
+    const locked = computeLockedCorners(state, x, y);
     if (value !== 'square' && locked[idx]) {
       return { isError: true, content: `Corner ${corner} of ${named} is structurally locked (interior corner, water boundary, or waterfall frame) — it must stay square.` };
     }
-    // A road's cut is judged as it lies on the map, in the validator's own reading of its stored corners.
-    const roadKeepsContact = (road: PlacedObject, corners: Corners): boolean =>
-      validateCut(state, roads, { x, y }, 'road', canonicalToActual(corners, detectRoadConn(roads, road)));
-    // A road's fan and bevel are shapes of the whole cell, found by the corner named. 'empty' is no
-    // shape: it stays a marker that draws whole until all four corners carry it, which removes the road.
-    const roadCut = !roadObj ? null : style === 'empty' ? { corners: after } : roadCornerCut(roads, roadObj, idx, style);
-    if (roadObj && !roadCut && style !== 'empty') {
-      const lands = (i: number, as: RoadCutStyle): boolean => {
-        const cut = locked[i] ? null : roadCornerCut(roads, roadObj, i, as);
-        return !!cut && roadKeepsContact(roadObj, cut.corners);
-      };
-      return { isError: true, content: roadShapeRefusal(roads, roadObj, { idx, style, named }, lands) };
-    }
-    if (value !== 'square' && !(roadObj && roadCut ? roadKeepsContact(roadObj, roadCut.corners) : validateCut(state, roads, { x, y }, layer, after))) {
+    if (value !== 'square' && !validateCut(state, roads, { x, y }, 'terrain', after)) {
       return { isError: true, content: `Trimming ${corner} of ${named} to ${style} would break edge contact with a neighboring block.` };
     }
     return runStroke(
       deps,
-      [roadObj && roadCut ? trimRoadCommand(roadObj, x, y, roadCut.corners, roadCut.rotation) : trimTerrainCommand(x, y, after)],
+      [trimTerrainCommand(x, y, after)],
       () => `Trimmed ${corner} corner of ${named} to ${style}.`,
       // A silhouette-only cut cannot invalidate another cut, so the repair pass is skipped.
       { reconcile: false },

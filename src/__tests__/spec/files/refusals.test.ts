@@ -6,11 +6,17 @@ import { translateFor } from '../../../i18n/context';
 import { inspectImportFile, type ImportInspection } from '../../../io/import/file';
 import { MAX_IMPORT_BYTES } from '../../../io/save/admission/limits';
 import { buildHeaderBytes, encodeGlyph } from '../../../io/share/glyph/encode';
-import { HEADER_NSYM, HEADER_SYMBOL_BITS, HEADER_VERSION, headerModuleAt } from '../../../io/share/glyph/geometry';
+import { HEADER_NSYM, HEADER_SYMBOL_BITS, HEADER_VERSION, MIN_MODULE_BASE, headerModuleAt } from '../../../io/share/glyph/geometry';
+import { jpegLike, resizeBilinear } from '../../io/share/glyph/degrade';
 import { PRODUCT_HEADER_LEVELS } from '../../../io/share/glyph/palette';
 import { rsEncode } from '../../../io/share/glyph/rs';
 import { bytesToSymbols } from '../../../io/share/glyph/bitpack';
 import { builtMap, exportJson, importCode, importToasts } from './_files';
+import { strFromU8, strToU8, unzipSync, zipSync } from 'fflate';
+import { createExcelMap, wholeMapFrame } from '../../../io/export/run/excel-map';
+import { createGridState } from '../../../core/model/planet/template';
+import { exportable } from '../../_support/exportable';
+import { shapedPlanet } from '../../_support/planet';
 
 const en = (key: Parameters<typeof translateFor>[1], params?: Record<string, string | number>): string => translateFor('en', key, params);
 
@@ -42,6 +48,16 @@ describe('a map file Import cannot open', () => {
     expect(shown).toEqual([en('import.fail_planet')]);
   });
 
+  spec('FILE-44', 'says a workbook\'s planet is missing from My planets when the workbook names it without carrying it', async () => {
+    localStorage.clear();
+    const planet = shapedPlanet();
+    const words = { title: 'Terrain', info: 'Info', legend: 'Legend', land: 'Land', beach: 'Beach', water: 'Water', waterfall: 'Waterfall', boundary: 'Boundary', boundaryLine: 'Region boundaries' };
+    const blob = createExcelMap(exportable(createGridState(planet)), wholeMapFrame(planet), { words, credit: { credit: 'Made with PetitMaker' } });
+    const parts = unzipSync(new Uint8Array(await blob.arrayBuffer()));
+    parts['xl/worksheets/sheet2.xml'] = strToU8(strFromU8(parts['xl/worksheets/sheet2.xml']!).replace(/<row r="\d+">(?:(?!<row).)*?<t>planet record[^<]*<\/t>.*?<\/row>/g, ''));
+    expect(await refusalOf(zipSync(parts), 'bay.xlsx')).toEqual([en('import.fail_sheet_planet')]);
+  });
+
   spec('FILE-13', 'refuses a file over the import limit and says it is too large', async () => {
     const huge = { type: 'application/json', size: MAX_IMPORT_BYTES + 1, text: async () => '{}' } as unknown as File;
     const inspection = await inspectImportFile(huge, 'huge.json');
@@ -56,7 +72,8 @@ describe('a map file Import cannot open', () => {
 });
 
 describe('a share image Import cannot read', () => {
-  const MB = 10;
+  // The smallest module an export draws, so a refusal here is never for a shrunk picture.
+  const MB = MIN_MODULE_BASE;
   const data = new Uint8Array(900).map((_, i) => (i * 37 + 11) & 0xff);
   const glyph = encodeGlyph(data, MB)!;
 
@@ -75,7 +92,7 @@ describe('a share image Import cannot read', () => {
     return { rgba, width: glyph.width, height: glyph.height };
   }
 
-  spec('FILE-23', 'says a code whose contents cannot be recovered is too damaged', async () => {
+  spec('FILE-23', 'says a code whose contents cannot be recovered could not be read, and asks for the original', async () => {
     const header = buildHeaderBytes(HEADER_VERSION, glyph.profile.id, data);
     header[4]! ^= 0xff; // the payload no longer matches the checksum its header promises
     expect(await imageRefusalOf(withHeader(header))).toEqual([en('import.fail_corrupt')]);
@@ -84,6 +101,14 @@ describe('a share image Import cannot read', () => {
   spec('FILE-23', 'asks to update for a code a newer version wrote', async () => {
     const header = buildHeaderBytes(HEADER_VERSION + 1, glyph.profile.id, data);
     expect(await imageRefusalOf(withHeader(header))).toEqual([en('import.fail_future')]);
+  });
+
+  spec('FILE-23', 'says a code shrunk smaller than any export draws one is in a picture smaller than exported, and asks for the original', async () => {
+    const dense = encodeGlyph(new Uint8Array(7000).map((_, i) => (i * 37 + 11) & 0xff), MIN_MODULE_BASE)!;
+    // A copy a third of the exported width, then recompressed.
+    const width = Math.round(dense.width * 0.35), height = Math.round(dense.height * 0.35);
+    const sent = jpegLike(resizeBilinear(dense.rgba, dense.width, dense.height, width, height), width, height, 70);
+    expect(await imageRefusalOf({ rgba: sent, width, height })).toEqual([en('import.fail_shrunk')]);
   });
 
   spec('FILE-23', 'says an image with no code in it holds no map data', async () => {

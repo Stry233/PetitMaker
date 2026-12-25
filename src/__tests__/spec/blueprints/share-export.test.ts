@@ -14,15 +14,16 @@ vi.mock('../../../io/export/run/blueprint-image', async (original) => {
   return {
     ...real,
     renderBlueprintImages: vi.fn(async (request: Parameters<typeof real.renderBlueprintImages>[0]) => {
-      const parts = await real.blueprintImageParts(request.records, request.options, request.meta);
-      return Promise.all(parts.map(async (part, i) => {
+      const parts = request.split?.parts ?? (await real.blueprintImageSplit(request.records, request.options, request.meta, request.template)).parts;
+      const images = await Promise.all(parts.map(async (part, i) => {
         const glyph = real.blueprintImageCode(part, real.blueprintImageComposition(part, request.options, request.template, i, parts.length))!;
         const png = await encodePng({ width: glyph.width, height: glyph.height, data: glyph.rgba });
         return {
-          blob: new Blob([new Uint8Array(png)], { type: 'image/png' }), width: glyph.width, height: glyph.height,
-          records: part.records, carriesCode: true, omitted: part.omitted, codeDense: false,
+          blob: new Blob([new Uint8Array(png)], { type: 'image/png' }), width: glyph.width, height: glyph.height, index: i,
+          records: part.records, carriesCode: true, omitted: part.omitted,
         };
       }));
+      return { images, missing: [] };
     }),
   };
 });
@@ -38,7 +39,7 @@ import { decodeBlueprints, type BlueprintRecord } from '../../../io/blueprint';
 import { readArchive } from '../../../io/import/archive';
 import { readBlob } from '../../../io/save/admission/read-blob';
 import { DEFAULT_BLUEPRINT_IMAGE_OPTIONS } from '../../../io/export/types';
-import { exportReviewParts, openingExportOptions } from '../../../editor/export/image-export';
+import { exportReviewParts, openingExportOptions } from '../../../editor/export/picture/image-export';
 import {
   exportBlueprintImages, type BlueprintScope,
 } from '../../../editor/export/blueprint-image-export';

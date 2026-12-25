@@ -4,6 +4,7 @@
  * custom endpoints require an address. Model choice and oversight remain in management. Network
  * functions are injected, and default adapters load dynamically by provider dialect.
  */
+import { SHARES_ORIGIN } from '../../../platform/build/edition';
 import { forwardRef, useImperativeHandle, useLayoutEffect } from 'react';
 import { motion, useReducedMotionConfig } from 'framer-motion';
 import { defaultListModels, type ListModels, type ProviderId, type SetupEntry, type SetupRepair } from '../../../agent/panel';
@@ -169,7 +170,7 @@ export const SetupScreen = forwardRef<SetupHandle, SetupScreenProps>(function Se
     <div data-testid="setup-screen" data-phase={phase} style={WRAP_STYLE}>
       {(phase === 'key' || phase === 'checking' || phase === 'manage') && (
         <>
-          {!typing && phase === 'key' && <p style={SAY_STYLE}>{t('agent.setup_say_key')} <HelpLink page="agent-setup" anchor="agsetup-keys" /></p>}
+          {!typing && phase === 'key' && <p style={SAY_STYLE}>{t(SHARES_ORIGIN ? 'agent.setup_say_key_visit' : 'agent.setup_say_key')} <HelpLink page="agent-setup" anchor="agsetup-keys" /></p>}
           <motion.div {...slides} style={GROUP_STYLE}>{keyField}</motion.div>
           <motion.div {...slides} style={GROUP_STYLE}>{providerRow}</motion.div>
           {note && (

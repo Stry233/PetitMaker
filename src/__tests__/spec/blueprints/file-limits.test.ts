@@ -66,7 +66,8 @@ spec('BLUE-11', 'a file holds as many blueprints as an import takes, and an expo
 });
 
 spec('BLUE-11', 'a file is measured as it is written: blueprints that fit one file compact are refused pretty-printed past the import limit', async () => {
-  const ids = await library(50, LARGEST);
+  // Fifty of them past 32 MiB pretty-printed and within it compact, scaled to the limit.
+  const ids = await library(Math.round(50 * MAX_IMPORT_BYTES / (32 * 1024 * 1024)), LARGEST);
   const asked = vi.fn(async () => true);
   const whole = { authors: true, folders: true, pictures: true };
   expect(await exportBlueprints(ids, { confirmNotice: asked }, { ...whole, pretty: true })).toEqual({ refused: 'too-large' });

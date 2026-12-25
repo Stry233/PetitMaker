@@ -1,4 +1,4 @@
-import { LITE_HOST_ALIASES, liteAliases, liteLocalePlugin, webEditionBoundary } from './scripts/edition-build.mts';
+import { liteHostAliases, liteLocalePlugin, webEditionBoundary } from './scripts/edition-build.mts';
 import { liteBuildFolder } from './scripts/lite-package-core.mts';
 import { coinablePlatformNames } from './scripts/lite-validation.mts';
 import { liteCompatibilityPlugin } from './scripts/lite-compat-build.mts';
@@ -294,7 +294,7 @@ export default defineConfig(({ mode, command }) => {
       imageCheckTf(),
     ],
     resolve: {
-      alias: lite ? [...LITE_HOST_ALIASES[LITE_HOST.id], ...liteAliases] : [],
+      alias: lite ? liteHostAliases(LITE_HOST) : [],
     },
     ...(DEV_CACHE ? { cacheDir: DEV_CACHE } : {}),
     optimizeDeps: {

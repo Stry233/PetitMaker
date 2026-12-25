@@ -4,8 +4,11 @@
  * an operation past the deadline has not answered yet. Only IndexedDB missing, an open that errors or
  * stays blocked past the deadline, or the work's own error or abort (a full disk among them) fails one.
  * No failed open or closed connection is kept: the next operation opens afresh, under its own deadline.
- * Once a local data reset closed storage (`storage-gate.ts`) no database is opened, so none it deleted is made again.
+ * Once a local data reset closed storage (`storage-gate.ts`) no database is opened, so none it deleted is made again;
+ * none is made either where a host keeps the page's data in its own storage (`prefs.ts:keptByHost`), which
+ * opens only a database the browser already holds (`runExisting`).
  */
+import { keptByHost } from './prefs';
 import { storageOpen } from './storage-gate';
 
 /** How deleting a database ended: `deleted` once the browser completed it, which a browser without
@@ -21,6 +24,8 @@ interface IdbStore {
   /** Runs `work` on the open database and resolves what it passes `done`, however long the open and
    *  the work take; rejects when the store is unavailable or `work` throws or fails. */
   run<T>(work: IdbWork<T>): Promise<T>;
+  /** `run` on a database the browser already holds, which makes none: `absent` where it holds none. */
+  runExisting<T>(work: IdbWork<T>, absent: T): Promise<T>;
   /** `run` for a caller with an answer of its own: `fallback` where `run` rejects, and also when the
    *  work, once the database is open, has not answered by the deadline, which leaves it running. */
   settle<T>(work: IdbWork<T>, fallback: T): Promise<T>;
@@ -34,22 +39,31 @@ interface Connection {
   readonly drop: () => void;
 }
 
+/** An open that found no database where it was to make none. */
+const ABSENT = Symbol('absent');
+
 const idb = (): IDBFactory | null => (typeof indexedDB !== 'undefined' ? indexedDB : null);
 
 /** The database `name` with its one object store `store`; `deadlineMs` bounds a blocked open and `settle`'s wait. */
 export function idbStore(name: string, store: string, deadlineMs: number): IdbStore {
-  let opening: Promise<Connection | null> | null = null;
+  let opening: Promise<Connection | null | typeof ABSENT> | null = null;
 
-  const open = (): Promise<Connection | null> => {
+  /** The shared connection; with `make` false an open that would make the database is aborted and answers `ABSENT`. */
+  const open = (make: boolean): Promise<Connection | null | typeof ABSENT> => {
     if (opening) return opening;
-    const mine = new Promise<Connection | null>((resolve) => {
+    const mine = new Promise<Connection | null | typeof ABSENT>((resolve) => {
       const f = idb();
-      if (!f || !storageOpen()) { resolve(null); return; }
+      if (!f || !storageOpen() || (make && keptByHost())) { resolve(null); return; }
       let blocked: ReturnType<typeof setTimeout> | undefined;
       let gaveUp = false;
+      let absent = false;
       try {
         const req = f.open(name, 1);
-        req.onupgradeneeded = () => req.result.createObjectStore(store);
+        req.onupgradeneeded = (event) => {
+          // Aborting the upgrade of a database the browser did not hold leaves none behind.
+          if (!make && event.oldVersion === 0) { absent = true; req.transaction?.abort(); return; }
+          req.result.createObjectStore(store);
+        };
         req.onsuccess = () => {
           clearTimeout(blocked);
           const db = req.result;
@@ -63,19 +77,19 @@ export function idbStore(name: string, store: string, deadlineMs: number): IdbSt
           db.onclose = drop;
           resolve({ db, drop });
         };
-        req.onerror = () => { clearTimeout(blocked); resolve(null); };
+        req.onerror = () => { clearTimeout(blocked); resolve(absent ? ABSENT : null); };
         // A blocked open still succeeds once the other tab lets go, unless that tab never does.
         req.onblocked = () => { blocked ??= setTimeout(() => { gaveUp = true; resolve(null); }, deadlineMs); };
       } catch { resolve(null); }
     });
     opening = mine;
-    void mine.then((conn) => { if (!conn && opening === mine) opening = null; });
+    void mine.then((conn) => { if ((!conn || conn === ABSENT) && opening === mine) opening = null; });
     return mine;
   };
 
-  const exec = <T,>(conn: Connection | null, work: IdbWork<T>): Promise<T> => new Promise<T>((resolve, reject) => {
+  const exec = <T,>(conn: Connection | null | typeof ABSENT, work: IdbWork<T>): Promise<T> => new Promise<T>((resolve, reject) => {
     const fail = (): void => reject(new Error(`IndexedDB database ${name} unavailable`));
-    if (!conn) { fail(); return; }
+    if (!conn || conn === ABSENT) { fail(); return; }
     try { work(conn.db, resolve, fail); } catch (err) {
       // A connection closed without its close event refuses every transaction this way.
       if ((err as { name?: unknown } | null)?.name === 'InvalidStateError') conn.drop();
@@ -84,9 +98,10 @@ export function idbStore(name: string, store: string, deadlineMs: number): IdbSt
   });
 
   return {
-    run: (work) => open().then((conn) => exec(conn, work)),
-    settle: (work, fallback) => open().then((conn) => new Promise((resolve) => {
-      const timer = conn ? setTimeout(() => resolve(fallback), deadlineMs) : undefined;
+    run: (work) => open(true).then((conn) => exec(conn, work)),
+    runExisting: (work, absent) => open(false).then((conn) => (conn === ABSENT ? absent : exec(conn, work))),
+    settle: (work, fallback) => open(true).then((conn) => new Promise((resolve) => {
+      const timer = conn && conn !== ABSENT ? setTimeout(() => resolve(fallback), deadlineMs) : undefined;
       const give = (value: typeof fallback): void => { clearTimeout(timer); resolve(value); };
       exec(conn, work).then(give, () => give(fallback));
     })),
@@ -96,7 +111,7 @@ export function idbStore(name: string, store: string, deadlineMs: number): IdbSt
       opening = null;
       if (!f) return Promise.resolve('deleted');
       return (was ?? Promise.resolve(null)).then((conn) => {
-        conn?.db.close();
+        if (conn && conn !== ABSENT) conn.db.close();
         return new Promise<IdbRemoval>((resolve) => {
           const timer = setTimeout(() => resolve('unfinished'), deadlineMs);
           const end = (how: IdbRemoval): void => { clearTimeout(timer); resolve(how); };

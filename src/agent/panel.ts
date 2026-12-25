@@ -9,7 +9,9 @@ export type {
 } from './core/view/project-view';
 export { emptyJob, emptyView, type GateVerdict } from './core/view/view-types';
 export type { PhaseTraits } from './core/phase/session-phase';
-export type { ErrorClass, FailedOn, JobStopCause } from './core/types';
+export type { ErrorClass, FailedOn, JobStopCause, OrderPicture } from './core/types';
+export type { GivenPicture } from './core/view/view-types';
+export type { OrderPictureFault } from './exec/order-picture';
 export { OVERSIGHTS, type Oversight } from './core/types';
 export type { LiveConnection } from './exec/runner';
 export type { LinkState } from './exec/live-link';

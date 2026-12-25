@@ -8,7 +8,10 @@
  */
 import { PROVIDER_IDS, type ProviderId } from '../providers/defaults';
 import { hydrateSealedKeys, newSealState } from './key-storage';
-import { loadAgentSettings, saveAgentSettings, type AgentSettings } from './settings-record';
+import { SHARES_ORIGIN } from '../../platform/build/edition';
+import { deleteVault } from '../../platform/storage/vault';
+import { forgetStoredStylizeConnection } from '../../io/storage/stylize-settings';
+import { forgetVisitOnlySettings, loadAgentSettings, saveAgentSettings, type AgentSettings } from './settings-record';
 
 type Keyring = Partial<Record<ProviderId, string>>;
 
@@ -94,6 +97,13 @@ export function createCredentialStore(options: CredentialStoreOptions): Credenti
     get hydrated() { return hydrated; },
 
     async hydrate(seed) {
+      // On a shared origin, what an earlier build stored of a key or of where a request goes is removed
+      // before anything is read: the assistant's and the illustration's, and the vault that sealed the keys.
+      if (SHARES_ORIGIN) {
+        forgetVisitOnlySettings();
+        forgetStoredStylizeConnection();
+        void deleteVault().catch(() => undefined);
+      }
       const stored = loadAgentSettings();
       // A choice made this session about the custom endpoint outranks the stored one.
       const touched = revoked.has('custom') || keyring.custom !== undefined || anonymous.has('custom');

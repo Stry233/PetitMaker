@@ -10,7 +10,7 @@ import type { MacroCoord, MapTemplate } from '../../../../core/model/types';
 import { getCatalogItem } from '../../../../state/catalog/catalog';
 import { getRotatedSize } from '../../../../core/grid/footprint';
 import { buildingGate } from '../../../placement/object';
-import { doorstepTerrain } from '../../../../state/objects/object-geometry';
+import { forecourtTerrain } from '../../../placement/forecourt';
 import type { TerrainPlan } from '../../terrain-plan/types';
 import type { AnchorPlan } from '../places/anchors';
 import { PLATE_STEP_MAX } from '../composition/plate-tiers';
@@ -53,7 +53,7 @@ export function flatReservation(
 ): Uint8Array {
   const W = template.width, H = template.height;
   const core = new Uint8Array(W * H);
-  const doorsteps: MacroCoord[] = [];
+  const forecourts: MacroCoord[] = [];
   const mark = (rect: Rect): void => markRect(core, rect, W, H);
   const markCell = (c: MacroCoord): void => {
     if (c.x >= 0 && c.y >= 0 && c.x < W && c.y < H) core[flatIndex(c.x, c.y, W)] = 1;
@@ -71,7 +71,7 @@ export function flatReservation(
     const door = buildingGate(rect, p.rotation);
     markCell(door.approach);
     for (const c of door.clear) markCell(c);
-    doorsteps.push(...doorstepTerrain({ id: '', catalogId: p.catalogId, position: p.position, rotation: p.rotation, elevation: 0 }, item));
+    forecourts.push(...forecourtTerrain({ id: '', catalogId: p.catalogId, position: p.position, rotation: p.rotation, elevation: 0 }, item));
   }
 
   const out = new Uint8Array(W * H);
@@ -86,8 +86,8 @@ export function flatReservation(
       }
     }
   }
-  // V-PLACE-DOOR reads the terrain in front of each door side.
-  for (const c of doorsteps) if (c.x >= 0 && c.y >= 0 && c.x < W && c.y < H) out[flatIndex(c.x, c.y, W)] = 1;
+  // A building lands only where its forecourt holds (`tryPlace`).
+  for (const c of forecourts) if (c.x >= 0 && c.y >= 0 && c.x < W && c.y < H) out[flatIndex(c.x, c.y, W)] = 1;
   for (const c of streets.cells) {
     for (const [dx, dy] of [[0, 0], [1, 0], [0, 1], [1, 1]] as const) {
       const x = c.x + dx, y = c.y + dy;

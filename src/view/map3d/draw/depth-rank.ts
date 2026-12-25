@@ -43,8 +43,17 @@ export const UNDER_RANK = 1;
 /** World units two faces in one plane overlap by before they count as overlapping; faces that only share an edge do not. */
 const OVERLAP_SLACK = 1e-4;
 
-/** A face in its plane: its corners along the plane's two widest axes, and its rank. */
-interface PlaneFace { x: [number, number, number]; y: [number, number, number]; rank: number }
+/** A face in its plane: its corners along the plane's two widest axes, their bounds, and its rank. */
+interface PlaneFace {
+  x: [number, number, number]; y: [number, number, number];
+  x0: number; x1: number; y0: number; y1: number;
+  rank: number;
+}
+
+/** Whether the bounds of `p` and `q` meet. Faces whose bounds do not are apart along an edge of one
+ *  of them (two disjoint triangles in a plane are parted by the line of one of their edges), so this
+ *  answers for them without `overlap`'s edge tests. */
+const boundsMeet = (p: PlaneFace, q: PlaneFace): boolean => p.x0 <= q.x1 && q.x0 <= p.x1 && p.y0 <= q.y1 && q.y0 <= p.y1;
 
 /** Whether every corner of `other` lies on or outside one edge of `face`, whichever way `face` winds. */
 function apartAlongAnEdge(face: PlaneFace, other: PlaneFace): boolean {
@@ -64,7 +73,7 @@ function apartAlongAnEdge(face: PlaneFace, other: PlaneFace): boolean {
 
 const overlap = (p: PlaneFace, q: PlaneFace): boolean => !apartAlongAnEdge(p, q) && !apartAlongAnEdge(q, p);
 
-const a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3(), n = new THREE.Vector3();
+const a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3(), d = new THREE.Vector3(), n = new THREE.Vector3();
 
 /**
  * Ranks the faces of a model's parts, which are non-indexed and listed in the order they were
@@ -73,35 +82,48 @@ const a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3(),
  * attribute. Faces of one part never outrank each other.
  */
 export function rankFaces(parts: readonly THREE.BufferGeometry[]): void {
-  const planes = new Map<string, PlaneFace[]>();
+  // A plane is its facing (the normal's three rounded parts, each shifted into a byte) and its offset's
+  // rounding (an even key) or floor (an odd one).
+  const planes = new Map<number, Map<number, PlaneFace[]>>();
   for (const part of parts) {
     const position = part.getAttribute('position');
     const ranks = new Uint8Array(position.count);
-    const own: [string, PlaneFace][] = [];
+    const ownFacings: number[] = [], ownKeys: number[] = [], ownFaces: PlaneFace[] = [];
     for (let v = 0; v + 2 < position.count; v += 3) {
       a.fromBufferAttribute(position, v); b.fromBufferAttribute(position, v + 1); c.fromBufferAttribute(position, v + 2);
-      n.subVectors(b, a).cross(c.clone().sub(a));
+      n.subVectors(b, a).cross(d.subVectors(c, a));
       if (n.lengthSq() < 1e-16) continue;
       n.normalize();
       const offset = n.dot(a) * OFFSET_GRAIN;
-      const facing = `${Math.round(n.x * NORMAL_GRAIN)},${Math.round(n.y * NORMAL_GRAIN)},${Math.round(n.z * NORMAL_GRAIN)},`;
+      const facing = (Math.round(n.x * NORMAL_GRAIN) + 128) * 65536 + (Math.round(n.y * NORMAL_GRAIN) + 128) * 256 + Math.round(n.z * NORMAL_GRAIN) + 128;
       // The plane's two widest axes are the two the normal leans on least.
-      const [ax, ay, az] = [Math.abs(n.x), Math.abs(n.y), Math.abs(n.z)];
+      const ax = Math.abs(n.x), ay = Math.abs(n.y), az = Math.abs(n.z);
       const [u, w] = ax >= ay && ax >= az ? ['y', 'z'] as const : ay >= az ? ['x', 'z'] as const : ['x', 'y'] as const;
-      const face: PlaneFace = { x: [a[u], b[u], c[u]], y: [a[w], b[w], c[w]], rank: 0 };
+      const x: [number, number, number] = [a[u], b[u], c[u]], y: [number, number, number] = [a[w], b[w], c[w]];
+      const face: PlaneFace = {
+        x, y, rank: 0,
+        x0: Math.min(x[0], x[1], x[2]), x1: Math.max(x[0], x[1], x[2]), y0: Math.min(y[0], y[1], y[2]), y1: Math.max(y[0], y[1], y[2]),
+      };
       // Two offsets within half a grain share their rounding or their floor.
-      const keys = [`${facing}r${Math.round(offset)}`, `${facing}f${Math.floor(offset)}`];
-      for (const key of keys) {
-        for (const under of planes.get(key) ?? []) {
-          if (under.rank >= face.rank && overlap(face, under)) face.rank = Math.min(RANK_MAX, under.rank + 1);
+      const round = Math.round(offset) * 2, floor = Math.floor(offset) * 2 + 1;
+      const plane = planes.get(facing);
+      if (plane) {
+        for (const key of [round, floor]) {
+          for (const under of plane.get(key) ?? []) {
+            if (under.rank >= face.rank && boundsMeet(face, under) && overlap(face, under)) face.rank = Math.min(RANK_MAX, under.rank + 1);
+          }
         }
       }
       ranks[v] = ranks[v + 1] = ranks[v + 2] = face.rank;
-      for (const key of keys) own.push([key, face]);
+      ownFacings.push(facing, facing);
+      ownKeys.push(round, floor);
+      ownFaces.push(face, face);
     }
-    for (const [key, face] of own) {
-      const faces = planes.get(key);
-      if (faces) faces.push(face); else planes.set(key, [face]);
+    for (let i = 0; i < ownFaces.length; i++) {
+      let plane = planes.get(ownFacings[i]!);
+      if (!plane) planes.set(ownFacings[i]!, plane = new Map());
+      const faces = plane.get(ownKeys[i]!);
+      if (faces) faces.push(ownFaces[i]!); else plane.set(ownKeys[i]!, [ownFaces[i]!]);
     }
     part.setAttribute('aDepthRank', new THREE.BufferAttribute(ranks, 1));
   }

@@ -17,15 +17,16 @@ vi.mock('../../../io/export/run/blueprint-image', async (original) => {
   return {
     ...real,
     renderBlueprintImages: vi.fn(async (request: Parameters<typeof real.renderBlueprintImages>[0]) => {
-      const parts = await real.blueprintImageParts(request.records, request.options, request.meta);
-      return Promise.all(parts.map(async (part, i) => {
+      const parts = request.split?.parts ?? (await real.blueprintImageSplit(request.records, request.options, request.meta, request.template)).parts;
+      const images = await Promise.all(parts.map(async (part, i) => {
         const glyph = real.blueprintImageCode(part, real.blueprintImageComposition(part, request.options, request.template, i, parts.length));
         const png = glyph ? await encodePng({ width: glyph.width, height: glyph.height, data: glyph.rgba }) : new Uint8Array([0]);
         return {
-          blob: new Blob([new Uint8Array(png)], { type: 'image/png' }), width: glyph?.width ?? 1, height: glyph?.height ?? 1,
-          records: part.records, carriesCode: glyph !== null, omitted: part.omitted, codeDense: false,
+          blob: new Blob([new Uint8Array(png)], { type: 'image/png' }), width: glyph?.width ?? 1, height: glyph?.height ?? 1, index: i,
+          records: part.records, carriesCode: glyph !== null, omitted: part.omitted,
         };
       }));
+      return { images, missing: [] };
     }),
   };
 });
@@ -58,17 +59,20 @@ import { decodeBlueprints, type BlueprintRecord } from '../../../io/blueprint';
 import { readArchive } from '../../../io/import/archive';
 import { readBlob } from '../../../io/save/admission/read-blob';
 import { I18nProvider, translate, translateFor } from '../../../i18n/context';
+import { joinList } from '../../../i18n/locale-info';
 import { useEditorStore } from '../../../state/store';
+import { ROTATIONS } from '../../../core/model/types';
 import { setReducedMotion, __resetMotionState } from '../../../platform/channels/motion-state';
 import { InputModeProvider } from '../../../ui/design/input-mode';
 import { FrameLayoutProvider } from '../../../ui/shell/frame-layout';
 import { BlueprintShelf } from '../../../ui/shell/bars/blueprint/BlueprintShelf';
 import { BlueprintShareWindow } from '../../../ui/chrome/modals/blueprint-share/BlueprintShareWindow';
-import { blueprintImageComposition, blueprintImageParts, renderBlueprintImages } from '../../../io/export/run/blueprint-image';
+import { blueprintImageComposition, blueprintImageSplit, renderBlueprintImages } from '../../../io/export/run/blueprint-image';
+import { PictureFaultError } from '../../../io/export/run/encode-picture';
 import { blueprintEditor, open, scene } from './_blueprints';
 import { __resetBlueprintPictureCheck } from '../../../editor/export/blueprint-image-export';
 
-const { lib } = blueprintEditor();
+const { lib, toasts } = blueprintEditor();
 
 const examples = (() => {
   const file = decodeBlueprints(readFileSync('src/config/blueprints/examples.json', 'utf8'));
@@ -249,6 +253,97 @@ spec('BLUE-11', 'Image previews every image of a split set, a press enlarges one
   expect((await Promise.all(read.pictures.map((p) => readsBack(p.open())))).map((ids) => ids.length)).toEqual([6, 6, 1]);
 });
 
+/** Runs `then` with the images of the set numbered `failing` (from 1) coming out unusable, as their
+ *  check leaves a set; answers the names of the blueprints those images hold. */
+async function withImagesFailing(failing: readonly number[], then: (held: () => string[]) => Promise<void>): Promise<void> {
+  const whole = vi.mocked(renderBlueprintImages).getMockImplementation()!;
+  let held: string[] = [];
+  vi.mocked(renderBlueprintImages).mockImplementation(async (request, signal) => {
+    const run = (await whole(request, signal))!;
+    const missing = run.images.filter((image) => failing.includes(image.index + 1));
+    held = missing.flatMap((image) => image.records.map((r) => r.name));
+    return { images: run.images.filter((image) => !missing.includes(image)), missing: missing.map(({ index, records }) => ({ index, records })) };
+  });
+  try {
+    await then(() => held);
+  } finally {
+    vi.mocked(renderBlueprintImages).mockImplementation(whole);
+  }
+}
+
+/** The Image section of Docks once `count` previews stand. */
+async function previews(count: number) {
+  shareDocks();
+  await waitFor(() => shareWindow());
+  fireEvent.click(tab(translate('share.tab_friend')));
+  const win = within(shareWindow());
+  if (count > 1) await waitFor(() => expect(win.getAllByRole('button', { name: /^Enlarge image/ })).toHaveLength(count), { timeout: 10_000 });
+  return win;
+}
+
+const part = (i: number, n: number) => translateFor('en', 'export.blueprint_part', { i, n });
+
+spec('FILE-30', 'Image previews and counts the images that passed under their own numbers, says over its buttons which failed and what it holds, and Export saves the set it shows', async () => {
+  await withImagesFailing([2], async (held) => {
+    const win = await previews(2);
+    expect(win.getAllByRole('button', { name: /^Enlarge image/ }).map((b) => b.getAttribute('aria-label'))).toEqual(['Enlarge image 1', 'Enlarge image 3']);
+    expect(win.getByText(part(1, 3))).toBeTruthy();
+    expect(win.getByText(part(3, 3))).toBeTruthy();
+    expect(held()).toHaveLength(6);
+    expect(win.getByRole('note').textContent).toBe(translateFor('en', 'blueprint.share_left_out', { which: '2', total: 3, names: joinList('en', held()) }));
+
+    const drawn = vi.mocked(renderBlueprintImages).mock.calls.length;
+    fireEvent.click(win.getByRole('button', { name: 'Export 2 images as a zip' }));
+    await waitFor(() => expect(io.downloadBlob).toHaveBeenCalledOnce());
+    expect(vi.mocked(renderBlueprintImages).mock.calls.length, 'the press saves the previewed set and makes no picture again').toBe(drawn);
+    const [zip, name] = io.downloadBlob.mock.calls[0]! as unknown as [Blob, string];
+    expect(name).toBe('petitmaker-Docks.zip');
+    const read = await readArchive(zip);
+    if (!('pictures' in read)) throw new Error(read.refusal);
+    expect(read.pictures.map((p) => p.name)).toEqual(['petitmaker-Docks-1.png', 'petitmaker-Docks-3.png']);
+    expect(toasts()).toEqual([
+      translateFor('en', 'toast.exported_blueprint_zip', { n: 7, images: translateFor('en', 'export.blueprint_images', { n: 2 }) }),
+      translateFor('en', 'toast.export_images_left_out', { which: '2', total: 3 }),
+    ]);
+  });
+});
+
+spec('FILE-30', 'Image says which image of the set the one left is, and names the others over its buttons', async () => {
+  await withImagesFailing([1, 2], async (held) => {
+    const win = await previews(1);
+    expect(await win.findByText(part(3, 3), {}, { timeout: 10_000 })).toBeTruthy();
+    expect(held()).toHaveLength(12);
+    expect(win.getByRole('note').textContent).toBe(translateFor('en', 'blueprint.share_left_out', { which: '1 and 2', total: 3, names: joinList('en', held()) }));
+    expect(win.getByRole('button', { name: translateFor('en', 'blueprint.share_export_zip', { images: translateFor('en', 'export.blueprint_images', { n: 1 }) }) })).toBeTruthy();
+  });
+});
+
+spec('FILE-30', 'Image says over its buttons that no image could be made where every image fails its check, and its Export takes no press', async () => {
+  const whole = vi.mocked(renderBlueprintImages).getMockImplementation()!;
+  vi.mocked(renderBlueprintImages).mockImplementation(async () => { throw new PictureFaultError('blank'); });
+  const logged = vi.spyOn(console, 'error').mockImplementation(() => {});
+  try {
+    shareDocks();
+    await waitFor(() => shareWindow());
+    fireEvent.click(tab(translate('share.tab_friend')));
+    const win = within(shareWindow());
+    expect((await win.findByRole('note', {}, { timeout: 10_000 })).textContent).toBe(translateFor('en', 'blueprint.share_none_made'));
+    const exportButton = win.getByRole('button', { name: translate('export.btn_export') });
+    expect(exportButton.hasAttribute('disabled')).toBe(true);
+    fireEvent.click(exportButton);
+    expect(io.notice).not.toHaveBeenCalled();
+    expect(io.downloadBlob).not.toHaveBeenCalled();
+  } finally {
+    vi.mocked(renderBlueprintImages).mockImplementation(whole);
+    logged.mockRestore();
+  }
+});
+
+spec('FILE-30', 'Image says nothing of a missing image while every image of the set stands', async () => {
+  const win = await images();
+  expect(win.queryByRole('note')).toBeNull();
+});
+
 spec('BLUE-11', 'Export saves nothing and asks no notice when the picture check refuses a blueprint\'s picture', async () => {
   check.pictures.mockImplementation(async () => ({ status: 'blocked', kind: 'image' }));
   const win = await images();
@@ -284,9 +379,64 @@ spec('BLUE-11', 'a share of fewer blueprints than an image holds offers no large
   await waitFor(() => shareWindow());
   fireEvent.click(tab(translate('share.tab_friend')));
   const count = (n: number) => within(shareWindow()).getByRole('button', { name: String(n) });
-  await waitFor(() => expect(count(1).getAttribute('aria-pressed')).toBe('true'));
+  // The control answers once the share's split is told.
+  await waitFor(() => expect(count(1).getAttribute('aria-disabled')).toBeNull());
+  expect(count(1).getAttribute('aria-pressed')).toBe('true');
   for (let n = 2; n <= 6; n++) expect(count(n).getAttribute('aria-disabled')).toBe('true');
-  expect(count(1).getAttribute('aria-disabled')).toBeNull();
+});
+
+/** A blueprint of about a kilobyte of code in Fields: 256 of the examples' items scattered from a fixed seed. */
+function field(i: number): BlueprintRecord {
+  const ids = [...new Set(examples.flatMap((r) => r.body.objects.map((o) => o.catalogId)))];
+  let s = i + 1;
+  const next = (n: number) => { s = (s * 1103515245 + 12345) % 2 ** 31; return Math.floor((s / 2 ** 31) * n); };
+  return {
+    ...record(100 + i, 'Fields', false), origin: i === 0 ? 'Mira' : null,
+    body: {
+      w: 32, h: 32, cells: new Array<null>(33 * 33).fill(null),
+      objects: Array.from({ length: 256 }, () => ({
+        catalogId: ids[next(ids.length)]!, x: next(32), y: next(32), rotation: ROTATIONS[next(4)]!, rise: next(4),
+      })),
+    },
+  };
+}
+
+spec('BLUE-11', 'a count the images cannot carry robustly stands unavailable, and the control steps down to the largest offered as the pictures change', async () => {
+  for (let i = 0; i < 4; i++) await lib().save(field(i));
+  explorerOn('Fields');
+  fireEvent.click(shareButton());
+  await waitFor(() => shareWindow());
+  fireEvent.click(tab(translate('share.tab_friend')));
+  const win = within(shareWindow());
+  const count = (n: number) => win.getByRole('button', { name: String(n) });
+  /** How many blueprints each image of the set last composed holds. */
+  const made = async () => {
+    const { results } = vi.mocked(renderBlueprintImages).mock;
+    return (await results[results.length - 1]!.value as { images: { records: unknown[] }[] }).images.map((image) => image.records.length);
+  };
+  // With the top view alone the four share one image, and four is the count shown.
+  await waitFor(() => expect(count(4).getAttribute('aria-disabled')).toBeNull());
+  expect(count(4).getAttribute('aria-pressed')).toBe('true');
+  for (const n of [5, 6]) expect(count(n).getAttribute('aria-disabled')).toBe('true');
+  await waitFor(() => expect((win.getByRole('button', { name: 'Export image' }) as HTMLButtonElement).disabled).toBe(false), { timeout: 10_000 });
+  expect(await made()).toEqual([4]);
+
+  fireEvent.click(win.getByRole('button', { name: translate('export.previews_both') }));
+  await waitFor(() => expect(count(3).getAttribute('aria-pressed')).toBe('true'));
+  expect(count(4).getAttribute('aria-pressed')).toBe('false');
+  expect(count(4).getAttribute('aria-disabled')).toBe('true');
+  for (const n of [1, 2, 3]) expect(count(n).getAttribute('aria-disabled')).toBeNull();
+  // A press on the count that is not offered changes nothing.
+  fireEvent.click(count(4));
+  expect(count(3).getAttribute('aria-pressed')).toBe('true');
+  await waitFor(() => expect((win.getByRole('button', { name: 'Export 2 images as a zip' }) as HTMLButtonElement).disabled).toBe(false), { timeout: 10_000 });
+  expect(await made()).toEqual([3, 1]);
+  expect(win.queryByText(translate('blueprint.share_no_code'))).toBeNull();
+
+  // The remembered count stands again once it is offered.
+  fireEvent.click(win.getByRole('button', { name: '2D' }));
+  await waitFor(() => expect(count(4).getAttribute('aria-pressed')).toBe('true'));
+  expect(count(4).getAttribute('aria-disabled')).toBeNull();
 });
 
 spec('BLUE-11', 'Checklist lists one group per blueprint and copies them all, each under its name', async () => {
@@ -314,7 +464,7 @@ spec('BLUE-11', 'the previews control offers exactly 2D, 3D and Both, and the im
     await waitFor(() => expect(drawn).toHaveBeenCalled());
     const request = drawn.mock.calls.at(-1)![0];
     expect(request.options.previews).toBe(previews);
-    const [part] = await blueprintImageParts(request.records, request.options, request.meta);
+    const [part] = (await blueprintImageSplit(request.records, request.options, request.meta, request.template)).parts;
     const card = blueprintImageComposition(part!, request.options, request.template, 0, 1).cards[0]!;
     expect([!!card.view, !!card.lifted]).toEqual([view, lifted]);
   }

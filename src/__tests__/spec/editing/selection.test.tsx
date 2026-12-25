@@ -34,7 +34,7 @@ import { armedEditMode, resetStore, setStoreState } from '../../_support/store';
 import { headlessViewVerbs } from '../../_support/tool-manager';
 import type { MacroCoord, PlacedObject } from '../../../core/model/types';
 import { ProvSource } from '../../../core/provenance/types';
-import { watchVisitorEngaged } from '../../../editor/opening/restore';
+import { watchVisitorEngaged } from '../../../editor/opening/visitor-engaged';
 import { measureJsonSections } from '../../../editor/export/json-export';
 import { readTourWatch } from '../../../ui/session/readings/tour-watch';
 import { executeToolCall, type AgentToolDeps } from '../../../agent/tools';
@@ -802,7 +802,7 @@ describe('undoing and redoing the selection', () => {
     let edited = 0;
     const stop = watchVisitorEngaged(() => { edited++; });
     const depth = history().historyDepth();
-    const steps = measureJsonSections('all')!.historySteps;
+    const steps = measureJsonSections()!.historySteps;
     const edits = readTourWatch().edits;
     press(a.position);
     holdCtrl(true);
@@ -815,7 +815,7 @@ describe('undoing and redoing the selection', () => {
     expect(edited, 'the first-edit watch heard no edit').toBe(0);
     expect(history().historyDepth()).toBe(depth);
     expect(readTourWatch().edits, 'Show me counts no edit').toBe(edits);
-    expect(measureJsonSections('all')!.historySteps, 'the saved step history holds the map edits only').toBe(steps);
+    expect(measureJsonSections()!.historySteps, 'the saved step history holds the map edits only').toBe(steps);
     expect(history().getUndoEntries()).toHaveLength(depth);
     expect(selected()).toHaveLength(2);
     key('selection.delete');

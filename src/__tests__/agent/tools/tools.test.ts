@@ -1015,19 +1015,17 @@ describe('closed-loop measurement hooks', () => {
     // A bend joined on its north and east, and a column whose south end is joined on its north.
     await executeToolCall(call('build_road', { catalogId: 'path-overgrown-dirt', cells: [{ x: 4, y: 3 }, { x: 4, y: 4 }, { x: 5, y: 4 }], smooth: 'off' }), deps);
     await executeToolCall(call('build_road', { catalogId: 'path-overgrown-dirt', cells: [{ x: 12, y: 8 }, { x: 12, y: 9 }, { x: 12, y: 10 }], smooth: 'rect' }), deps);
-    const diagonal = ['tri-SE', 'tri-SE', 'square', 'square'];
-    expect(roadAt(12, 10).corners).toEqual(diagonal);
+    expect(roadAt(12, 10).corners, 'a smoothed road leaves its ends whole').toBeUndefined();
 
     // The bend's outer corner is its bottom left; read from its east, that is the state stored at the far bottom.
     const outer = await executeToolCall(call('trim_corner', { x: 4, y: 4, corner: 'BL', style: 'fan', layer: 'road' }), deps);
     expect(outer.isError).toBe(false);
     expect(roadAt(4, 4).corners).toEqual(['square', 'square', 'square', 'fan']);
 
-    // The south end's diagonal cuts its bottom left and takes the whole cell: the other corner takes no cut beside it.
-    const beside = await executeToolCall(call('trim_corner', { x: 12, y: 10, corner: 'BR', style: 'fan', layer: 'road' }), deps);
-    expect(beside.isError).toBe(true);
-    expect(beside.content).toMatch(/^A road cell takes one cut.*trim BL to square first\.$/);
-    expect(roadAt(12, 10).corners).toEqual(diagonal);
+    // The south end takes a fan on either far corner, one at a time, and no straight cut.
+    const straight = await executeToolCall(call('trim_corner', { x: 12, y: 10, corner: 'BR', style: 'tri', layer: 'road' }), deps);
+    expect(straight.isError).toBe(true);
+    expect(straight.content).toMatch(/takes no tri at BR.*This tile takes one of: BL fan, BR fan\.$/);
     const rounded = await executeToolCall(call('trim_corner', { x: 12, y: 10, corner: 'BL', style: 'fan', layer: 'road' }), deps);
     expect(rounded.isError).toBe(false);
     expect(roadAt(12, 10).corners).toEqual(['square', 'fan', 'square', 'square']);

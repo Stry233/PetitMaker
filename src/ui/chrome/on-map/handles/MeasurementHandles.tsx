@@ -2,7 +2,7 @@ import { helpTargetAttr } from '../../../session/standings/help-targets';
 import { getActiveView } from '../../../../view/active-view';
 import { measureEndDrag, nudgeMeasureEnd, type MeasureEndDrag } from '../../../../editor/editing/annotation-edit';
 import { noteStepCell, zoneCellCentre, type MeasureNote } from '../../../../core/model/annotation/annotations';
-import { clientPoint } from '../../../../platform/device/viewport-space';
+import { clientPoint } from '../../../../platform/device/viewport/viewport-space';
 import { useT } from '../../../../i18n/context';
 import { cursors, shadows, z } from '../../../design/styles';
 import { FRAME_INK, ACTIVE } from '../../../design/tokens';

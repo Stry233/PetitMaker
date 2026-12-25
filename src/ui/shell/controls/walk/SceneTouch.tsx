@@ -1,7 +1,7 @@
 /**
  * What the 3D map's walking views add for a finger: the stick that walks, at the window's lower
  * left, where nothing else stands while a walking view is on (the mode row and its panels are put
- * away) and where it mirrors the right-hand column (`frame-plan.ts:stickPlace`), and the photo lens
+ * away) and where it mirrors the right-hand column (`frame-plan.ts:stickPlace`), and the lens
  * read over the map for a moment after a pinch changes it, since touch mode has no zoom pair to
  * read it on.
  */

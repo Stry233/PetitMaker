@@ -56,3 +56,24 @@ export function graphemes(text: string): string[] {
   }
   return parts;
 }
+
+/** A trailing number a name already carries, as `uniqueName` writes one: the stem before it and the number. */
+const NUMBERED = /^(.*\S) (\d{1,9})$/u;
+
+/** `name`, trimmed, as it can stand among `taken` (compared trimmed, exactly as written): itself while no
+ *  taken name equals it, else numbered as a file browser numbers it, `name 2`, `name 3` and on, a name
+ *  that ends in such a number counting on from it; the stem is cut so the whole fits in `max` UTF-16
+ *  units. A blank name stays blank. */
+export function uniqueName(name: string, taken: Iterable<string>, max = Number.MAX_SAFE_INTEGER): string {
+  const base = clampText(name, max) ?? '';
+  if (!base) return '';
+  const used = new Set(Array.from(taken, (t) => t.trim()));
+  if (!used.has(base)) return base;
+  const numbered = NUMBERED.exec(base);
+  const stem = numbered ? numbered[1]! : base;
+  for (let n = numbered ? Number(numbered[2]) + 1 : 2; ; n++) {
+    const suffix = ` ${n}`;
+    const next = `${clampText(stem, max - suffix.length) ?? ''}${suffix}`;
+    if (!used.has(next)) return next;
+  }
+}

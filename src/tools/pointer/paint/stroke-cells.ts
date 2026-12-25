@@ -100,7 +100,7 @@ export function liveTrim(cells: MacroCoord[], ctx: ToolContext, stroke: StrokeCe
     applyAutoEdgeCut(ctx, mode, [], window);
     return;
   }
-  reconcileCuts(window, { state: ctx.state, execute: (cmd) => ctx.execute(cmd), validatePre: ctx.validateCommand }, roadLookup(ctx.state));
+  reconcileCuts(window, { state: ctx.state, execute: (cmd) => ctx.execute(cmd), validatePre: ctx.validateCommand }, roadLookup(ctx.state), true);
   squareStroke(window, ctx);
   applyAutoEdgeCut(ctx, mode, window, []);
 }

@@ -7,7 +7,7 @@ import type { ExportPreset } from '../../io/export/types';
 import type { I18nKey } from '../../i18n/keys';
 export { applyPreset as applyExportPreset } from '../../io/export/types';
 
-export { reviewBlueprintText, reviewCustomTags, reviewGroupText, reviewPlanetNames } from './background';
+export { reviewBlueprintText, reviewCustomTags, reviewDesignNotes, reviewGroupText, reviewMapTitles, reviewPlanetNames, reviewTagsOf, retryDesignNotes } from './background';
 
 /** What each preset makes of the picture in this edition, as the line under the preset's tabs says it. */
 export const exportPresetDescriptions: Readonly<Record<ExportPreset, I18nKey>> = { share: 'export.preset_share_desc', plain: 'export.preset_plain_desc' };

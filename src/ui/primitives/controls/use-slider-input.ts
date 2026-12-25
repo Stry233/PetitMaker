@@ -5,7 +5,7 @@
  * nothing, answers no key and leaves the tab order, and still shows its reading, where its reason goes.
  */
 import { useLayoutEffect, useRef, useState, type KeyboardEvent, type PointerEvent, type RefObject } from 'react';
-import { clientPoint } from '../../../platform/device/viewport-space';
+import { clientPoint } from '../../../platform/device/viewport/viewport-space';
 import { visualRect } from '../../design/visual-rect';
 import type { MotionId } from '../../design/motion/registry';
 import { useSliderGlide } from './use-slider-glide';

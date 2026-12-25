@@ -34,6 +34,7 @@ vi.mock('../../../io/share', async (importOriginal) => {
 });
 import { encodeBlueprintPayload, importFromPayload, importFromRaster } from '../../../io/share';
 import { stubCanvasContext } from '../../_support/canvas-context';
+import { buildPng } from '../share/raster/png-writer';
 
 function makeDeps(): ImportFileDeps & { loadMap: ReturnType<typeof vi.fn> } {
   const loadMap = vi.fn();
@@ -180,6 +181,31 @@ describe('importFile routing', () => {
     ctxSpy.mockRestore();
     vi.unstubAllGlobals();
   });
+
+  it.each([[['iCCP'] as const, 2], [['gAMA', 'cHRM'] as const, 1]])(
+    'reads a PNG with %j as stored, and as the browser shows it only when a profile may have moved its colours', async (colourChunks, reads) => {
+    vi.stubGlobal('createImageBitmap', vi.fn().mockResolvedValue({ width: 2, height: 2, close: vi.fn() }));
+    const ctx = stubCanvasContext({ drawImage: vi.fn(), getImageData: () => ({ data: new Uint8ClampedArray(16).fill(9) }) });
+    try {
+      const png = await buildPng({
+        width: 2, height: 2, colourType: 6, depth: 8, interlace: false, colourChunks: [...colourChunks], samples: () => [1, 2, 3, 255],
+      });
+      vi.mocked(importFromRaster)
+        .mockResolvedValueOnce({ ok: false, error: { code: 'decode-failed', message: '' } } as unknown as RasterImportResult)
+        .mockResolvedValueOnce({ ok: true, kind: 'map', state: makeState(), warnings: [], provenance: null } as unknown as RasterImportResult);
+      const inspection = await inspectImportFile(new File([png], 'map.png', { type: 'image/png' }), 'map.png');
+      const calls = vi.mocked(importFromRaster).mock.calls;
+      expect(calls.length).toBe(reads);
+      expect([...calls[0]![0]]).toEqual([1, 2, 3, 255, 1, 2, 3, 255, 1, 2, 3, 255, 1, 2, 3, 255]);
+      if (reads === 2) expect([...calls[1]![0]].every((v) => v === 9)).toBe(true);
+      expect(inspection.status).toBe(reads === 2 ? 'ready' : 'failed');
+    } finally {
+      ctx.mockRestore();
+      vi.unstubAllGlobals();
+      vi.mocked(importFromRaster).mockReset();
+    }
+  },
+  );
 
   it.each([true, false])('uses a private own-export receipt during image inspection (%s)', async (own) => {
     localStorage.clear();

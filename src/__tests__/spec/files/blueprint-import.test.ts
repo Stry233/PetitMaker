@@ -257,7 +257,7 @@ describe('blueprint import', () => {
     await routeImport(huge, 'huge.json', ROUTING);
     expect(editor.lib().records()).toHaveLength(0);
     expect(editor.toasts()).toHaveLength(1);
-    expect(editor.toasts()[0]).toMatch(/32 MB/);
+    expect(editor.toasts()[0]).toContain(`${MAX_IMPORT_BYTES / (1024 * 1024)} MB`);
   });
 
   spec('BLUE-11', 'an imported blueprint shows the pictures the app draws of it, never the file\'s', async () => {

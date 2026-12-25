@@ -1,7 +1,8 @@
 import { cursors, radii, shadows, UNAVAILABLE } from '../../design/styles';
-import { motion } from 'framer-motion';
+import { motion, useReducedMotionConfig } from 'framer-motion';
 import { skin } from '../../design/window-skin';
 import { useTransition } from '../../design/motion/use-motion';
+import { cssMotion } from '../../design/motion';
 import { ON_DARK } from '../../design/tokens';
 import { useInteractionProfiles } from '../../design/input-mode';
 import { TouchReach } from './TouchReach';
@@ -27,6 +28,8 @@ export function Switch({ on, onClick, label, disabled, reachZoom }: {
   on: boolean; onClick: () => void; label?: string; disabled?: boolean; reachZoom?: number;
 }) {
   const settle = useTransition('control.settle');
+  // Becoming available or unavailable is a change of the control's state: it fades.
+  const reduced = useReducedMotionConfig();
   const profiles = useInteractionProfiles();
   return (
     <motion.button
@@ -49,6 +52,7 @@ export function Switch({ on, onClick, label, disabled, reachZoom }: {
         cursor: disabled ? cursors.blocked : cursors.clickable,
         flex: 'none',
         opacity: disabled ? UNAVAILABLE : 1,
+        transition: cssMotion('control.fade', ['opacity'], reduced),
       }}
     >
       <motion.span

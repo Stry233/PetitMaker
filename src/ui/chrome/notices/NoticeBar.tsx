@@ -12,7 +12,6 @@ import { PANEL_EDGE, PLATE, FRAME_INK, ACCENT, SURFACE_SECONDARY } from '../../d
 import { presence } from '../../design/motion';
 import { useChromeLayer, useChromeLayerZoom } from '../../primitives/surface/chrome-layer';
 import { TOUCH_TARGET } from '../../design/scale';
-import { useInteractionProfiles } from '../../design/input-mode';
 import { ActionButton, type ActionButtonProps } from '../../primitives/controls/ActionButton';
 
 const card: CSSProperties = {
@@ -43,8 +42,6 @@ interface NoticeBarProps extends Omit<HTMLMotionProps<'div'>, 'style' | 'childre
   offset: number | string;
   /** Draws the accent stripe at the card's start. */
   stripe?: boolean;
-  /** How the card's children line up across its height. */
-  align?: 'center' | 'stretch';
   /** Width rules; the content-sized default cap when omitted. */
   width?: CSSProperties;
   /** Arrives and leaves sliding this far from its edge, in css px; a static card when omitted. */
@@ -68,10 +65,10 @@ export function useNoticeZoom(): number {
 
 /** A notice card. Mount it under `AnimatePresence` when it has `travel`. */
 export const NoticeBar = forwardRef<HTMLDivElement, NoticeBarProps>(function NoticeBar({
-  edge, offset, stripe: striped = false, align = 'center', width = NOTICE_WIDTH, travel, weights = true, style, children, ...rest
+  edge, offset, stripe: striped = false, width = NOTICE_WIDTH, travel, weights = true, style, children, ...rest
 }, ref) {
   const layer = useChromeLayer({ weights, control: NOTICE_CONTROL });
-  const placed: CSSProperties = { ...layer, ...card, ...width, alignItems: align, [edge]: offset, ...style };
+  const placed: CSSProperties = { ...layer, ...card, ...width, alignItems: 'center', [edge]: offset, ...style };
   const body = <>{striped ? <span style={stripe} aria-hidden /> : null}{children}</>;
   if (travel === undefined) return <motion.div ref={ref} {...rest} style={{ ...placed, transform: 'translateX(-50%)' }}>{body}</motion.div>;
   // Centring rides Framer's `x`: Framer owns the transform while it animates `y`.
@@ -101,12 +98,6 @@ const action: CSSProperties = {
 export const noticeActionStyle = action;
 
 /** A notice action as a button. */
-export function NoticeAction({ style, ...props }: ActionButtonProps) {
-  return <ActionButton {...props} style={{ ...action, ...style }} />;
-}
-
-/** A notice action as a link, answering a hover and a press as the action pill does. */
-export function NoticeLink({ style, ...props }: HTMLMotionProps<'a'>) {
-  const profile = useInteractionProfiles().action;
-  return <motion.a target="_blank" rel="noopener noreferrer" {...profile} {...props} style={{ ...action, textDecoration: 'none', whiteSpace: 'nowrap', ...style }} />;
-}
+export const NoticeAction = forwardRef<HTMLButtonElement, ActionButtonProps>(function NoticeAction({ style, ...props }, ref) {
+  return <ActionButton ref={ref} {...props} style={{ ...action, ...style }} />;
+});

@@ -278,6 +278,66 @@ describe('the long-press menu', () => {
   });
 });
 
+describe('the right-click menu', () => {
+  const rightClick = (c: MacroCoord): void => {
+    pointer(canvas, 'pointerdown', c, { kind: 'mouse', button: 2 });
+    pointer(window, 'pointerup', c, { kind: 'mouse', button: 2 });
+  };
+  const press = (name: string): void => {
+    const row = screen.getByRole('menuitem', { name });
+    fireEvent.pointerDown(row);
+    fireEvent.click(row, { detail: 1 });
+  };
+
+  spec('EDIT-42', 'a facing row turns the object to that facing as one undo step, and the facing it stands at is the current row', () => {
+    const { w, house } = scene('pc');
+    rightClick(house.position);
+    expect(screen.getByRole('menuitem', { name: translate('context.rotate_0') }).getAttribute('aria-current')).toBe('true');
+    press(translate('context.rotate_180'));
+    expect(w.state.objects.get(house.id)?.rotation).toBe(180);
+    expect(screen.queryByRole('menu'), 'the menu goes once the object stands at the facing').toBeNull();
+    rightClick(house.position);
+    expect(screen.getByRole('menuitem', { name: translate('context.rotate_180') }).getAttribute('aria-current')).toBe('true');
+    act(() => { useEditorStore.getState().commandExecutor?.undo(); });
+    expect(w.state.objects.get(house.id)?.rotation).toBe(0);
+  });
+
+  spec('EDIT-30', 'Delete removes the object the menu was opened on at once, and Undo brings it back', () => {
+    const { w, a } = scene('pc');
+    rightClick(a.position);
+    press(translate('context.delete'));
+    expect(w.state.objects.get(a.id)).toBeUndefined();
+    expect(screen.queryByRole('menu')).toBeNull();
+    act(() => { useEditorStore.getState().commandExecutor?.undo(); });
+    expect(w.state.objects.get(a.id)).toBeDefined();
+  });
+
+  spec('EDIT-56', 'with something copied, a right-click on an object or on open map offers Paste, which places one copy at the pressed cell', () => {
+    const { w, ground, a, house } = scene('pc');
+    rightClick(house.position);
+    expect(menuRows(), 'nothing copied yet').not.toContain(translate('context.paste'));
+    const closeMenu = (): void => { act(() => { useEditorStore.getState().setContextMenu(null); }); };
+    closeMenu();
+    act(() => { useEditorStore.getState().setSelection([{ kind: 'object', id: a.id }]); });
+    act(() => { COMMAND_BY_ID.get('selection.copy')!.run({ toggleMenu: noop } as unknown as CommandContext); });
+    rightClick(house.position);
+    expect(menuRows()).toEqual([
+      translate('context.rotate_0'), translate('context.rotate_90'), translate('context.rotate_180'), translate('context.rotate_270'),
+      translate('context.paste'), translate('context.delete'),
+    ]);
+    closeMenu();
+    const spot = { x: ground.x + 10, y: ground.y + 4 };
+    rightClick(spot);
+    expect(menuRows()).toEqual([translate('context.paste'), translate('context.delete')]);
+    const before = w.state.objects.size;
+    press(translate('context.paste'));
+    expect(w.state.objects.size).toBe(before + 1);
+    const copy = [...w.state.objects.values()].find((o) => o.catalogId === TREE && o.position.x === spot.x && o.position.y === spot.y);
+    expect(copy, 'the copy stands on the pressed cell').toBeDefined();
+    expect(selected()).toEqual([copy!.id]);
+  });
+});
+
 describe('latched multi-select', () => {
   /** The bar's count as it reads: its line, or the wide tile's name over its number. */
   const countRead = () => { const el = screen.getByTestId('multi-select-count'); return el.getAttribute('aria-label') ?? el.textContent; };

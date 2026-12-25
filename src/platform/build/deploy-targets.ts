@@ -110,6 +110,13 @@ export function activeTarget(): DeployTarget {
   return targetById(fromBundle ?? fromEnv);
 }
 
+/** The address of the masthead this build's entry page draws before any script has arrived
+ *  (`index.html`): the deployment alone picks the art, so whatever draws it again swaps no wordmark
+ *  as the editor starts. Read in a page only, where the bundler gives the build's base. */
+export function bootBannerUrl(): string {
+  return `${import.meta.env.BASE_URL}${activeTarget().bootBanner}`;
+}
+
 /** The deployment serving `origin`; an origin no deployment owns reads as the global one. */
 export function targetOfOrigin(origin: string): DeployTarget {
   return Object.values(DEPLOY_TARGETS).find((t) => t.canonicalOrigin === origin) ?? DEPLOY_TARGETS.global;

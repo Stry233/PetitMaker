@@ -12,7 +12,7 @@ import { ChangePlanetModal } from '../../../chrome/modals/planet/ChangePlanetMod
 import { useEditorStore } from '../../../../state/store';
 import { useT } from '../../../../i18n/context';
 import { usePlanetName } from '../../../session/readings/use-planet-library';
-import { iconUrl } from '../../../../assets/icon-urls';
+import { planetShown } from '../../../chrome/modals/planet/PlanetMark';
 import { DEFAULT_MAP, MAP_LIST } from '../../../../config/maps';
 import { ArrivalCard } from '../../../chrome/notices/ArrivalToast';
 import { ARRIVAL_LEAD_KEY } from '../../../chrome/notices/arrival-lines';
@@ -67,7 +67,7 @@ export function ArrivalPreview() {
   return (
     <PreviewFrame height={110}>
       <ArrivalCard
-        art={iconUrl(`planet-${template.id}`)}
+        planet={planetShown(template, planetName)}
         eyebrow={t(ARRIVAL_LEAD_KEY.boot)}
         name={planetName}
         seq={0}

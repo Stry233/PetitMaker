@@ -18,9 +18,12 @@ import { useLayoutShape } from '../../design/input-mode';
 import { useGlidingChromeScale, useViewportSize } from '../../design/scale';
 import { PANEL_EDGE, ERROR, ACCENT, SUCCESS, PLATE, FRAME_INK, ON_DARK, inkTint } from '../../design/tokens';
 import { useMorph } from '../../primitives/morph';
+import { standsFrozen } from '../../primitives/surface/freeze';
+import { useT } from '../../../i18n/context';
+import { NoticeShelf, OVER_BROWSER_SHELF, ShelfFace, ShelfPill } from './NoticeShelf';
 
 const TOAST_DURATION = 3000;
-/** A toast offering a press stays longer, so the press can still be reached. */
+/** A toast offering a press stays longer, in its pill or on the shelf, so the press can still be reached. */
 const ACTION_TOAST_DURATION = 6000;
 
 /** Where the band stands, its places written in chrome px and converted to the toasts' own by `ratio`
@@ -118,18 +121,18 @@ export function ToastFace({ text, type, count, action, onAction }: {
         <ActionButton interaction="action" fill={inkTint(0.08)} hoverFill={inkTint(0.14)} onClick={() => { action.run(); onAction?.(); }}
           style={{ ...actionStyle, pointerEvents: 'auto' }}>{action.label}</ActionButton>
       )}
-      {count > 1 && (
-        <motion.span
-          key={count}
-          style={badgeStyle(type)}
-          initial={{ scale: 1.4 }}
-          animate={{ scale: 1 }}
-          transition={framerMotion('surface.arrive')}
-        >
-          {count}
-        </motion.span>
-      )}
+      <RepeatBadge type={type} count={count} />
     </div>
+  );
+}
+
+/** How often a notice was raised while it stood, once that is more than once; it pops as the count grows. */
+function RepeatBadge({ type, count }: { type: ToastType; count: number }) {
+  if (count <= 1) return null;
+  return (
+    <motion.span key={count} style={badgeStyle(type)} initial={{ scale: 1.4 }} animate={{ scale: 1 }} transition={framerMotion('surface.arrive')}>
+      {count}
+    </motion.span>
   );
 }
 
@@ -137,15 +140,24 @@ let nextId = 0;
 
 /** The most toasts the band shows at once. */
 const BAND_MAX = 3;
+/** The most notices that stand on the shelf at once: each is a row across the window, three lines tall upright. */
+const SHELF_MAX = 2;
 
-/** `list` cut to the band, the oldest plain toasts before the newest going first: one offering a press
- *  stays until it is pressed or expires, so the band may stand longer for it. */
-function withinBand(list: ToastMessage[]): ToastMessage[] {
+/** `list` cut to the band and the shelf. In the band the oldest plain toasts before the newest go
+ *  first: one offering a press stays until it is pressed or expires, so the band may stand longer for
+ *  it. On the shelf, which takes none of the band's room, the oldest notice goes first, one whose pill
+ *  holds the focus (`held`) after the others. */
+function withinBand(list: ToastMessage[], held: ReadonlySet<number>): ToastMessage[] {
   const out = [...list];
-  while (out.length > BAND_MAX) {
+  while (out.filter((toast) => !toast.action?.shelf).length > BAND_MAX) {
     const plain = out.slice(0, -1).findIndex((toast) => !toast.action);
     if (plain < 0) break;
     out.splice(plain, 1);
+  }
+  const shelved = (): ToastMessage[] => out.filter((toast) => toast.action?.shelf);
+  while (shelved().length > SHELF_MAX) {
+    const before = shelved().slice(0, -1);
+    out.splice(out.indexOf(before.find((toast) => !held.has(toast.id)) ?? before[0]!), 1);
   }
   return out;
 }
@@ -156,34 +168,45 @@ export function ToastContainer() {
   // state updater (an updater may run twice).
   const listRef = useRef<ToastMessage[]>([]);
   const timersRef = useRef<Map<number, ReturnType<typeof setTimeout>>>(new Map());
+  // The notices whose pill holds the page's focus: none of them leaves by itself.
+  const heldRef = useRef<Set<number>>(new Set());
 
   const publish = useCallback((next: ToastMessage[]) => {
     const timers = timersRef.current;
     for (const [id, timer] of timers) {
       if (!next.some((toast) => toast.id === id)) { clearTimeout(timer); timers.delete(id); }
     }
+    for (const id of heldRef.current) if (!next.some((toast) => toast.id === id)) heldRef.current.delete(id);
     listRef.current = next;
     setToasts(next);
   }, []);
 
-  const addToast = useCallback((text: string, type: ToastType = 'error', action?: ToastAction) => {
-    const prev = listRef.current;
-    const s = useEditorStore.getState();
-    const overWindow = anyModalOpen(s) || tourCardsStand(s);
-    // A toast offering a press stands alone, so each keeps its own press.
-    const existing = action ? undefined : prev.find((toast) => toast.text === text && toast.type === type && !toast.action);
-    const id = existing?.id ?? nextId++;
+  const expireAfter = useCallback((id: number, ms: number) => {
     const timers = timersRef.current;
     clearTimeout(timers.get(id));
     timers.set(id, setTimeout(() => {
       timers.delete(id);
       publish(listRef.current.filter((toast) => toast.id !== id));
-    }, action ? ACTION_TOAST_DURATION : TOAST_DURATION));
+    }, ms));
+  }, [publish]);
+
+  const addToast = useCallback((text: string, type: ToastType = 'error', action?: ToastAction) => {
+    const prev = listRef.current;
+    const s = useEditorStore.getState();
+    const overWindow = anyModalOpen(s) || tourCardsStand(s);
+    // A toast offering a press in the band stands alone, so each keeps its own press, as each deleted
+    // blueprint keeps its Undo. A notice on the shelf raised again is the one notice, whose answer does
+    // the same whichever time raised it: it stands once, counted, with the newest answer.
+    const repeats = (toast: ToastMessage): boolean => toast.text === text && toast.type === type
+      && (action ? !!action.shelf && !!toast.action?.shelf && toast.action.label === action.label : !toast.action);
+    const existing = action && !action.shelf ? undefined : prev.find(repeats);
+    const id = existing?.id ?? nextId++;
+    if (!heldRef.current.has(id)) expireAfter(id, action ? ACTION_TOAST_DURATION : TOAST_DURATION);
     publish(existing
       ? prev.map((toast) => (toast.id !== id ? toast
         : { ...toast, count: toast.count + 1, overWindow: toast.overWindow || overWindow, ...(action ? { action } : null) }))
-      : withinBand([...prev, { id, text, type, count: 1, overWindow, ...(action ? { action } : null) }]));
-  }, [publish]);
+      : withinBand([...prev, { id, text, type, count: 1, overWindow, ...(action ? { action } : null) }], heldRef.current));
+  }, [publish, expireAfter]);
 
   useEffect(() => setToastPresenter(addToast), [addToast]);
   useEffect(() => {
@@ -196,10 +219,18 @@ export function ToastContainer() {
   if (toasts.length > 0 && !banded) setBanded(true);
   const emptied = useCallback(() => setBanded(false), []);
   const dismiss = useCallback((id: number) => publish(listRef.current.filter((toast) => toast.id !== id)), [publish]);
-  return banded ? <ToastBand toasts={toasts} onEmptied={emptied} onDismiss={dismiss} /> : null;
+  // A notice whose pill holds the page's focus stays, and leaves its full time after the focus left it.
+  const hold = useCallback((id: number, held: boolean) => {
+    heldRef.current.delete(id);
+    if (!listRef.current.some((toast) => toast.id === id)) return;
+    if (held) { heldRef.current.add(id); clearTimeout(timersRef.current.get(id)); timersRef.current.delete(id); } else expireAfter(id, ACTION_TOAST_DURATION);
+  }, [expireAfter]);
+  return banded ? <ToastBand toasts={toasts} onEmptied={emptied} onDismiss={dismiss} onHold={hold} /> : null;
 }
 
-function ToastBand({ toasts, onEmptied, onDismiss }: { toasts: ToastMessage[]; onEmptied: () => void; onDismiss: (id: number) => void }) {
+function ToastBand({ toasts, onEmptied, onDismiss, onHold }: {
+  toasts: ToastMessage[]; onEmptied: () => void; onDismiss: (id: number) => void; onHold: (id: number, held: boolean) => void;
+}) {
   // Touch mode draws the refusals at the band's zoom (`NoticeBar.tsx:useNoticeZoom`). From `left: 50%`
   // a lifted card would only have the half window to its right, so it is held at its words' width
   // and never past the window less a docked panel's strip and the side margins: upright, the
@@ -220,10 +251,40 @@ function ToastBand({ toasts, onEmptied, onDismiss }: { toasts: ToastMessage[]; o
   // The band stays mounted until the last toast's exit has played (`onExitComplete`), since
   // unmounting it would tear down <AnimatePresence> mid-exit; empty, it is inert (pointerEvents: none).
   const morph = useMorph('toasts');
+  const t = useT();
+  // A notice whose press leads out of the work stands on the shelf at the window's lower edge, its
+  // press beside one that puts it away; the band keeps the rest.
+  const banded = toasts.filter((toast) => !toast.action?.shelf);
+  const shelved = toasts.filter((toast) => toast.action?.shelf).map((toast) => ({
+    id: toast.id,
+    role: toast.type === 'error' ? 'alert' as const : 'status' as const,
+    onHeld: (held: boolean) => onHold(toast.id, held),
+    face: (
+      <ShelfFace data-testid="shelf-notice" type={toast.type} text={toast.text} badge={<RepeatBadge type={toast.type} count={toast.count} />} changes={toast.count}>
+        <ShelfPill answer style={upright ? { flex: '1 1 0' } : undefined} onClick={() => { toast.action!.run(); onDismiss(toast.id); }}>{toast.action!.label}</ShelfPill>
+        <ShelfPill style={upright ? { flex: '1 1 0' } : undefined} onClick={() => onDismiss(toast.id)}>{t('notice.shelf_dismiss')}</ShelfPill>
+      </ShelfFace>
+    ),
+  }));
+  // The band and the shelf play their last notices out apart, so the band is done once neither has
+  // one leaving: a notice gone from a list is leaving until that list's exits have played.
+  const leaving = useRef({ band: false, shelf: false });
+  const stood = useRef<Record<'band' | 'shelf', number[]>>({ band: [], shelf: [] });
+  const stands = { band: banded.map((toast) => toast.id), shelf: shelved.map((item) => item.id) };
+  for (const place of ['band', 'shelf'] as const) {
+    if (stood.current[place].some((id) => !stands[place].includes(id))) leaving.current[place] = true;
+  }
+  stood.current = stands;
+  const emptied = (place: 'band' | 'shelf') => () => {
+    leaving.current[place] = false;
+    if (toasts.length === 0 && !leaving.current.band && !leaving.current.shelf) onEmptied();
+  };
   return (
-    <div ref={band} data-testid="toast-band" {...morph} style={{ ...layer, ...containerStyle(ratio, upright, toasts.some((toast) => toast.overWindow)), ...lifted }}>
-      <AnimatePresence onExitComplete={() => { if (toasts.length === 0) onEmptied(); }}>
-        {toasts.map((toast) => (
+    <>
+    <NoticeShelf items={shelved} over={OVER_BROWSER_SHELF} overWindow={toasts.some((toast) => toast.action?.shelf && toast.overWindow)} onEmptied={emptied('shelf')} />
+    <div ref={band} data-testid="toast-band" {...standsFrozen(true)} {...morph} style={{ ...layer, ...containerStyle(ratio, upright, banded.some((toast) => toast.overWindow)), ...lifted }}>
+      <AnimatePresence onExitComplete={emptied('band')}>
+        {banded.map((toast) => (
           <motion.div
             key={toast.id}
             // A toast leaves by itself, so it is announced as it arrives: a refusal interrupts, the rest
@@ -243,5 +304,6 @@ function ToastBand({ toasts, onEmptied, onDismiss }: { toasts: ToastMessage[]; o
         ))}
       </AnimatePresence>
     </div>
+    </>
   );
 }

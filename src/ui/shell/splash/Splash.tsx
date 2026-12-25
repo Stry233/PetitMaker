@@ -13,7 +13,7 @@ import { FRAME_INK, HAIRLINE, MUTED, PLATE, SLIDER_YELLOW } from '../../design/t
 import { roleWeight, roleFont } from '../../design/text-weight';
 import { useTransition, useMotionAllowed } from '../../design/motion/use-motion';
 import { amplitude, cssMotion } from '../../design/motion';
-import { activeTarget } from '../../../platform/build/deploy-targets';
+import { bootBannerUrl } from '../../../platform/build/deploy-targets';
 import { warmBootAssets } from '../../../editor/session/boot/boot-assets';
 import { startWarm } from '../warm/schedule';
 import { useViewportSize } from '../../design/scale';
@@ -23,9 +23,8 @@ import {
   splashFit, splashShown,
 } from './splash-look';
 
-// The boot loader's own masthead URL, already downloaded; the domain alone picks the art so no wordmark
-// swaps mid-boot.
-const BANNER = `${import.meta.env.BASE_URL}${activeTarget().bootBanner}`;
+// The boot loader's own masthead, already downloaded.
+const BANNER = bootBannerUrl();
 
 /** How far below its resting place the banner opens, in the column's own px: the boot loader's
  *  centred banner top (50vh - 63) minus the zoomed column's (50vh - 184 * fit). */

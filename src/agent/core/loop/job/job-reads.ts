@@ -6,7 +6,7 @@ import type { MacroCoord } from '../../../../core/base/coords';
 import { eventsOf, type SessionLog } from '../../log';
 import { orderRegionCells } from '../../order-region';
 import { pacingFloorMs } from '../stream/retry';
-import { approvesRest, thoughtSize, type GateAnswer, type SessionEvent } from '../../types';
+import { approvesRest, thoughtSize, type GateAnswer, type OrderPicture, type SessionEvent } from '../../types';
 import { derivePhase, phaseFold } from '../../phase/phase-fold';
 import { jobOwnsMap } from '../../phase/session-phase';
 
@@ -75,6 +75,13 @@ export function refusedOrder(log: SessionLog): string | undefined {
     if (e.kind === 'order') return e.text;
   }
   return undefined;
+}
+
+/** The pictures the page still holds of the order the log's last job refused, when that job ended on the check's local reply. */
+export function refusedOrderPictures(log: SessionLog): readonly OrderPicture[] {
+  if (refusedOrder(log) === undefined) return [];
+  const order = [...eventsOf(log)].reverse().find((e): e is Extract<SessionEvent, { kind: 'order' }> => e.kind === 'order');
+  return (order?.pictures ?? []).filter((picture) => picture.image !== undefined);
 }
 
 /** A stretch of a job's log whose work a rewind took back: from the checkpoint the rewind reached

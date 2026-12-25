@@ -9,7 +9,9 @@ import { TerrainType, type StandingSurface, type TerrainCell } from '../../model
  *  its own — its support is whatever the cell already was when the corner was cut (`patchBase`): 0 for a
  *  from-empty gamma (no base block, like a tier-1 fillet at any tier), N-1 when it rounds a genuinely real
  *  lower block. Falls back to elevation-1 for patches saved before patchBase existed. A real (non-patch)
- *  block contributes its full elevation. An edge cut never changes this — only the corners. */
+ *  block contributes its full elevation. An edge cut never changes this — only the corners.
+ *  A share code's map frame codes every cell in the context of this answer, so the answer for a stored
+ *  cell is wire data: one that changes stops codes already shared from opening. */
 export function structuralTop(t: StackFields): number {
   return t.patchOnly ? patchSupport(t) : t.elevation;
 }

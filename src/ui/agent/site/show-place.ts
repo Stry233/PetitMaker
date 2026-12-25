@@ -1,7 +1,7 @@
 /* Taking the map to a place: the go-there command, aimed at the part of the window the panel leaves free. */
 import type { CellBox } from '../../../agent/panel';
 import { pressCommand } from '../../../editor/commands/run';
-import { viewportSize } from '../../../platform/device/viewport-space';
+import { viewportSize } from '../../../platform/device/viewport/viewport-space';
 import { visualRect } from '../../design/visual-rect';
 
 /** The share of the free part's shorter side left as air around the place. */

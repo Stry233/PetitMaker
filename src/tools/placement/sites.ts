@@ -17,6 +17,7 @@ import { footprintCells } from '../../core/grid/footprint';
 import { findTrait, groundZonesOf, terrainSurfacesOf } from '../../core/model/catalog/traits';
 import { cellKey, flatIndex } from '../../core/grid/rect';
 import { rectSum, summedArea } from '../../core/grid/summed-area';
+import { rimGrassQuarters, rimSandQuarters } from '../../core/model/planet/shore';
 
 /** The top-left corners of every `w` by `h` window of terrain cells that is level at `elevation`, holds no
  *  object but those `ignore` passes, and lies on ground `item` may take (buildable ground when none is named). */
@@ -47,7 +48,12 @@ export function levelAnchors(
     return (tr?.elevation ?? 0) === elevation && (elevation === 0 || tr?.type === TerrainType.Mountain);
   };
   const onGrass = (x: number, y: number): boolean => zones.onGrass && isBuildableZone(state.cells[y]![x]!.zone);
-  const onSand = (x: number, y: number): boolean => zones.onSand && isSandZone(groundZone(state.cells[y]![x]!));
+  const sandAt = (x: number, y: number): boolean => { const c = getCell(state.cells, x, y); return c != null && isSandZone(groundZone(c)); };
+  const onSand = (x: number, y: number): boolean => zones.onSand && sandAt(x, y);
+  // An item that may cross from grass to sand also takes a rim cell whose every quarter is grass or sand.
+  const zoneAt = (x: number, y: number) => getCell(state.cells, x, y)?.zone;
+  const onRim = (x: number, y: number): boolean =>
+    (rimGrassQuarters(zoneAt, x, y) | rimSandQuarters(zoneAt, sandAt, x, y)) === 0b1111;
   // A summed-area table over each surface's and ground's ok-grid, so a window is four reads. A window is
   // whole on one surface and one ground, or on either ground where the item may cross the boundary.
   const sums = (level: (x: number, y: number) => boolean, ok: (x: number, y: number) => boolean): ((x: number, y: number) => boolean) => {
@@ -61,7 +67,7 @@ export function levelAnchors(
   const windows = (item ? terrainSurfacesOf(item) : ['ground' as const]).flatMap((surface) => {
     const level = levelOn(surface);
     return zones.acrossBoundary
-      ? [sums(level, (x, y) => onGrass(x, y) || onSand(x, y))]
+      ? [sums(level, (x, y) => onGrass(x, y) || onSand(x, y) || (zones.onGrass && zones.onSand && onRim(x, y)))]
       : [sums(level, onGrass), ...(zones.onSand ? [sums(level, onSand)] : [])];
   });
 

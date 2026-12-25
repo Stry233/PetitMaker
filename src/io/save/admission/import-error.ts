@@ -9,7 +9,9 @@ export type ImportErrorCode =
   | 'future-version'        // written by a newer build than this one reads
   | 'corrupt'               // integrity check failed, or untrusted input exceeded a safety cap
   | 'decode-failed'         // the share code's frame or raster could not be decoded
-  | 'incompatible-template'; // the planet is unknown, or the data was made for another one
+  | 'downscaled'            // a share code was found in a picture smaller than any export draws, and could not be decoded
+  | 'incompatible-template' // the planet is unknown, or the data was made for another one
+  | 'missing-planet';       // a planet of a player's own, which the file names but does not carry and this device does not have
 
 export class ImportError extends Error {
   constructor(readonly code: ImportErrorCode, message: string) {

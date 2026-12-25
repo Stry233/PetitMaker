@@ -16,15 +16,17 @@ import { getFootprint } from '../../core/grid/footprint';
 import { movedObject, probeWith, probeWithout, shiftedObject } from '../placement/probe';
 import { getCatalogItem } from '../../state/catalog/catalog';
 import { objectRect } from '../../state/objects/object-geometry';
+import { roadLookup } from '../../state/objects/object-index';
 import { groupBounds, groupMembers } from '../../state/selection/selection';
-import { ridersAmong, withRiders } from '../../state/objects/table-top';
+import { carriedOnTop, ridersAmong, seatsOnPartTops, withRiders } from '../../state/objects/table-top';
 import { applyGroupTransform, NOTHING, type GroupOpResult, type GroupPlaceHook } from './carry';
 import type { GroupRotation } from './group-rotation';
 import { removeObject } from './actions';
 import { PLACEMENT_GRID } from '../../core/game/profile';
 import { evidenceOn } from '../../core/grid/grids';
-import { orientCorners, turnCorners } from '../../core/model/corners';
-import type { FlipTurn } from '../../core/base/coords';
+import { turnedRoadCorners } from '../../core/domain/edge-cut/road-cut-states';
+import type { RoadLookup } from '../../core/domain/edge-cut/road-lookup';
+import { quartersBetween, type FlipTurn, type Orientation } from '../../core/base/coords';
 import { orientedFacing } from '../../core/domain/terrain/facing';
 
 /** Group membership and bounds live with the selection; the group's callers read them here too. */
@@ -50,6 +52,28 @@ export function moveGroup(
     (obj) => shiftedObject(state, obj, dx, dy),
     onWillPlace,
   );
+}
+
+/**
+ * The corner cuts each cut member of `members` stores once the body has turned by `o`, by id, read
+ * before anything moves: a road tile's cut turns with the tiles of the body joined to it
+ * (`turnedRoadCorners`), and one whose turned join gives it no such cut arrives whole.
+ */
+function turnedCuts(state: GridState, members: readonly PlacedObject[], o: Orientation): Map<string, PlacedObject['corners']> {
+  const roads = roadLookup(state);
+  const ids = new Set(members.map((m) => m.id));
+  const carried: RoadLookup = (x, y) => {
+    const road = roads(x, y);
+    return road && ids.has(road.id) ? road : null;
+  };
+  return new Map(members.filter((m) => m.corners).map((m) => [m.id, turnedRoadCorners(roads, carried, m, o)]));
+}
+
+/** `obj` with the corners `cuts` holds for it, and none where it holds none. */
+function withCuts<T extends PlacedObject>(obj: T, cuts: ReadonlyMap<string, PlacedObject['corners']>): T {
+  const { corners: _held, ...rest } = obj;
+  const corners = cuts.get(obj.id);
+  return (corners ? { ...rest, corners } : rest) as T;
 }
 
 /** A single 90 degree step: +1 clockwise, -1 counter-clockwise. */
@@ -131,15 +155,15 @@ export function rotateGroup(
     return { moved: 0, blockedBy: span.id, refusal: { cmd: removeObjectCommand(span), errors: [spanRefusal(span)] } };
   }
   const pivot = rotationPivot(members, quarterTurns);
+  // A tile's corner cut turns with its cell, as the map under it would.
+  const cuts = turnedCuts(state, members, { quarters: quarterTurns });
   const res = applyGroupTransform(executor, state, members, (obj) => {
     const { x, y } = rotatedAnchor(obj, pivot, quarterTurns);
     const turns = getCatalogItem(obj.catalogId)?.rotatable ?? false;
-    return {
+    return withCuts({
       ...movedObject(state, obj, x, y),
       rotation: turns ? turnRotation(obj.rotation, quarterTurns) : obj.rotation,
-      // A tile's corner cuts turn with its cell, as the map under it would.
-      ...(obj.corners ? { corners: turnCorners(obj.corners, quarterTurns) } : null),
-    };
+    }, cuts);
   });
   // The turn as one animation spec, handed over once the whole body has landed. `members` still
   // holds the objects as they were, so the pre-rotation footprint centres are read from here: the
@@ -166,7 +190,9 @@ export function rotateGroup(
  * Flip the selection as one rigid body about the centre of its macro bounding box, as `flip` asks. A
  * mirror or a half turn never changes the box's shape, so every member's footprint lands on its own
  * mirror; its facing and corner cuts take the mirrored side as a blueprint's do
- * (`core/domain/terrain/facing.ts:orientedFacing`), since the game never mirrors an item's art. Stale ids are
+ * (`core/domain/terrain/facing.ts:orientedFacing`), since the game never mirrors an item's art. For the
+ * same reason what stands on a table whose top is part of its footprint keeps its place on that top,
+ * which lies where the table's facing puts it and not at its mirror. Stale ids are
  * skipped; ordering and the all-or-nothing contract are `applyGroupTransform`'s, so a member landing
  * where the rules refuse it, a bridge or ramp left off its span included, refuses the whole flip.
  */
@@ -177,13 +203,21 @@ export function flipGroup(
   if (members.length === 0) return NOTHING;
   const { minX, minY, maxX, maxY } = groupBounds(members);
   const half = flip.quarters === 2;
-  const res = applyGroupTransform(executor, state, members, (obj) => {
+  const cuts = turnedCuts(state, members, flip);
+  const flipped = (obj: PlacedObject): PlacedObject => {
     const { x, y, w, h } = objectRect(obj);
-    return {
+    return withCuts({
       ...movedObject(state, obj, flip.mirror !== half ? minX + maxX - x - w : x, half ? minY + maxY - y - h : y),
       rotation: orientedFacing(obj.rotation, getCatalogItem(obj.catalogId), flip),
-      ...(obj.corners ? { corners: orientCorners(obj.corners, flip) } : null),
-    };
+    }, cuts);
+  };
+  const seats = seatsOnPartTops(members);
+  const res = applyGroupTransform(executor, state, members, (obj) => {
+    const table = seats.get(obj.id);
+    if (!table) return flipped(obj);
+    const to = flipped(table);
+    const { position, rotation } = carriedOnTop(obj, objectRect(table), objectRect(to), quartersBetween(table.rotation, to.rotation));
+    return { ...movedObject(state, obj, position.x, position.y), rotation };
   });
   // The flip as one animation spec, as a rotation hands over its turn: `members` still holds where each stood.
   if (res.moved > 0 && onFlip) {

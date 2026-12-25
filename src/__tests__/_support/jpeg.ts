@@ -1,0 +1,15 @@
+/** A JPEG's head as a data URL, for tests of what reads a stored picture's size: the markers a
+ *  browser's encoder writes before the picture's data, with a frame of `width` by `height`. */
+export function jpegOfSize(width: number, height: number): string {
+  const bytes = [
+    0xff, 0xd8,
+    // The JFIF segment an encoder opens with.
+    0xff, 0xe0, 0x00, 0x10, 0x4a, 0x46, 0x49, 0x46, 0x00, 0x01, 0x01, 0x00, 0x00, 0x01, 0x00, 0x01, 0x00, 0x00,
+    // One quantization table, its 64 values left at one.
+    0xff, 0xdb, 0x00, 0x43, 0x00, ...new Array<number>(64).fill(1),
+    // The frame: eight bits a sample, the height, the width, three components.
+    0xff, 0xc0, 0x00, 0x11, 0x08, height >> 8, height & 0xff, width >> 8, width & 0xff, 0x03, 0x01, 0x22, 0x00, 0x02, 0x11, 0x01, 0x03, 0x11, 0x01,
+    0xff, 0xda, 0x00, 0x02,
+  ];
+  return `data:image/jpeg;base64,${btoa(String.fromCharCode(...bytes))}`;
+}

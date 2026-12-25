@@ -40,6 +40,7 @@ import { bumpObjectsVersion } from '../../../core/model/grid-model';
 import { getMapTemplate } from '../../../config/maps';
 import { useEditorStore } from '../../../state/store';
 import { exportable } from '../../_support/exportable';
+import { readStoredSave } from '../../../io/storage/stored-save';
 
 const FILE = join(__dirname, '..', '..', 'fixtures', 'saves', 'hexia-plaza-frame-1.5.557.json.gz');
 const SAVED_SESSION = '{"saved":"session"}';
@@ -142,7 +143,10 @@ describe.each(Object.keys(PATHS))('opening %s with landmark conflicts', (path) =
     cancelRepair();
     expect(store().gridState).toBe(before.grid);
     expect(store().commandExecutor).toBe(before.executor);
-    expect({ ...openMap(), camera: before.camera }).toEqual(before);
+    const after = openMap();
+    expect({ ...after, camera: before.camera, stored: before.stored }).toEqual(before);
+    // The map that was open was saved as the tab left it for the one under repair, and is the tab's again.
+    expect(JSON.parse(serialize(readStoredSave(after.stored!)!.state)).cells).toBe(before.map.cells);
     expect(schedule).not.toHaveBeenCalled();
   });
 

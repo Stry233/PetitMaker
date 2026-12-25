@@ -1,4 +1,4 @@
-import { clientPoint } from '../../platform/device/viewport-space';
+import { clientPoint } from '../../platform/device/viewport/viewport-space';
 /**
  * Binds a camera-only surface: an overlay that shows the map but has no tools and no selection,
  * so every gesture on it moves the camera. The export shot editor is the one such surface today.
@@ -10,7 +10,7 @@ import { clientPoint } from '../../platform/device/viewport-space';
  */
 import { useEffect, type RefObject } from 'react';
 import { pushCursorSurface, setCursorDrag } from './cursor-controller';
-import { createCameraGestures, type GestureCamera } from './camera-gestures';
+import { bindTrackpadTwist, createCameraGestures, type GestureCamera } from './camera-gestures';
 import { releaseTextFocus } from './pointer-focus';
 import { noteNavGestureLost } from './nav-gesture-hint';
 import { TouchGesture } from './pointer/touch-gesture';
@@ -72,6 +72,7 @@ export function useCameraOnly(
     window.addEventListener('pointerup', onPointerUp);
     window.addEventListener('pointercancel', onPointerCancel);
     host.addEventListener('wheel', onWheel, { passive: false });
+    const unbindTwist = bindTrackpadTwist(host, camera);
     host.addEventListener('contextmenu', onContextMenu);
     host.addEventListener('auxclick', onAuxClick);
     window.addEventListener('blur', onWindowBlur);
@@ -82,6 +83,7 @@ export function useCameraOnly(
       window.removeEventListener('pointerup', onPointerUp);
       window.removeEventListener('pointercancel', onPointerCancel);
       host.removeEventListener('wheel', onWheel);
+      unbindTwist();
       host.removeEventListener('contextmenu', onContextMenu);
       host.removeEventListener('auxclick', onAuxClick);
       window.removeEventListener('blur', onWindowBlur);

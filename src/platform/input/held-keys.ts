@@ -5,6 +5,7 @@
  * keymap's business, not this module's.
  */
 import { createSignal } from '../../core/base/signal';
+import { comboFromEvent } from './combo';
 import { eventKeyToken } from './key-token';
 
 let shiftHeld = false;
@@ -15,6 +16,9 @@ let spaceHeld = false;
  *  names no code): a key's release reports the code it went down with, while its `key` may have
  *  changed since (Shift let go first turns '!' back into '1'). */
 const heldTokens = new Map<string, string>();
+/** The combo each held key's press spelled, by the same physical key; a modifier's own press spells
+ *  none. A repeat is the same press, so a modifier that joins or leaves a held key changes nothing. */
+const heldPresses = new Map<string, string>();
 /** The tokens of the modifier keys themselves, which macOS still releases with their own keyup. */
 const MODIFIER_TOKENS = new Set(['shift', 'control', 'alt', 'meta']);
 const changed = createSignal();
@@ -27,7 +31,7 @@ export function onHeldKeysChange(fn: () => void): () => void {
 }
 
 function clearAll(): void {
-  shiftHeld = false; ctrlHeld = false; altHeld = false; spaceHeld = false; heldTokens.clear();
+  shiftHeld = false; ctrlHeld = false; altHeld = false; spaceHeld = false; heldTokens.clear(); heldPresses.clear();
 }
 
 /** Install the window listeners once (idempotent, browser-only). */
@@ -42,11 +46,17 @@ export function installKeyTracking(): void {
     if (e.code === 'Space') spaceHeld = e.type === 'keydown';
     const tok = eventKeyToken(e);
     const physical = e.code || tok;
-    if (e.type === 'keydown') heldTokens.set(physical, tok);
-    else heldTokens.delete(physical);
+    if (e.type === 'keydown') {
+      const press = e.repeat && heldTokens.has(physical) ? null : comboFromEvent(e);
+      if (press) heldPresses.set(physical, press);
+      heldTokens.set(physical, tok);
+    } else {
+      heldTokens.delete(physical);
+      heldPresses.delete(physical);
+    }
     // macOS sends no keyup for a key released while Cmd is down, so letting Cmd go lets them go too.
     if (e.type === 'keyup' && tok === 'meta') {
-      for (const [code, held] of heldTokens) if (!MODIFIER_TOKENS.has(held)) heldTokens.delete(code);
+      for (const [code, held] of heldTokens) if (!MODIFIER_TOKENS.has(held)) { heldTokens.delete(code); heldPresses.delete(code); }
     }
     if (!e.repeat) changed.emit();
   };
@@ -76,6 +86,13 @@ export function isKeyHeld(token: string): boolean {
       for (const held of heldTokens.values()) if (held === token) return true;
       return false;
   }
+}
+
+/** The combo the press of the held key `token` names spelled (`combo.ts:comboFromEvent`); null for
+ *  a key not held and for a modifier, whose own press spells none. */
+export function heldPress(token: string): string | null {
+  for (const [code, held] of heldTokens) if (held === token) return heldPresses.get(code) ?? null;
+  return null;
 }
 
 /** Whether any key, a modifier included, is held. */

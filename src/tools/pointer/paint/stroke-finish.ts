@@ -8,7 +8,7 @@ import { getCell } from '../../../core/model/grid-model';
 import { roadLookup } from '../../../state/objects/object-index';
 import type { Stroke } from '../../../core/commands/command-executor';
 import type { AutoEdgeCut } from '../../../state/editing/vocabulary';
-import { applyAutoEdgeCut, type EdgeCutCtx } from '../../trim/auto-edge-cut';
+import { applyAutoEdgeCut, type EdgeCutCtx, type RoadStrokeCell } from '../../trim/auto-edge-cut';
 
 interface StrokeFinish {
   stroke: Stroke;
@@ -57,17 +57,17 @@ export interface TrimCtx extends EdgeCutCtx {
 }
 
 /**
- * The auto edge-trim of `terrainCells` and `tileCells` after `stroke` committed, in its own
- * savepoint judged by the post-stroke rules: a trim they refuse is taken back whole, leaving the
+ * The auto edge-trim of the terrain cells and road tiles `stroke` changed after it committed, in its
+ * own savepoint judged by the post-stroke rules: a trim they refuse is taken back whole, leaving the
  * stroke as it committed, and its violations returned; what stands folds into the stroke's single
  * undo entry. The brush and the eraser both finish through it.
  */
 export function trimCommitted(
   ctx: TrimCtx, stroke: Stroke, trim: Exclude<AutoEdgeCut, 'off'>,
-  cells: { terrain: readonly MacroCoord[]; tiles: readonly MacroCoord[] }, layerVisibility?: Readonly<Record<number, boolean>>,
+  cells: { terrain: readonly MacroCoord[]; tiles: readonly RoadStrokeCell[] }, layerVisibility?: Readonly<Record<number, boolean>>,
 ): { violations: ValidationError[]; trimmed: MacroCoord[] } {
   const sweep = ctx.beginStroke();
-  const trimmed = applyAutoEdgeCut(visibleTrims(ctx, layerVisibility), trim, [...cells.terrain], [...cells.tiles]);
+  const trimmed = applyAutoEdgeCut(visibleTrims(ctx, layerVisibility), trim, [...cells.terrain], cells.tiles);
   const violations = sweep.size > 0 ? sweep.commit() : [];
   if (violations.length > 0) sweep.rollback();
   // The commit left at most one entry, so a squaring and the trim fold into the stroke's own.

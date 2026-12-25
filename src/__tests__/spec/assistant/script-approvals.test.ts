@@ -8,7 +8,7 @@ import { makeToolDeps } from '../../../agent/exec/tool-deps';
 import { createExecutor } from '../../../agent/exec/executor';
 import { wireSchemas, type AgentToolDeps } from '../../../agent/tools';
 import { createScriptedAdapter, type ScriptedTurn } from '../../_support/agent/scripted-adapter';
-import { loadScriptEngine } from '../../_support/agent/script-engine';
+import { loadScriptEngine, reachWait } from '../../_support/agent/script-engine';
 import { append, createLog, eventsOf, type SessionLog } from '../../../agent/core/log';
 import { answerGate, pendingGate } from '../../../agent/core/loop/input/gates';
 import { runJob } from '../../../agent/core/loop/loop';
@@ -24,20 +24,6 @@ type Asked = Extract<SessionEvent, { kind: 'gateAsked' }>;
 
 async function flush(): Promise<void> {
   for (let i = 0; i < 200; i++) await Promise.resolve();
-}
-
-/** Yields whole turns of the event loop until the job stands at a question other than `answered` or has ended:
- *  a module's first load and the script engine answer on later turns, however many a busy machine takes. A job
- *  that reaches neither is a hang, which the test's own limit catches. */
-async function reachWait(log: SessionLog, done: Promise<unknown>, answered?: string): Promise<void> {
-  let ended = false;
-  void done.then(() => { ended = true; }, () => { ended = true; });
-  for (;;) {
-    await flush();
-    const gate = pendingGate(log);
-    if (ended || (gate !== undefined && gate.gateId !== answered)) return;
-    await new Promise<void>((turn) => { setImmediate(turn); });
-  }
 }
 
 const toolTurn = (calls: { callId: string; name: string; args: Record<string, unknown> }[]): ScriptedTurn =>

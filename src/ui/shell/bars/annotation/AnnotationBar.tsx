@@ -1,5 +1,5 @@
 import { lazy, Suspense, useRef, useState, useSyncExternalStore, type ReactNode, type RefObject } from 'react';
-import { ActionButton } from '../../../primitives/controls/ActionButton';
+import { ActionButton, type PressVariants } from '../../../primitives/controls/ActionButton';
 import { TouchReach } from '../../../primitives/controls/TouchReach';
 import { CloseIcon, LetterIcon, MinusIcon, PlusIcon, RouteIcon } from '../../../primitives/marks/line-glyphs';
 import { useFrameZoom } from '../../use-frame-zoom';
@@ -320,18 +320,12 @@ function TagPill({ label, aria, named, on, onPress, removing = false, quiet = fa
   const reduced = useReducedMotionConfig();
   const badgeSide = BADGE_SIDE;
   // In removal the whole pill is the target but the badge carries the action, so pointing anywhere
-  // on the pill lights the badge and the pill itself stays still.
-  const [pointedAt, setPointed] = useState<'hover' | 'press' | null>(null);
-  const pointed = removing ? pointedAt : null;
-  const feedback = removing ? {
-    onHoverStart: () => setPointed('hover'), onHoverEnd: () => setPointed(null),
-    onTapStart: () => setPointed('press'), onTap: () => setPointed('hover'), onTapCancel: () => setPointed(null),
-  } : {};
+  // on the pill lights the badge through the pill's group and the pill itself stays still.
   return (
     <ActionButton
       ref={buttonRef}
       interaction={removing ? 'still' : 'tile'}
-      {...feedback}
+      group
       {...naming?.bind}
       aria-label={aria ?? (typeof label === 'string' ? label : undefined)}
       aria-pressed={on}
@@ -360,11 +354,11 @@ function TagPill({ label, aria, named, on, onPress, removing = false, quiet = fa
             {...presence('tag.remove.badge', { opacity: 0, scale: 1 - amplitude('tag.remove.badge') }, { reduced })}
             style={{ position: 'absolute', top: -BADGE_OUT, right: -BADGE_OUT, width: badgeSide, height: badgeSide }}>
             <motion.span
-              initial={false}
-              animate={{
-                scale: pointed === 'press' ? badge.whileTap.scale : pointed === 'hover' ? badge.whileHover?.scale ?? 1 : 1,
-                backgroundColor: pointed ? DANGER_INK : DARK_PLATE,
-              }}
+              variants={{
+                rest: { scale: 1, backgroundColor: DARK_PLATE },
+                hover: { ...badge.whileHover, backgroundColor: DANGER_INK },
+                press: { ...badge.whileTap, backgroundColor: DANGER_INK },
+              } satisfies PressVariants}
               transition={{ ...badge.transition, backgroundColor: paint }}
               style={{
                 position: 'absolute', inset: 0, borderRadius: '50%', color: ON_DARK, boxShadow: plateShapeEdge(),

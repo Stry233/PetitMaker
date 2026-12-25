@@ -4,7 +4,7 @@
  * act dims, takes the blocked cursor and stays (a one-stop range is that state).
  */
 import { amplitude, presence } from '../../design/motion';
-import { viewportSize } from '../../../platform/device/viewport-space';
+import { viewportSize } from '../../../platform/device/viewport/viewport-space';
 import { useLayoutEffect, useRef, type RefObject } from 'react';
 import { createPortal } from 'react-dom';
 import { AnimatePresence, motion, useReducedMotionConfig, type MotionValue } from 'framer-motion';

@@ -13,7 +13,7 @@ import { useLocale, useT } from '../../../../i18n/context';
 import { DEFAULT_EXPORT_OPTIONS as DEFAULT_OPTIONS } from '../../../../io/export/facts';
 import type { PictureChoices } from '../../../../io/export/facts';
 import { useShareCode } from '../../../chrome/modals/export/use-share-code';
-import type { PaintedPreview } from '../../../../editor/export/preview';
+import type { PaintedPreview } from '../../../../editor/export/picture/preview';
 import { paintPicture, paintedPicture } from '../../../../editor/sandbox/picture-shots';
 import { finishedMap } from '../../../../editor/sandbox/shots';
 import { LEGAL } from '../../../../legal/config';

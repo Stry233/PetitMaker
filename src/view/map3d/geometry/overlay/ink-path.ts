@@ -1,6 +1,6 @@
 /**
  * Pure path geometry for the 3D annotation ink: note points in world X/Z, densified and draped on
- * the terrain, and the mitred ribbon strips every outline, route and dimension line is drawn as.
+ * the terrain, and the mitred ribbon strips every outline, route and ruler line is drawn as.
  * No three.js; the layer wraps the arrays.
  */
 import type { GridState } from '../../../../core/model/types';

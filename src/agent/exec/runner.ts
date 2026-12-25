@@ -13,7 +13,7 @@ import { append, type SessionLog } from '../core/log';
 import type { Adapter } from '../core/adapter';
 import { runJob, type LoopDeps, type ScreenedText } from '../core/loop/loop';
 import { stopCause } from '../core/loop/calls';
-import { hasJobCheckpoint, isJobActive, jobRegion, jobUndoFloor, refusedOrder } from '../core/loop/job/job-reads';
+import { hasJobCheckpoint, isJobActive, jobRegion, jobUndoFloor, refusedOrder, refusedOrderPictures } from '../core/loop/job/job-reads';
 import { outsideOrder } from '../core/loop/request/nudges';
 import { putAwayWhileBuilding } from './annotations-layer';
 import { ordersRefused, type KeyStanding } from '../core/view/repair-policy';
@@ -22,13 +22,14 @@ import { deriveHold } from '../core/phase/phase-fold';
 import { createSkippableSleeper } from '../core/loop/stream/skippable-sleep';
 import { requestReplySuggestion } from '../core/loop/request/reply-suggestion';
 import { orderRegion } from '../core/order-region';
-import { MAP_LEFT, type JobOutcome, type JobStopCause, type Oversight } from '../core/types';
+import { MAP_LEFT, ORDER_PICTURES_MAX, type JobOutcome, type JobStopCause, type OrderPicture, type Oversight } from '../core/types';
 import { connectionStamp } from '../connection/connection-store';
 import { queueSteer, returnSteers } from '../core/loop/input/steering';
 import { buildAdapter } from '../providers/connect';
 import type { ProviderId, ProviderRegion } from '../providers/defaults';
 import { modelCapabilities } from '../providers/model-catalog';
 import { lightestEffort, offeredThinking, thinkingChoiceKey } from '../providers/reasoning';
+import { readsImages } from '../providers/vision-verdict';
 import { redactSecrets } from '../../platform/remote/redact';
 import { composerRoute, submitComposer } from '../core/loop/input/composer-routing';
 import { buildSystemPrompt } from '../prompts';
@@ -38,8 +39,8 @@ import { drawShortlist, type JobShortlist } from '../tools/reading/shortlist';
 import { jobCells } from '../tools/cells';
 import { scriptSession } from './executor';
 import { jobLoopDeps } from './job-deps';
-import { screenText } from './content-check';
-import { callerName, createOutsideSeat, seatTaken, type OutsideSeat } from './outside-seat';
+import { screenPictures, screenText } from './content-check';
+import { callerName, createOutsideSeat, mapOpenElsewhere, seatTaken, type OutsideSeat } from './outside-seat';
 import type { SessionPort } from './session-port';
 import { createToolHost, type ToolHost } from './tool-host';
 
@@ -67,6 +68,9 @@ export interface RunnerConfig {
   session: SessionPort;
   /** How the armed connection stands as words arrive; a caller with none to report holds a pasted key. */
   keyStanding?: () => KeyStanding;
+  /** Whether another tab has taken the live map over: this tab saves nothing it changes then, so no
+   *  job starts or goes on, whoever asks. Absent, the map is always this page's. */
+  mapTaken?: () => boolean;
 }
 
 const KEY_HELD: KeyStanding = { connected: true };
@@ -144,7 +148,10 @@ export function createRunner(cfg: RunnerConfig): {
   /** Takes typed text by the phase: an order, a note for the running job, a gate's answer, or a
    *  note that continues the held job. Nothing while the repair policy refuses words
    *  (`core/view/repair-policy.ts:ordersRefused`). */
-  send(text: string): void;
+  /** Files the user's words by the phase; `pictures`, the first `ORDER_PICTURES_MAX` of them, go with them only
+   *  where they open an order. True where they opened one, which the pictures then went with; otherwise the
+   *  pictures stay the caller's. */
+  send(text: string, pictures?: readonly OrderPicture[]): boolean;
   /**
    * Stops the running job: it is cut at once and held where it stands, no request or edit follows,
    * and the edits made stay. `by` names a cause other than the user. Nothing where no job runs.
@@ -163,6 +170,9 @@ export function createRunner(cfg: RunnerConfig): {
    *  else. A running job watches its own map. */
   mapChanged(): void;
   active(): boolean;
+  /** Resolves once no job is in flight: at once where none is, else when the running one has left
+   *  its loop and its stop or end stands on the log. */
+  settled(): Promise<void>;
   /** Ends a standing retry backoff early (the request cell's retry press); a no-op when none is
    *  pending. Never touches `withIdleTimeout`'s stream-idle bound or the summary idle bound: this
    *  is the retry ladder's own wait, and skipping it changes timing and nothing else. */
@@ -280,17 +290,28 @@ export function createRunner(cfg: RunnerConfig): {
     seated = seat.outside?.seat;
     // `runner-host.ts` mutates this config in place, so a changed oversight tier applies to the next
     // write of the running job.
+    /** Whether the check refused this launch for a picture, not for the order's words. */
+    let picturesRefused = false;
     const loopDeps: LoopDeps = Object.assign(jobLoopDeps({
       toolDeps, adapter: seat.adapter, model: seat.model, capabilities: seat.capabilities, thinking: seat.thinking, system: seat.system,
       oversight: () => cfg.oversight, signal: controller.signal, log, script: kept.script,
       ...(seat.outside ? { outside: { tools: seat.outside.tools } } : {}),
+      // Decided per launch, as raw replay is: a job continued on another model follows that model.
+      ...(seat.outside || readsImages(cfg.providerId, cfg.customBaseUrl, seat.model) ? {} : { readsPictures: false as const }),
       onChildProgress: (callId, p) => {
         if (session.log() === log) session.setChildLive(callId, p);
       },
     }), {
       // The user's words meet the export content check before any provider does. A caller outside the app has none in
       // its job: its order is the app's own sentence and what is typed meanwhile goes back to the field.
-      ...(seat.outside ? {} : { screen: (text: string, kind: ScreenedText) => screenText(text, cfg.uiLocale, kind) }),
+      ...(seat.outside ? {} : {
+        screen: (text: string, kind: ScreenedText) => screenText(text, cfg.uiLocale, kind),
+        screenPictures: async (images: readonly string[]) => {
+          const refusal = await screenPictures(images, cfg.uiLocale, controller.signal);
+          if (refusal !== null) picturesRefused = true;
+          return refusal;
+        },
+      }),
       sleep: sleeper.sleep,
       ...(seat.failedOn ? { failedOn: seat.failedOn } : {}),
       // The turn as it arrives. Everything the panel shows while a turn is in flight comes through
@@ -306,7 +327,11 @@ export function createRunner(cfg: RunnerConfig): {
         if (outcome === 'done') seat.done?.(log);
         // A refused order goes back to the field to be revised; a caller outside the app keeps its own words.
         const refused = seat.outside ? undefined : refusedOrder(log);
-        if (refused !== undefined && session.log() === log) session.returnNotes([refused]);
+        if (refused !== undefined && session.log() === log) {
+          session.returnNotes([refused]);
+          // Pictures go back with words the check refused; where a picture was what it refused, another is to be chosen.
+          if (!picturesRefused) session.returnPictures?.(refusedOrderPictures(log));
+        }
         return outcome;
       })
       .catch((err): JobOutcome => {
@@ -357,19 +382,20 @@ export function createRunner(cfg: RunnerConfig): {
     return ordersRefused(deriveView(log), cfg.keyStanding?.() ?? KEY_HELD);
   }
 
-  /** Routes `trimmed` by the phase: an order, a steer, a gate's answer or a note that continues the held job. */
-  function file(trimmed: string): void {
+  /** Routes `trimmed` by the phase: an order, a steer, a gate's answer or a note that continues the held job.
+   *  `pictures` go with an order alone, and the answer is whether the words opened one. */
+  function file(trimmed: string, pictures?: readonly OrderPicture[]): boolean {
     const log = session.log();
     const phase = derivePhase(log);
     const route = composerRoute(phase);
 
     // No model reads the user's words in a job a caller outside the app works: what is typed meanwhile goes back to
     // the field, and a question there is answered by its own controls.
-    if (inflight && seated) { session.returnNotes([trimmed]); return; }
+    if (inflight && seated) { session.returnNotes([trimmed]); return false; }
 
     if (inflight && (route === 'order' || route === 'resume-note')) {
       queueSteer(log, trimmed); // reentry: a live job already owns this log
-      return;
+      return false;
     }
 
     if (route === 'order') {
@@ -382,31 +408,36 @@ export function createRunner(cfg: RunnerConfig): {
       const mapId = toolDeps.getState().template.id;
       const result = submitComposer(log, phase, trimmed, {
         mapContext, ...(region ? { region } : {}), ...(mapId ? { mapId } : {}),
+        ...(pictures?.length ? { pictures: pictures.slice(0, ORDER_PICTURES_MAX) } : {}),
       });
       if (result.startsJob) launch(toolDeps);
-      return;
+      return result.startsJob;
     }
 
     // Words typed to a job another map has replaced start an order on the open map.
-    if (route === 'resume-note' && settleOffMap(log)) { file(trimmed); return; }
+    if (route === 'resume-note' && settleOffMap(log)) return file(trimmed, pictures);
 
     const result = submitComposer(log, phase, trimmed, remembers(log) ? undefined : { memoryLost: true });
     if (result.route === 'resume-note') launch(cfg.makeToolDeps());
     // A phase that reads as working with no loop behind it has nothing to read a note.
     else if (!inflight) handBackNotes(log);
+    return false;
   }
 
   const runner: ReturnType<typeof createRunner> = {
-    send(text: string): void {
+    send(text: string, pictures?: readonly OrderPicture[]): boolean {
       const trimmed = text.trim();
-      if (trimmed === '' || refuses(session.log())) return;
-      file(trimmed);
+      if (trimmed === '' || refuses(session.log())) return false;
+      // Words typed while another tab has the map go back to the field: a job here would change a map nothing saves.
+      if (!inflight && cfg.mapTaken?.()) { session.returnNotes([trimmed]); return false; }
+      return file(trimmed, pictures);
     },
     stop(by?: JobStopCause): void {
       cancelReply();
       // A job bound to no connection loses nothing with a key.
       if (inflight && by === 'key-removed' && !launched) return;
-      if (inflight) { abortController?.abort(by); return; }
+      // The session hears the stop as it is ordered: its loop records it only once it has left.
+      if (inflight) { session.stopOrdered?.(by); abortController?.abort(by); return; }
       // An order no loop took up is held like any other stop, written here.
       const log = session.log();
       if (isJobActive(log)) append(log, { kind: 'paused', ...(by ? { by } : {}) });
@@ -429,7 +460,7 @@ export function createRunner(cfg: RunnerConfig): {
     resume(): void {
       if (inflight) return;
       const log = session.log();
-      if (!deriveHold(log) || refuses(log) || settleOffMap(log)) return;
+      if (!deriveHold(log) || refuses(log) || cfg.mapTaken?.() || settleOffMap(log)) return;
       append(log, { kind: 'resumed', ...(remembers(log) ? {} : { memoryLost: true as const }) });
       launch(cfg.makeToolDeps());
     },
@@ -438,6 +469,9 @@ export function createRunner(cfg: RunnerConfig): {
     },
     active(): boolean {
       return inflight !== undefined;
+    },
+    settled(): Promise<void> {
+      return inflight ? inflight.then(() => undefined, () => undefined) : Promise.resolve();
     },
     retryNow(): void {
       sleeper.skip();
@@ -450,6 +484,7 @@ export function createRunner(cfg: RunnerConfig): {
       const wiring = (): AgentToolDeps => (cfg.makeOutsideDeps ?? cfg.makeToolDeps)(caller);
       const seat = createOutsideSeat({
         open(): string | undefined {
+          if (cfg.mapTaken?.()) return mapOpenElsewhere();
           if (inflight) return seated === seat ? undefined : seatTaken();
           const log = session.log();
           // Only where typed words would be an order: a held job is the user's to continue or end first.

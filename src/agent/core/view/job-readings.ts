@@ -58,10 +58,12 @@ export function keyGone(view: PanelView, connected: boolean, cls: ErrorClass | u
   return PHASE_TRAITS[view.phase].inFlight || view.held?.by === 'key-removed';
 }
 
-/** Why taking `job` back may not rewind this map: it ran on another map, or on one of unknown identity. */
+/** Why taking `job` back may not rewind this map: a map file brought it from another browser, it
+ *  ran on another map, or on one of unknown identity. */
 export function rewindBlock(
-  job: JobView, otherMap?: ReadonlySet<number>, unknownMap?: ReadonlySet<number>,
-): 'other-map' | 'unknown-map' | undefined {
+  job: Pick<JobView, 'orderSeq' | 'carried'>, otherMap?: ReadonlySet<number>, unknownMap?: ReadonlySet<number>,
+): 'from-file' | 'other-map' | 'unknown-map' | undefined {
+  if (job.carried) return 'from-file';
   return otherMap?.has(job.orderSeq) === true ? 'other-map' : unknownMap?.has(job.orderSeq) === true ? 'unknown-map' : undefined;
 }
 
@@ -218,12 +220,12 @@ export interface TakeBackFacts {
 }
 
 /**
- * Why a take-back may not run. A record of another map or of none it can name never rewinds this
- * one; `nothing` is a job with no such checkpoint, a checkpoint a rewind already took back, or a
+ * Why a take-back may not run. A record a map file brought, one of another map or one of none it
+ * can name never rewinds this one; `nothing` is a job with no such checkpoint, a checkpoint a rewind already took back, or a
  * press that would take none of the job's own entries off; `busy` stands only over a take-back that
  * could otherwise run, and lifts when the job holds or ends.
  */
-type TakeBackRefusal = 'other-map' | 'unknown-map' | 'nothing' | 'busy';
+type TakeBackRefusal = 'from-file' | 'other-map' | 'unknown-map' | 'nothing' | 'busy';
 
 /** Where a take-back rewinds to and what it costs, or why it is refused. */
 export type TakeBackStanding =

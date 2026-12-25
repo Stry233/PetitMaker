@@ -619,15 +619,16 @@
      "current": {
       "migrations": [
        "current-rules",
+       "footprint-change",
        "game-ground",
        "landmark-ground",
        "landmark-layout-v3",
-       "footprint-change",
-       "retired-item"
+       "retired-item",
+       "road-cuts"
       ],
       "digest": {
-       "cells": "57331152007f5605",
-       "objects": "b5f2e0a024bcd35f"
+       "cells": "c77c52c84752a222",
+       "objects": "7abf0f2e92a3a980"
       },
       "warnings": [
        "landmark-cleared"
@@ -654,16 +655,17 @@
      "current": {
       "migrations": [
        "current-rules",
+       "footprint-change",
        "game-ground",
        "landmark-ground",
        "landmark-layout-v3",
-       "share-identity-drift",
-       "footprint-change",
-       "retired-item"
+       "retired-item",
+       "road-cuts",
+       "share-identity-drift"
       ],
       "digest": {
-       "cells": "57331152007f5605",
-       "objects": "b5f2e0a024bcd35f"
+       "cells": "c77c52c84752a222",
+       "objects": "7abf0f2e92a3a980"
       },
       "warnings": [
        "template-drift",
@@ -692,16 +694,17 @@
      "current": {
       "migrations": [
        "current-rules",
+       "footprint-change",
        "game-ground",
        "history-before-v3",
        "landmark-ground",
        "landmark-layout-v3",
-       "footprint-change",
-       "retired-item"
+       "retired-item",
+       "road-cuts"
       ],
       "digest": {
-       "cells": "57331152007f5605",
-       "objects": "b5f2e0a024bcd35f"
+       "cells": "c77c52c84752a222",
+       "objects": "7abf0f2e92a3a980"
       },
       "history": 0,
       "warnings": [
@@ -765,7 +768,7 @@
       ],
       "digest": {
        "cells": "3ed694d0e0034999",
-       "objects": "c1e28c51f87aee31"
+       "objects": "95abed05cecf2cec"
       },
       "warnings": [
        "landmark-cleared"
@@ -799,7 +802,7 @@
       ],
       "digest": {
        "cells": "3ed694d0e0034999",
-       "objects": "c1e28c51f87aee31"
+       "objects": "95abed05cecf2cec"
       },
       "warnings": [
        "template-drift",
@@ -1071,7 +1074,7 @@
       ],
       "digest": {
        "cells": "08c98daf2fe9d436",
-       "objects": "f1f49a338fcabe7f"
+       "objects": "a289db340bed1ef7"
       },
       "warnings": [
        "landmark-cleared"
@@ -1106,7 +1109,7 @@
       ],
       "digest": {
        "cells": "08c98daf2fe9d436",
-       "objects": "f1f49a338fcabe7f"
+       "objects": "a289db340bed1ef7"
       },
       "warnings": [
        "template-drift",
@@ -1144,7 +1147,7 @@
       ],
       "digest": {
        "cells": "08c98daf2fe9d436",
-       "objects": "f1f49a338fcabe7f"
+       "objects": "a289db340bed1ef7"
       },
       "warnings": [
        "template-drift",
@@ -1212,7 +1215,7 @@
       ],
       "digest": {
        "cells": "ff041213be60ef0a",
-       "objects": "49f9fc12b84b809f"
+       "objects": "c8fa96727f0ad03c"
       },
       "warnings": [
        "landmark-cleared"
@@ -1247,7 +1250,7 @@
       ],
       "digest": {
        "cells": "ff041213be60ef0a",
-       "objects": "49f9fc12b84b809f"
+       "objects": "c8fa96727f0ad03c"
       },
       "warnings": [
        "template-drift",
@@ -2397,10 +2400,12 @@
       "migrations": [
        "history-before-v3",
        "landmark-ground",
-       "landmark-layout-v3"
+       "landmark-layout-v3",
+       "road-cuts"
       ],
       "digest": {
-       "cells": "3ed694d0e0034999"
+       "cells": "3ed694d0e0034999",
+       "objects": "16ce69c2da855113"
       },
       "undoDepth": 0
      }
@@ -2426,10 +2431,12 @@
      "current": {
       "migrations": [
        "landmark-ground",
-       "landmark-layout-v3"
+       "landmark-layout-v3",
+       "road-cuts"
       ],
       "digest": {
-       "cells": "3ed694d0e0034999"
+       "cells": "3ed694d0e0034999",
+       "objects": "16ce69c2da855113"
       }
      }
     },
@@ -2454,10 +2461,12 @@
       "migrations": [
        "landmark-ground",
        "landmark-layout-v3",
+       "road-cuts",
        "share-identity-drift"
       ],
       "digest": {
-       "cells": "3ed694d0e0034999"
+       "cells": "3ed694d0e0034999",
+       "objects": "16ce69c2da855113"
       },
       "warnings": [
        "template-drift",
@@ -2486,10 +2495,12 @@
       "migrations": [
        "history-before-v3",
        "landmark-ground",
-       "landmark-layout-v3"
+       "landmark-layout-v3",
+       "road-cuts"
       ],
       "digest": {
-       "cells": "3ed694d0e0034999"
+       "cells": "3ed694d0e0034999",
+       "objects": "16ce69c2da855113"
       },
       "history": 0
      }
@@ -2771,15 +2782,15 @@
      "current": {
       "migrations": [
        "current-rules",
+       "footprint-change",
        "game-ground",
        "history-before-v3",
        "landmark-ground",
        "landmark-layout-v3",
-       "ramp-v1-reanchor",
-       "footprint-change"
+       "ramp-v1-reanchor"
       ],
       "digest": {
-       "cells": "fa53b57b243507cb",
+       "cells": "80a21287fe3b5872",
        "objects": "378b60f004e3debc"
       },
       "undoDepth": 0,
@@ -2809,14 +2820,14 @@
      "current": {
       "migrations": [
        "current-rules",
+       "footprint-change",
        "game-ground",
        "landmark-ground",
        "landmark-layout-v3",
-       "ramp-v1-reanchor",
-       "footprint-change"
+       "ramp-v1-reanchor"
       ],
       "digest": {
-       "cells": "fa53b57b243507cb",
+       "cells": "80a21287fe3b5872",
        "objects": "378b60f004e3debc"
       },
       "warnings": [
@@ -2844,15 +2855,15 @@
      "current": {
       "migrations": [
        "current-rules",
+       "footprint-change",
        "game-ground",
        "landmark-ground",
        "landmark-layout-v3",
        "ramp-v1-reanchor",
-       "share-identity-drift",
-       "footprint-change"
+       "share-identity-drift"
       ],
       "digest": {
-       "cells": "fa53b57b243507cb",
+       "cells": "80a21287fe3b5872",
        "objects": "378b60f004e3debc"
       },
       "warnings": [
@@ -2914,14 +2925,14 @@
      "current": {
       "migrations": [
        "current-rules",
+       "footprint-change",
        "game-ground",
        "landmark-ground",
        "landmark-layout-v3",
-       "footprint-change",
        "retired-item"
       ],
       "digest": {
-       "cells": "544bc3be21d18881",
+       "cells": "a418ec679c728c71",
        "objects": "8dd833a6ce1a1ef4"
       },
       "warnings": [
@@ -2949,15 +2960,15 @@
      "current": {
       "migrations": [
        "current-rules",
+       "footprint-change",
        "game-ground",
        "landmark-ground",
        "landmark-layout-v3",
-       "share-identity-drift",
-       "footprint-change",
-       "retired-item"
+       "retired-item",
+       "share-identity-drift"
       ],
       "digest": {
-       "cells": "544bc3be21d18881",
+       "cells": "a418ec679c728c71",
        "objects": "8dd833a6ce1a1ef4"
       },
       "warnings": [
@@ -3018,14 +3029,15 @@
      },
      "current": {
       "migrations": [
-       "landmark-ground",
-       "landmark-layout-v3",
        "current-rules",
        "footprint-change",
+       "game-ground",
+       "landmark-ground",
+       "landmark-layout-v3",
        "retired-item"
       ],
       "digest": {
-       "cells": "9fae35cc6260e174",
+       "cells": "7e2fead37c435b9e",
        "objects": "46a258509c9525cc"
       },
       "warnings": [
@@ -3052,15 +3064,16 @@
      },
      "current": {
       "migrations": [
-       "landmark-ground",
-       "landmark-layout-v3",
-       "share-identity-drift",
        "current-rules",
        "footprint-change",
-       "retired-item"
+       "game-ground",
+       "landmark-ground",
+       "landmark-layout-v3",
+       "retired-item",
+       "share-identity-drift"
       ],
       "digest": {
-       "cells": "9fae35cc6260e174",
+       "cells": "7e2fead37c435b9e",
        "objects": "46a258509c9525cc"
       },
       "warnings": [
@@ -3122,15 +3135,15 @@
      "current": {
       "migrations": [
        "current-rules",
+       "footprint-change",
        "game-ground",
        "landmark-ground",
        "landmark-layout-v3",
        "ramp-v1-reanchor",
-       "footprint-change",
        "retired-item"
       ],
       "digest": {
-       "cells": "91ffd609a3f7f807",
+       "cells": "8fd45f62363d9b6e",
        "objects": "741fbd768e451cb1"
       },
       "warnings": [
@@ -3158,16 +3171,16 @@
      "current": {
       "migrations": [
        "current-rules",
+       "footprint-change",
        "game-ground",
        "landmark-ground",
        "landmark-layout-v3",
        "ramp-v1-reanchor",
-       "share-identity-drift",
-       "footprint-change",
-       "retired-item"
+       "retired-item",
+       "share-identity-drift"
       ],
       "digest": {
-       "cells": "91ffd609a3f7f807",
+       "cells": "8fd45f62363d9b6e",
        "objects": "741fbd768e451cb1"
       },
       "warnings": [
@@ -3229,16 +3242,16 @@
      "current": {
       "migrations": [
        "current-rules",
+       "footprint-change",
        "game-ground",
        "landmark-ground",
        "landmark-layout-v3",
        "ramp-v1-reanchor",
-       "footprint-change",
        "retired-item"
       ],
       "digest": {
-       "cells": "e0ccbe303de7d85b",
-       "objects": "711497461d4dd3ce"
+       "cells": "12cf5ab1a2276cb6",
+       "objects": "c39f64033fb124a6"
       },
       "warnings": [
        "landmark-cleared"
@@ -3265,17 +3278,17 @@
      "current": {
       "migrations": [
        "current-rules",
+       "footprint-change",
        "game-ground",
        "landmark-ground",
        "landmark-layout-v3",
        "ramp-v1-reanchor",
-       "share-identity-drift",
-       "footprint-change",
-       "retired-item"
+       "retired-item",
+       "share-identity-drift"
       ],
       "digest": {
-       "cells": "e0ccbe303de7d85b",
-       "objects": "711497461d4dd3ce"
+       "cells": "12cf5ab1a2276cb6",
+       "objects": "c39f64033fb124a6"
       },
       "warnings": [
        "template-drift",
@@ -3451,7 +3464,7 @@
        "landmark-layout-v3"
       ],
       "digest": {
-       "cells": "7f2f0da4206c1773"
+       "cells": "33395f35b6577816"
       },
       "warnings": [
        "landmark-cleared"
@@ -3484,7 +3497,7 @@
        "share-identity-drift"
       ],
       "digest": {
-       "cells": "7f2f0da4206c1773"
+       "cells": "33395f35b6577816"
       },
       "warnings": [
        "template-drift",
@@ -3551,7 +3564,7 @@
        "landmark-layout-v3"
       ],
       "digest": {
-       "cells": "8d5343409ae5f880"
+       "cells": "f1821d452654eff2"
       },
       "warnings": [
        "landmark-cleared"
@@ -3584,7 +3597,7 @@
        "share-identity-drift"
       ],
       "digest": {
-       "cells": "8d5343409ae5f880"
+       "cells": "f1821d452654eff2"
       },
       "warnings": [
        "template-drift",
@@ -3651,7 +3664,7 @@
        "landmark-layout-v3"
       ],
       "digest": {
-       "cells": "67620632aada2de9"
+       "cells": "a537e5c2e0ddcbb8"
       },
       "warnings": [
        "landmark-cleared"
@@ -3684,7 +3697,7 @@
        "share-identity-drift"
       ],
       "digest": {
-       "cells": "67620632aada2de9"
+       "cells": "a537e5c2e0ddcbb8"
       },
       "warnings": [
        "template-drift",
@@ -3744,12 +3757,13 @@
      },
      "current": {
       "migrations": [
+       "current-rules",
+       "game-ground",
        "landmark-ground",
-       "landmark-layout-v3",
-       "current-rules"
+       "landmark-layout-v3"
       ],
       "digest": {
-       "cells": "657cd98aa2e96ce1"
+       "cells": "dbc046b86fceb17f"
       },
       "warnings": [
        "landmark-cleared"
@@ -3775,13 +3789,14 @@
      },
      "current": {
       "migrations": [
+       "current-rules",
+       "game-ground",
        "landmark-ground",
        "landmark-layout-v3",
-       "share-identity-drift",
-       "current-rules"
+       "share-identity-drift"
       ],
       "digest": {
-       "cells": "657cd98aa2e96ce1"
+       "cells": "dbc046b86fceb17f"
       },
       "warnings": [
        "template-drift",

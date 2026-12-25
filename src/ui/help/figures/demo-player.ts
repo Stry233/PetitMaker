@@ -83,6 +83,8 @@ interface PlayerHost {
   /** The map box's top-left within the figure column: the strip below can be wider than the
    *  box, so box space and figure space no longer share an origin. */
   boxPos: () => { x: number; y: number };
+  /** Reads the box's place in the column again and returns it; `boxPos` answers with it from then on. */
+  measureBox: () => { x: number; y: number };
   setFurniture: (f: Furniture) => void;
   /** Called after the camera moves, so map-anchored controls place themselves again. */
   onCamera: () => void;
@@ -135,6 +137,8 @@ export class Player {
   private cam: Cam = { dx: 0, dy: 0, z: 1 };
   /** The camera at rest: its cell size in figure px and its centre, a map point in cells (`demoFrame`). */
   private rest = { tile: 0, cx: 0, cy: 0 };
+  /** The box's place in the column at which every point the pointer holds was taken. */
+  private boxSeen: { x: number; y: number };
   private press = false;
   private follow: { catalogId: string; rotation: Rotation } | null = null;
   private followAnchor: string | null = null;
@@ -158,6 +162,7 @@ export class Player {
     private host: PlayerHost,
   ) {
     this.overlay = r.asEditorView().overlay;
+    this.boxSeen = host.measureBox();
     this.view = createDemoView({
       renderer: r, world,
       still: () => this.still,
@@ -221,6 +226,37 @@ export class Player {
   dispose(): void {
     this.stopped = true;
     cancelAnimationFrame(this.raf);
+  }
+
+  /**
+   * The map's box moved in the figure's column, as it does when the captions' room is laid out above
+   * it after the scene has named its lines. Every point the pointer holds lies in the box (the map,
+   * its bar, the controls over it), so each is carried with the box and the pointer drawn again, the
+   * still one of reduced motion included.
+   */
+  boxMoved(): void {
+    if (this.stopped) return;
+    if (this.rebase()) this.frame();
+  }
+
+  /** Reads the box's place again and carries the pointer's points by how far it moved since they
+   *  were taken; true where it moved. It runs before every aim, so a place read off the page (a
+   *  strip card, a pictured control) and the box's place come from one layout. */
+  private rebase(): boolean {
+    const at = this.host.measureBox();
+    const dx = at.x - this.boxSeen.x;
+    const dy = at.y - this.boxSeen.y;
+    if (dx === 0 && dy === 0) return false;
+    this.boxSeen = at;
+    const held: Array<{ x: number; y: number } | null | undefined> = [
+      this.cur, this.from?.cur, this.target, this.second, this.secondFrom, this.secondTo,
+    ];
+    for (const point of new Set(held)) {
+      if (!point) continue;
+      point.x += dx;
+      point.y += dy;
+    }
+    return true;
   }
 
   private paused = false;
@@ -342,6 +378,7 @@ export class Player {
   }
 
   private finishAll(): void {
+    this.rebase();
     for (const step of this.steps) {
       this.applyDiscrete(step);
       if (step.during) step.during(this.ctx, 1);
@@ -384,6 +421,7 @@ export class Player {
     this.cam = { dx: 0, dy: 0, z: 1 };
     this.restPan();
     this.applyCamera();
+    this.rebase();
     this.cur = this.cellToPx(this.rest.cx, this.rest.cy);
     this.press = false;
     this.onControl = false;
@@ -414,6 +452,7 @@ export class Player {
     if (step) {
       const dur = step.dur ?? seconds('help.figure.step') * 1000;
       if (this.from === null) {
+        this.rebase();
         this.from = { cur: { ...this.cur }, cam: { ...this.cam } };
         this.panTo = null;
         this.rowPan = null;

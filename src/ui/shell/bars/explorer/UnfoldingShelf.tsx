@@ -10,7 +10,7 @@ import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent, ty
 import { motion } from 'framer-motion';
 import { easingCss, seconds } from '../../../design/motion';
 import type { MotionId } from '../../../design/motion/registry';
-import { clientPoint } from '../../../../platform/device/viewport-space';
+import { clientPoint } from '../../../../platform/device/viewport/viewport-space';
 import { useTouchMode } from '../../../design/input-mode';
 import { useUiPreview } from '../../../design/preview';
 import { mapEdgeAttr } from '../../../chrome/on-map/map-edge';

@@ -8,7 +8,7 @@ import { MAX_IMPORT_BYTES, MAX_OBJECTS_PER_CELL, SPAN_MAX_LENGTH } from '../save
 import { PLANET_MAX_CELLS } from '../../core/model/planet/planet';
 import { clampText } from '../../core/base/text';
 import { ID_MAX_LENGTH, isRecord, isValidId } from '../../core/base/guards';
-import { isValidCorners, isValidRotation } from '../save/admission/admission';
+import { isValidCorners, isValidRotation, standingKey } from '../save/admission/admission';
 import { decodeCorners, decodePlanetTerrain, encodePlanetTerrain, isValidElevation } from '../../core/model/terrain-text';
 import { RunLengthError } from '../../core/base/rle';
 import { objectRecord } from '../save/records/object-record';
@@ -121,7 +121,15 @@ function admitBody(v: unknown): BlueprintBody {
   const cells = admitCells(v.cells, (w + 1) * (h + 1));
   if (!Array.isArray(v.objects) || v.objects.length > w * h * MAX_OBJECTS_PER_CELL) return bad();
   const written = writtenFootprints(v.footprints);
-  return { w, h, cells, objects: v.objects.map((o) => admitObject(o, w, h, written)) };
+  // A record standing exactly as an earlier one is read once, as a map reads it.
+  const standing = new Set<string>();
+  const objects = v.objects.map((o) => admitObject(o, w, h, written)).filter((o) => {
+    const key = standingKey({ ...o, elevation: o.rise });
+    if (standing.has(key)) return false;
+    standing.add(key);
+    return true;
+  });
+  return { w, h, cells, objects };
 }
 
 /** A body as the library stores it and a map's group keeps what it skipped: the body as held, and the

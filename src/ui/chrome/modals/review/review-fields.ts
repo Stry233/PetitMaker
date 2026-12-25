@@ -1,5 +1,16 @@
 import type { TextField } from '../../../../pipelines/moderation';
-import type { I18nKey } from '../../../../i18n/keys';
+import type { I18nKey, Translate } from '../../../../i18n/keys';
+
+/** What a refusal of `fields` says, a sentence a line: the fields the reader can edit are named in one
+ *  sentence that asks for the edit, and the design notes, which no field of the window edits, in a
+ *  sentence of their own that says what the reader can do instead. */
+export function refusalLines(t: Translate, fields: readonly TextField[]): string[] {
+  const edited = fields.filter((field) => field !== 'design-notes');
+  return [
+    ...(edited.length > 0 ? [t('export.review.content', { fields: edited.map((field) => t(REVIEW_FIELD_LABEL[field])).join(', ') })] : []),
+    ...(fields.includes('design-notes') ? [t('export.design_notes_refused')] : []),
+  ];
+}
 
 /** The label refusal feedback names each reviewed field by. */
 export const REVIEW_FIELD_LABEL: Record<TextField, I18nKey> = {
@@ -15,4 +26,5 @@ export const REVIEW_FIELD_LABEL: Record<TextField, I18nKey> = {
   'blueprint-name': 'blueprint.field_name',
   'blueprint-author': 'blueprint.field_author',
   'blueprint-folder': 'blueprint.field_folder',
+  'design-notes': 'export.design_notes',
 };

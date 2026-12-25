@@ -80,7 +80,7 @@ beforeEach(() => { mem.clear(); store.clear(); });
 
 describe('a library an earlier build stored', () => {
   it('holds every release that kept a library and the development builds that changed what it stores', () => {
-    expect(LIBRARIES.filter((l) => l.published).map((l) => l.name)).toEqual(['2.1.1178', '2.1.1185', '2.2.1053', '2.2.1219', '2.3.568', '2.3.584', '2.3.622', '2.4.1060', '2.5.860']);
+    expect(LIBRARIES.filter((l) => l.published).map((l) => l.name)).toEqual(['2.1.1178', '2.1.1185', '2.2.1053', '2.2.1219', '2.3.568', '2.3.584', '2.3.622', '2.4.1060', '2.5.860', '2.5.882']);
     expect(LIBRARIES.filter((l) => !l.published).length).toBeGreaterThanOrEqual(8);
   });
 

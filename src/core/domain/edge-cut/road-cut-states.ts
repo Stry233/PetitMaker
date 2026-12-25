@@ -1,201 +1,185 @@
-import type { Corners, CornerTrim, PlacedObject, Rotation } from '../../model/types';
+/**
+ * The shapes a road tile may hold, by the tiles of its own surface on its four sides, as in the game:
+ * one statement that the corner tool, Auto Trim, the cut rule, the cut repair and every drawing read.
+ *
+ * - A tile standing alone is whole.
+ * - A tile at the end of a run (joined on one side) is whole or has one far corner cut round.
+ * - A corner tile (joined on two adjacent sides) is whole or has its outer corner cut, round or straight.
+ * - A tile joined on opposite sides, on three or on four is whole.
+ * - A tile of a surface that draws every tile whole (`RoadLookup.uncut`) is whole.
+ */
+import type { Corners, PlacedObject } from '../../model/types';
 import type { RoadLookup } from './road-lookup';
-import { CORNERS, isSquareCorners, sameCorners, turnedCorner } from '../../model/corners';
-import type { Side } from '../../grid/directions';
-import { ROTATIONS } from '../../base/coords';
+import { CORNERS, SQUARE_CORNERS, copyCorners, cornersOnSide, isSquareCorners, orientCorners, sameCorners } from '../../model/corners';
+import { OPPOSITE_SIDE, SIDES, SIDE_DELTA, type Side } from '../../grid/directions';
+import type { Orientation } from '../../base/coords';
 
-// Canonical road states (left-connected form): TL+BL always square, TR+BR get cuts.
-// drawRoadShape + connSide handles rotation for other directions.
-export const CANONICAL_ROAD_STATES: (Corners | undefined)[] = [
+/** How a road state cuts its corner: a quarter circle or a straight diagonal. */
+export type RoadCutKind = 'round' | 'direct';
+
+/** The side a road tile's frame is joined on. A tile stores its cut as a marker in the frame of a
+ *  tile joined on its west, and `detectRoadConn` says which side of the cell that frame's west is. */
+export type RoadConnSide = Side;
+
+/** A cut state: the tokens a tile stores for it, and the corner of the west-joined frame it cuts. */
+interface RoadState { readonly corners: Corners; readonly kind: RoadCutKind; readonly far: 'upper' | 'lower' }
+
+// Index is the state number; 0 is the whole tile. The tokens are markers, not quadrant geometry:
+// state 3 stores a triangle at both upper corners and cuts the upper far corner along the diagonal.
+const ROAD_STATES: readonly (RoadState | undefined)[] = [
   undefined,
-  ['square', 'square', 'square', 'fan'],            // 1: BR fan (round)
-  ['square', 'fan', 'square', 'square'],             // 2: TR fan (round)
-  ['tri-SE', 'tri-SE', 'square', 'square'],          // 3: diagonal \ (direct)
-  ['square', 'square', 'tri-NE', 'tri-NE'],          // 4: diagonal / (direct)
-  ['square', 'fan', 'square', 'fan'],                // 5: wedge (round)
+  { corners: ['square', 'square', 'square', 'fan'], kind: 'round', far: 'lower' },
+  { corners: ['square', 'fan', 'square', 'square'], kind: 'round', far: 'upper' },
+  { corners: ['tri-SE', 'tri-SE', 'square', 'square'], kind: 'direct', far: 'upper' },
+  { corners: ['square', 'square', 'tri-NE', 'tri-NE'], kind: 'direct', far: 'lower' },
 ];
 
-/** The side of a road cell its connection runs out of; the canonical road frame is left-connected. */
-export type RoadConnSide = Side;
-export const ROTATION_TO_CONN: Record<Rotation, RoadConnSide> = {
-  0: 'W', 90: 'N', 180: 'E', 270: 'S',
+/** The corner of the cell (index into `CORNERS`) that the frame's upper and lower far corners are
+ *  for a tile joined on each side: the frame is mirrored on the east and turned on the north and south. */
+const FAR_CORNER: Readonly<Record<RoadConnSide, { readonly upper: number; readonly lower: number }>> = {
+  W: { upper: 1, lower: 3 },
+  E: { upper: 0, lower: 2 },
+  N: { upper: 2, lower: 3 },
+  S: { upper: 1, lower: 0 },
 };
 
-const TRI_ROTATE: Record<RoadConnSide, Record<string, CornerTrim>> = {
-  W: { 'tri-NW': 'tri-NW', 'tri-NE': 'tri-NE', 'tri-SW': 'tri-SW', 'tri-SE': 'tri-SE' },
-  E: { 'tri-NW': 'tri-NE', 'tri-NE': 'tri-NW', 'tri-SW': 'tri-SE', 'tri-SE': 'tri-SW' },
-  N: { 'tri-NW': 'tri-SW', 'tri-NE': 'tri-NW', 'tri-SW': 'tri-SE', 'tri-SE': 'tri-NE' },
-  S: { 'tri-NW': 'tri-NE', 'tri-NE': 'tri-SE', 'tri-SW': 'tri-NW', 'tri-SE': 'tri-SW' },
-};
+/** The far corner on the right for a tile joined on each side alone, as seen from the join. */
+const FAR_RIGHT: Readonly<Record<RoadConnSide, number>> = { W: 3, N: 2, E: 0, S: 1 };
 
-function rotateCornerTrim(trim: CornerTrim, conn: RoadConnSide): CornerTrim {
-  return TRI_ROTATE[conn][trim] ?? trim;
+/** The tokens a tile stores for `state`, a fresh array; the whole tile for 0. */
+export function roadStateCorners(state: number): Corners {
+  return copyCorners(ROAD_STATES[state]?.corners ?? SQUARE_CORNERS);
 }
 
-/** A road's stored corners as the cut validators take them for a road joined on `conn`
- *  (`matchActualRoadState` reads them back). On W and E this is the array as the map shows it; on N
- *  and S it is a quarter turn of the stored array where the drawn outline is mirrored, so a corner
- *  of it is not that corner on the map: `roadStateCuts` answers per corner. */
-export function canonicalToActual(canonical: Corners, conn: RoadConnSide): Corners {
-  const r = (t: CornerTrim) => rotateCornerTrim(t, conn);
-  switch (conn) {
-    case 'W':
-      // Canonical form is already left-connected; return a fresh array (no rotation needed).
-      return [...canonical];
-    case 'E':  return [r(canonical[1]), r(canonical[0]), r(canonical[3]), r(canonical[2])];
-    case 'N':    return [r(canonical[2]), r(canonical[0]), r(canonical[3]), r(canonical[1])];
-    case 'S': return [r(canonical[1]), r(canonical[3]), r(canonical[0]), r(canonical[2])];
-  }
-}
-
-export function cornersMatch(a: Corners | undefined, b: Corners | undefined): boolean {
-  if (!a && !b) return true;
-  if (!a || !b) {
-    const c = a ?? b;
-    return !!c && isSquareCorners(c);
-  }
-  return sameCorners(a, b);
+/** Which state a road's stored corners are: 0 for a whole tile, null for tokens that name no state. */
+function matchCanonicalRoadState(corners: Corners | undefined): number | null {
+  if (isSquareCorners(corners)) return 0;
+  const at = ROAD_STATES.findIndex((s) => !!s && sameCorners(s.corners, corners!));
+  return at < 0 ? null : at;
 }
 
 /** Is there a (non-patch) road of `road`'s own material at (nx,ny), other than `road` itself?
- *  Shared by connection detection + neighbour count — and by the cut validator, so every
- *  connectivity question gives one answer. Different materials never connect: in the game two
- *  surfaces meet with a hairline of ground between them, so a foreign road is no neighbour for
- *  orientation, endpoint or cut-legality purposes (a trimmed endpoint keeps its cut when another
- *  surface is laid beside it). */
-export function isRoadNeighbor(roads: RoadLookup, road: PlacedObject, nx: number, ny: number): boolean {
+ *  Different materials never connect: in the game two surfaces meet with a hairline of ground
+ *  between them, so a tile of another surface is no neighbour for a tile's frame, its join or the
+ *  cuts it may hold. */
+function isRoadNeighbor(roads: RoadLookup, road: PlacedObject, nx: number, ny: number): boolean {
   const o = roads(nx, ny);
   return !!o && o.id !== road.id && o.catalogId === road.catalogId;
 }
 
-export function detectRoadConn(roads: RoadLookup, road: PlacedObject): RoadConnSide {
+/** The sides of `road` that hold a tile of its own surface. */
+function joinedSides(roads: RoadLookup, road: PlacedObject): Side[] {
   const { x, y } = road.position;
-  if (isRoadNeighbor(roads, road, x - 1, y)) return 'W';
-  if (isRoadNeighbor(roads, road, x + 1, y)) return 'E';
-  if (isRoadNeighbor(roads, road, x, y - 1)) return 'N';
-  if (isRoadNeighbor(roads, road, x, y + 1)) return 'S';
-  return ROTATION_TO_CONN[road.rotation] ?? 'W';
+  return SIDES.filter((side) => isRoadNeighbor(roads, road, x + SIDE_DELTA[side][0], y + SIDE_DELTA[side][1]));
 }
 
-/** The shape a road cell holds on the map: its canonical state (null for a corner set that is no
- *  road state, which stands whole) and the side its frame is joined on. The stored tokens and the
- *  rotation are markers in the road's own frame; every reading and drawing of the cell starts here. */
-export interface RoadCellShape { readonly state: number | null; readonly conn: RoadConnSide }
+/** The side the frame of a tile joined on `joined` is joined on: the first of them in the order
+ *  west, east, north, south, and west for a tile standing alone, which holds no cut to read in a frame. */
+const connOf = (joined: readonly Side[]): RoadConnSide => (['W', 'E', 'N', 'S'] as const).find((side) => joined.includes(side)) ?? 'W';
+
+/** The side `road`'s frame is joined on (`connOf` of its joined sides). */
+export function detectRoadConn(roads: RoadLookup, road: PlacedObject): RoadConnSide {
+  return connOf(joinedSides(roads, road));
+}
+
+/** The corner of the cell `state` cuts for a tile whose frame is joined on `conn`, and how; null for
+ *  the whole tile. The stored tokens cannot answer this; they are markers in the road's frame. */
+export function roadCutOnMap(state: number, conn: RoadConnSide): { corner: number; kind: RoadCutKind } | null {
+  const held = ROAD_STATES[state];
+  return held ? { corner: FAR_CORNER[conn][held.far], kind: held.kind } : null;
+}
+
+/** A cut a tile may hold where it stands: its state, the corner of the cell it cuts and how. */
+interface RoadCut { readonly state: number; readonly corner: number; readonly kind: RoadCutKind }
+
+/**
+ * The cuts `road` may hold where it stands, in the order a press of the corner tool steps through
+ * them; it holds one of them or stands whole. An end tile: its far corner on the right as seen from
+ * the join cut round, then the one on the left. A corner tile: its outer corner cut round, then
+ * straight. Any other tile, and every tile of a surface that draws its tiles whole
+ * (`RoadLookup.uncut`): none.
+ */
+export function roadCuts(roads: RoadLookup, road: PlacedObject): RoadCut[] {
+  if (roads.uncut?.(road)) return [];
+  const joined = joinedSides(roads, road);
+  const end = joined.length === 1;
+  if (!end && !(joined.length === 2 && joined[0] !== OPPOSITE_SIDE[joined[1]!])) return [];
+  const conn = detectRoadConn(roads, road);
+  const free = (corner: number): boolean => !CORNERS[corner]!.sides.some((side) => joined.includes(side));
+  const cuts: RoadCut[] = [];
+  ROAD_STATES.forEach((held, state) => {
+    if (!held || (end && held.kind !== 'round')) return;
+    const corner = FAR_CORNER[conn][held.far];
+    if (free(corner)) cuts.push({ state, corner, kind: held.kind });
+  });
+  return end && cuts[0]?.corner !== FAR_RIGHT[conn] ? cuts.reverse() : cuts;
+}
+
+/** Whether `road` may hold stored corners `corners` where it stands: whole, or one of `roadCuts`. */
+export function roadShapeAllowed(roads: RoadLookup, road: PlacedObject, corners: Corners | undefined): boolean {
+  const state = matchCanonicalRoadState(corners);
+  return state === 0 || (state !== null && roadCuts(roads, road).some((cut) => cut.state === state));
+}
+
+/**
+ * The corners `road` keeps where it stands, and its own corners when they are a shape it may hold.
+ * A cut its neighbours no longer allow gives way to the cut of its kind they do allow, so a round
+ * end that becomes a corner tile is round at its outer corner; with none, and for tokens that name
+ * no state, the tile is whole.
+ */
+export function roadCornersHeld(roads: RoadLookup, road: PlacedObject): Corners {
+  const corners = road.corners ?? copyCorners(SQUARE_CORNERS);
+  const state = matchCanonicalRoadState(road.corners);
+  if (state === 0) return corners;
+  const cuts = roadCuts(roads, road);
+  if (state !== null && cuts.some((cut) => cut.state === state)) return corners;
+  const kind = state === null ? null : ROAD_STATES[state]!.kind;
+  const sameKind = cuts.filter((cut) => cut.kind === kind);
+  return roadStateCorners(sameKind.length === 1 ? sameKind[0]!.state : 0);
+}
+
+/** The shape a road cell holds on the map: its state (0 for a whole tile, which is also how a tile
+ *  reads whose stored corners are no shape it may hold where it stands) and the side its frame is
+ *  joined on. Every reading and drawing of the cell starts here. */
+export interface RoadCellShape { readonly state: number; readonly conn: RoadConnSide }
 
 export function roadCellShape(roads: RoadLookup, road: PlacedObject): RoadCellShape {
-  return { state: matchCanonicalRoadState(road.corners), conn: detectRoadConn(roads, road) };
+  const state = matchCanonicalRoadState(road.corners);
+  const held = state && roadCuts(roads, road).some((cut) => cut.state === state) ? state : 0;
+  return { state: held, conn: detectRoadConn(roads, road) };
+}
+
+/** The corner of a cell that orientation `o` carries corner `i` to. */
+function orientedCorner(i: number, o: Orientation): number {
+  const mark = copyCorners(SQUARE_CORNERS);
+  mark[i] = 'fan';
+  return orientCorners(mark, o).indexOf('fan');
+}
+
+/** The side of a cell that orientation `o` carries `side` to. */
+function orientedSide(side: Side, o: Orientation): Side {
+  const [a, b] = cornersOnSide(side).map((i) => CORNERS[orientedCorner(i, o)]!);
+  return SIDES.find((s) => a!.sides.includes(s) && b!.sides.includes(s))!;
+}
+
+/**
+ * The corners `road` stores once it has turned by `o` together with the tiles `carried` answers
+ * for: the cut it shows on the map (`onMap` reads its join as it stands) carried to the corner the
+ * turn takes it to, in the frame its turned join gives it. Undefined for a tile that shows no cut,
+ * and where the turned join gives that corner no cut. The stored tokens are markers in the tile's
+ * frame, so turning them in place names no cut.
+ */
+export function turnedRoadCorners(onMap: RoadLookup, carried: RoadLookup, road: PlacedObject, o: Orientation): Corners | undefined {
+  const shape = roadCellShape(onMap, road);
+  const cut = roadCutOnMap(shape.state, shape.conn);
+  if (!cut) return undefined;
+  const conn = connOf(joinedSides(carried, road).map((side) => orientedSide(side, o)));
+  const corner = orientedCorner(cut.corner, o);
+  const state = ROAD_STATES.findIndex((held) => !!held && held.kind === cut.kind && FAR_CORNER[conn][held.far] === corner);
+  return state < 0 ? undefined : roadStateCorners(state);
 }
 
 /** Equal exactly for shapes that cover the same part of the cell: a whole cell is the same on every side. */
 export function roadCellShapeKey({ state, conn }: RoadCellShape): string {
   return state ? `${state}${conn}` : '0';
-}
-
-export function countRoadNeighbors(roads: RoadLookup, road: PlacedObject): number {
-  const { x, y } = road.position;
-  return ([[x - 1, y], [x + 1, y], [x, y - 1], [x, y + 1]] as const)
-    .filter(([nx, ny]) => isRoadNeighbor(roads, road, nx, ny)).length;
-}
-
-/**
- * The kept-edge table of each canonical road state in the canonical (left-connected) frame, derived
- * from drawRoadShape's drawn geometry: every cut state keeps its full connected edge, the fans and
- * diagonals keep exactly one full lateral edge, the wedge keeps only the connected edge. The pairs
- * {1,4} and {2,3} keep identical edges, differing only in the cut's curve.
- *
- * The per-quadrant corner tokens are symbolic markers drawRoadShape pattern-matches (state 3 stores
- * tri-SE at TL but keeps that quadrant's SW half), so coverage derived from them is wrong for roads.
- */
-const STATE_KEPT_EDGES: readonly (readonly Side[])[] = [
-  ['N', 'E', 'S', 'W'], // 0: raw square
-  ['W', 'N'],           // 1: BR fan    — cut toward the far bottom
-  ['W', 'S'],           // 2: TR fan    — cut toward the far top
-  ['W', 'S'],           // 3: diagonal \ — state 2's straight twin
-  ['W', 'N'],           // 4: diagonal / — state 1's straight twin
-  ['W'],                // 5: wedge
-];
-
-/** actual grid side → canonical-frame side, inverting drawRoadShape's txPt per connection side. */
-const TO_CANONICAL_SIDE: Record<RoadConnSide, Record<Side, Side>> = {
-  W: { N: 'N', E: 'E', S: 'S', W: 'W' },
-  E: { N: 'N', E: 'W', S: 'S', W: 'E' },
-  N: { N: 'W', E: 'S', S: 'E', W: 'N' },
-  S: { N: 'E', E: 'N', S: 'W', W: 'S' },
-};
-
-/** Which canonical state a road's stored corners are (roads store canonical tokens), or null if foreign. */
-export function matchCanonicalRoadState(corners: Corners | undefined): number | null {
-  for (let i = 0; i < CANONICAL_ROAD_STATES.length; i++) {
-    if (cornersMatch(corners, CANONICAL_ROAD_STATES[i])) return i;
-  }
-  return null;
-}
-
-/** Which canonical state an ACTUAL-frame corner array is, given the road's connection side (the frame the
- *  validators receive candidates in, via canonicalToActual), or null if it matches no canonical state. */
-export function matchActualRoadState(corners: Corners | undefined, conn: RoadConnSide): number | null {
-  if (isSquareCorners(corners)) return 0;
-  for (let i = 1; i < CANONICAL_ROAD_STATES.length; i++) {
-    if (cornersMatch(corners, canonicalToActual([...CANONICAL_ROAD_STATES[i]!], conn))) return i;
-  }
-  return null;
-}
-
-/** Does canonical road state `stateIdx`, drawn with connection `conn`, keep its full edge on grid side
- *  `actualSide`? The geometry-faithful contact question for road seams. */
-export function roadSideKept(stateIdx: number, conn: RoadConnSide, actualSide: Side): boolean {
-  return STATE_KEPT_EDGES[stateIdx]?.includes(TO_CANONICAL_SIDE[conn][actualSide]) ?? false;
-}
-
-/** A canonical-frame side placed on the grid for connection `conn` — the inverse of the mapping
- *  `roadSideKept` reads, for callers that start from a canonical fact (which sides a state's
- *  vacated area touches) and need the grid cells behind them. */
-export function fromCanonicalSide(conn: RoadConnSide, canonicalSide: Side): Side {
-  const row = TO_CANONICAL_SIDE[conn];
-  return (Object.keys(row) as Side[]).find((s) => row[s] === canonicalSide)!;
-}
-
-/** How a road state cuts a corner: a rounded fan or a straight diagonal. */
-export type RoadCutKind = 'round' | 'direct';
-
-/** Round = fan-based states (BR/TR fan, wedge); direct = triangle-based (\, /). */
-export function classifyRoadKind(corners: Corners | undefined): RoadCutKind | null {
-  if (!corners) return null;
-  if (corners.some(c => c === 'fan')) return 'round';
-  if (corners.some(c => c === 'tri-NW' || c === 'tri-NE' || c === 'tri-SW' || c === 'tri-SE')) return 'direct';
-  return null;
-}
-
-/** The cut each corner of the cell carries on the map (in `CORNERS` order, null where the corner
- *  stands) under canonical state `stateIdx` joined on `conn`: a state cuts the corners neither of
- *  whose sides it keeps. The stored tokens cannot answer this; they are markers in the road's frame. */
-export function roadStateCuts(stateIdx: number, conn: RoadConnSide): (RoadCutKind | null)[] {
-  const kind = classifyRoadKind(CANONICAL_ROAD_STATES[stateIdx]);
-  return CORNERS.map((c) => (kind && !c.sides.some((side) => roadSideKept(stateIdx, conn, side)) ? kind : null));
-}
-
-/** The canonical state that cuts exactly `cuts` on the map for a road joined on `conn`, or null
- *  when no road state does. */
-export function roadStateWithCuts(cuts: readonly (RoadCutKind | null)[], conn: RoadConnSide): number | null {
-  for (let i = 0; i < CANONICAL_ROAD_STATES.length; i++) {
-    if (roadStateCuts(i, conn).every((cut, c) => cut === cuts[c])) return i;
-  }
-  return null;
-}
-
-/** The cut states of a road joined on `conn` in the order a press steps through them: the
- *  left-joined road's states in number order, each as the state that cuts the same corners once the
- *  road has turned to `conn`. The road frame is mirrored on the other three sides, so the state
- *  numbers alone would run the far corners the other way round there. */
-export function roadCycleStates(conn: RoadConnSide): number[] {
-  const quarters = ROTATIONS.findIndex((rotation) => ROTATION_TO_CONN[rotation] === conn);
-  return CANONICAL_ROAD_STATES.slice(1).map((_, i) => {
-    let cuts = roadStateCuts(i + 1, 'W');
-    for (let q = 0; q < quarters; q++) {
-      const turned = [...cuts];
-      cuts.forEach((cut, corner) => { turned[turnedCorner(corner, 1)] = cut; });
-      cuts = turned;
-    }
-    return roadStateWithCuts(cuts, conn)!;
-  });
 }

@@ -7,17 +7,20 @@
  */
 import { isChunkLoadEnforced } from '../../core/model/load';
 import { translate } from '../../i18n/context';
+import { resetUnfinishedCopy } from '../../i18n/terms/host-copy';
 import type { I18nKey } from '../../i18n/keys';
 import { SUPPORTS_ASSISTANT } from '../../platform/build/edition';
-import { installMayArrive, installWay, onInstallWayChange, openInstallDialog, type HomeScreenSteps } from '../../platform/device/app-install';
+import { installMayArrive, installWay, onInstallWayChange, openInstallDialog, type HomeScreenSteps } from '../../platform/device/install/app-install';
 import { fullscreenAvailable, isFullscreen, isInstalledApp, setImmersive } from '../../platform/device/fullscreen';
 import { showToast } from '../../platform/channels/toast-bus';
+import { normalizeCombo } from '../../platform/input/combo';
 import { DOCK_SIDES, NEW_MAP_STARTS, QUALITIES_3D, type DockSide, type Quality3d } from '../../platform/storage/setting-values';
 import type { PlanetStart } from '../../core/model/planet/template';
 import { FARM_PLOTS, type PlanetLevelSetting } from '../../core/game/profile';
 import { mapHeld } from '../../state/session/frame-pose';
 import { parseKeybinds } from '../../io/save/keymap-codec';
 import { META_BY_ID, PRESETS } from '../../state/keymap/registry';
+import type { RebindResult } from '../../state/keymap/rebind';
 import { detectPreset } from '../../state/keymap/resolve';
 import { useKeybinds } from '../../state/keymap/store';
 import { TOOLBAR_CONTEXTS, toolbarContextOf, type ToolbarContext } from '../../state/keymap/toolbar';
@@ -64,6 +67,26 @@ const KEYED_COMMAND_ARG = {
   name: 'command', kind: 'string', description: 'The id of a command with a key, as help.key_bindings lists them.',
 } as const satisfies CommandArg;
 const NO_KEYED_COMMAND = 'No command with a key has that id; help.key_bindings lists them.';
+
+/** The toolbar whose keys a rebind reads. */
+const TOOLBAR_ARG = {
+  name: 'toolbar', kind: 'enum', values: TOOLBAR_CONTEXTS, optional: true,
+  description: 'The toolbar whose keys it reads, where a command has a key per toolbar; left out, the toolbar on screen.',
+} as const satisfies CommandArg;
+const toolbarOf = (toolbar: unknown): ToolbarContext => (toolbar === undefined ? toolbarContextOf(store()) : toolbar as ToolbarContext);
+
+const REBIND_REFUSALS = {
+  'no-key': 'That names no key.',
+  'unbindable-key': 'The browser or the system takes that key, so no command can sit on it.',
+  'reserved-combo': 'That combination is the shifted twin of an interface scale key, which answers it too.',
+} as const;
+
+/** What a rebind did to the other commands, for a caller that reads it. */
+function othersAfter(done: Extract<RebindResult, { ok: true }>): string {
+  const exchanged = done.exchanged ? `${done.exchanged} took the key it had.` : '';
+  const unbound = done.unbound.length ? `Left without a key: ${done.unbound.join(', ')}.` : '';
+  return [exchanged, unbound].filter(Boolean).join(' ') || 'No other command changed.';
+}
 
 /** The planet levels Settings offers, as a choice's values: each level, then no limit. */
 const PLANET_LEVELS = [...Array.from({ length: FARM_PLOTS.maxLevel }, (_, i) => String(i + 1)), 'unlimited'] as const;
@@ -222,21 +245,31 @@ export const SETTINGS_COMMANDS: readonly Command[] = [
     },
   },
   {
-    id: 'keymap.restore', effect: 'change', target: 'app', labelKey: 'kbd.reset',
-    description: 'Gives one command back the key the app ships for it, taking that key from any command that holds it, as Reset in the Keyboard window does.',
+    id: 'keymap.bind', effect: 'change', target: 'app', labelKey: 'kbd.record',
+    description: 'Gives one command a key, as Record in the Keyboard window does. A command that holds the key takes the key this one had; where this one had none, the holder is left without a key.',
     args: [
       KEYED_COMMAND_ARG,
-      {
-        name: 'toolbar', kind: 'enum', values: TOOLBAR_CONTEXTS, optional: true,
-        description: 'The toolbar whose shipped key it gets, where a command ships a key per toolbar; left out, the toolbar on screen.',
-      },
+      { name: 'key', kind: 'string', description: 'The key, written as a keybinds file writes it: q, ctrl+shift+k, numadd.' },
+      TOOLBAR_ARG,
     ],
+    invoke({ command, key, toolbar }) {
+      const id = String(command);
+      if (!META_BY_ID.has(id)) return refuse(NO_KEYED_COMMAND);
+      const done = useKeybinds.getState().rebind(id, String(key), toolbarOf(toolbar));
+      if (!done.ok) return refuse(REBIND_REFUSALS[done.reason ?? 'no-key']);
+      return `${id} has the key ${normalizeCombo(String(key))}. ${othersAfter(done)}`;
+    },
+  },
+  {
+    id: 'keymap.restore', effect: 'change', target: 'app', labelKey: 'kbd.reset',
+    description: 'Gives one command back the key the app ships for it, as Reset in the Keyboard window does. A command that holds that key takes the key this one had; where this one had none, the holder is left without a key.',
+    args: [KEYED_COMMAND_ARG, TOOLBAR_ARG],
     invoke({ command, toolbar }) {
       const id = String(command);
       if (!META_BY_ID.has(id)) return refuse(NO_KEYED_COMMAND);
-      const context = toolbar === undefined ? toolbarContextOf(store()) : toolbar as ToolbarContext;
-      useKeybinds.getState().restoreDefault(id, context);
-      return `${id} has the key the app ships for it.`;
+      const done = useKeybinds.getState().restoreDefault(id, toolbarOf(toolbar));
+      if (!done.ok) return refuse(REBIND_REFUSALS[done.reason ?? 'no-key']);
+      return `${id} has the key the app ships for it. ${othersAfter(done)}`;
     },
   },
   {
@@ -254,7 +287,9 @@ export const SETTINGS_COMMANDS: readonly Command[] = [
     args: [],
     async invoke() {
       if (await resetLocalData()) return 'Local data is erased and the page reloads.';
-      showToast(translate('modal.settings_reset_unfinished'), 'error');
+      const line = resetUnfinishedCopy();
+      showToast(translate(line), 'error');
+      if (line === 'modal.settings_reset_unreachable_host') return refuse('The host\'s storage cannot be used in this visit, so it could not be erased; what the page could reach was erased. The page was not reloaded and stores nothing more.');
       return refuse('The browser could not delete all of the app\'s data, as happens while another tab of the app is open; the page was not reloaded and stores nothing more. Run it again once the other tabs are closed.');
     },
   },

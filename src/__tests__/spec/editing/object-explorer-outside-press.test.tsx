@@ -3,7 +3,7 @@
  * A press outside the object shelf's unfolded explorer folds it (EDIT-91): on the map the press does
  * nothing more, and on a mode's tile it also opens that mode, as leaving Objects folds the explorer.
  */
-import { afterEach, beforeEach, describe, expect } from 'vitest';
+import { afterEach, beforeEach, describe, expect, vi } from 'vitest';
 import { useRef } from 'react';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { MotionConfig } from 'framer-motion';
@@ -45,11 +45,18 @@ function mount(pressed: { tile: number; map: number }, { notice = false } = {}) 
   expect(screen.getByTestId('objects-explorer'), 'the explorer stands unfolded').toBeTruthy();
 }
 
-/** A mouse press and the click it completes. */
+/** A mouse press and the click it completes, at one moment of the page's clock: a click counts as its
+ *  press's only for a time after it, and the fold drawn between the two takes the machine's time. */
 function press(el: Element) {
-  fireEvent.pointerDown(el, { button: 0, pointerType: 'mouse' });
-  fireEvent.pointerUp(el, { button: 0, pointerType: 'mouse' });
-  fireEvent.click(el);
+  const at = performance.now();
+  const clock = vi.spyOn(performance, 'now').mockImplementation(() => at);
+  try {
+    fireEvent.pointerDown(el, { button: 0, pointerType: 'mouse' });
+    fireEvent.pointerUp(el, { button: 0, pointerType: 'mouse' });
+    fireEvent.click(el);
+  } finally {
+    clock.mockRestore();
+  }
 }
 
 beforeEach(() => {

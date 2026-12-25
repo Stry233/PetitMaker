@@ -7,13 +7,18 @@ import { joinList } from '../../i18n/locale-info';
 import { badgesFor } from '../../io/export/layout/render';
 import type { ExportOptions } from '../../io/export/types';
 import type { MapProvenanceSummary } from '../../core/provenance/types';
-import { downloadBlob, exportFileName, safeName } from '../../io/export/download';
-import { createExcelMap, excelMapRange, paintExcelMap, type ExcelBoundaryMode, type ExcelMapCredit, type ExcelWords } from '../../io/export/run/excel-map';
+import { downloadBlob } from '../../io/export/download';
+import { mapFileName } from './map-file-name';
+import { createExcelMap, excelMapRange, paintExcelMap, wholeMapFrame, type ExcelBoundaryMode, type ExcelMapCredit, type ExcelWords } from '../../io/export/run/excel-map';
 import { exportText } from '../../io/export/review-text';
+import { exportableState } from '../../io/export/exportable';
+import { planetNaming } from '../planet/planet-names';
 import { SUPPORTS_DOWNLOADS } from '../../platform/build/edition';
 import { useEditorStore } from '../../state/store';
 import { attributedNotes } from '../../state/map/notes-attribution';
 import { heldWords } from '../review/held-words';
+import { fileHeldBack } from './delivery/place-delivery';
+import { tellMapDownload } from './delivery/map-download-notice';
 import { DEFAULT_EXPORT_OPTIONS } from '../../io/export/options-store';
 import type { ReviewIssue, ReviewResult, TextPart } from '../review/text-review';
 import type { MapFrame } from '../../core/grid/map-chunks';
@@ -24,7 +29,9 @@ export type { ExcelBoundaryMode } from '../../io/export/run/excel-map';
 
 /** The choices the terrain map's controls hold. */
 export interface ExcelMapChoices {
-  /** The first and last load region of the range, by the labels the map shows; both empty is the whole map. */
+  /** Whether a range of the map is chosen; else the whole map, whatever the labels hold. */
+  part: boolean;
+  /** The first and last load region of the range, by the labels the map shows. */
   from: string;
   to: string;
   /** Inland water reads as land at its own height. */
@@ -90,9 +97,9 @@ function creditOf(
   };
 }
 
-/** The part of `map` the choices' range covers; null for a label the map has no region for. */
-export function excelMapFrame(map: GridState, choices: Pick<ExcelMapChoices, 'from' | 'to'>): MapFrame | null {
-  return excelMapRange(map.template, choices.from, choices.to);
+/** The part of `map` the choices' range covers, or the whole map; null for a label the map has no region for. */
+export function excelMapFrame(map: GridState, choices: Pick<ExcelMapChoices, 'part' | 'from' | 'to'>): MapFrame | null {
+  return choices.part ? excelMapRange(map.template, choices.from, choices.to) : wholeMapFrame(map.template);
 }
 
 /** Paints the terrain map of `map` onto `canvas` in `locale` with `words`, the words the window may
@@ -109,7 +116,7 @@ export function paintExcelPreview(canvas: HTMLCanvasElement, map: GridState, cho
 /** Downloads the terrain map of the live map as a workbook or a PNG picture once its words passed the
  *  share picture's check and the notice was confirmed. Nothing is written in an edition without downloads. */
 export async function exportExcelMap(request: ExcelExportRequest, hooks: ExcelExportHooks): Promise<ExcelExportOutcome> {
-  if (!SUPPORTS_DOWNLOADS) return { status: 'stopped' };
+  if (!SUPPORTS_DOWNLOADS || fileHeldBack()) return { status: 'stopped' };
   const { gridState: map, locale } = useEditorStore.getState();
   const frame = map ? excelMapFrame(map, request.choices) : null;
   if (!map || !frame) return { status: 'stopped' };
@@ -120,7 +127,7 @@ export async function exportExcelMap(request: ExcelExportRequest, hooks: ExcelEx
   if (issue) return { status: 'held', issue };
   let file: Blob | null;
   if (request.format === 'xlsx') {
-    file = createExcelMap(map, frame, { words: sheetWords(locale), credit, ...request.choices });
+    file = createExcelMap(exportableState(map, planetNaming(locale)), frame, { words: sheetWords(locale), credit, ...request.choices });
   } else {
     const canvas = document.createElement('canvas');
     file = paintExcelMap(canvas, map, frame, { words: sheetWords(locale), credit, ...request.choices })
@@ -129,6 +136,7 @@ export async function exportExcelMap(request: ExcelExportRequest, hooks: ExcelEx
   }
   if (!file) throw new Error('The terrain map could not be encoded');
   if (!await hooks.confirmNotice(false)) return { status: 'stopped' };
-  downloadBlob(file, exportFileName([safeName(map.template.name.en), request.format === 'xlsx' ? 'map' : 'terrain'], request.format));
+  downloadBlob(file, mapFileName(map, { kind: request.format === 'xlsx' ? 'workbook' : 'terrain-picture' }, locale));
+  tellMapDownload('');
   return { status: 'done' };
 }

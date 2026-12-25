@@ -1,5 +1,5 @@
 {
-  "generatorVersion": 29,
+  "generatorVersion": 31,
   "digests": {
     "mixed seed 4": "907ed8b4ca6cbea7f7fc3d0b19cf3c4822ec49f3bef37cd788685f7e5524e5e3",
     "mixed seed 11": "131d74f6ee5b48511f18ca03e128f704931dbb8d658352ab489ec11c428b223e",
@@ -9,7 +9,7 @@
     "maze seed 7": "234f9eb8953ac6616504ba88cde95eedfc226396915050c5d9c2ecaf3c46c676",
     "stencil colour read": "51b103f017c9f982ed4c385aaa5a089e6e393b12bc4c9f86c7530eaaa0f69a8d",
     "stencil shape read": "8879e36debbd625bd71b4e302327d6a8c52c77af4d0d220ffc5950df269f9a92",
-    "hexia water seed 12": "0e054017040831da578a612fd1a6c192259b055b60315ff1fa6df3bd721a3f93",
-    "tafa mixed (richness 1) seed 3": "a99bd0ee13132ba4a6804b9b98d3837cdcf81dcd417680b0a9b40d489fce779f"
+    "hexia water seed 12": "c36ffa7e850b026f5f981cebf6191e93207de26c28e81a733c64e600b596243b",
+    "tafa mixed (richness 1) seed 3": "e59629fd05e1629247bf6cf41ff1c3eb3c3400a73dc49e7d3e9718eb09d41633"
   }
 }

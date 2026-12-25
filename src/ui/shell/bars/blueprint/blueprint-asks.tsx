@@ -10,7 +10,7 @@
 import { createContext, useContext, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from 'react';
 import { AnimatePresence } from 'framer-motion';
 import { useT } from '../../../../i18n/context';
-import { blueprintFolderVerbs, blueprintVerbs, folderNameProblem, SHARES_BLUEPRINTS, type BlueprintVerb, type FolderVerb } from '../../../../editor/editing/blueprint';
+import { blueprintFolderVerbs, blueprintNameTaken, blueprintVerbs, folderNameProblem, SHARES_BLUEPRINTS, type BlueprintVerb, type FolderVerb } from '../../../../editor/editing/blueprint';
 import { pressCommand } from '../../../../editor/commands/run';
 import type { I18nKey } from '../../../../i18n/keys';
 import { BLUEPRINT_NAME_MAX } from '../../../../io/blueprint/facts';
@@ -18,7 +18,7 @@ import { ControlConfirm } from '../../../primitives/window/ControlConfirm';
 import { FloatMenu, type FloatMenuItem } from '../../../primitives/surface/FloatMenu';
 import { ExportFileIcon, MoreIcon, NewFolderIcon } from '../../../primitives/marks/line-glyphs';
 import { useNameReveal } from '../../../primitives/callout/use-name-reveal';
-import { NameCard, type NameCardProps } from '../NameCard';
+import { NameCard, type NameCardProps } from '../../../chrome/modals/review/NameCard';
 import { RoundPlateButton } from '../shelf/RoundPlateButton';
 import { useGrowingPill } from '../shelf/use-growing-pill';
 import { TOUCH_TARGET } from '../../../design/scale';
@@ -269,6 +269,7 @@ export function useLibraryAsks(model: BlueprintShelfModel): { asks: LibraryAsks;
         {record ? (
           <BlueprintNameCard key={`rename-${record.id}`} anchor={anchor} title={t('blueprint.rename_title')} confirmLabel={t('blueprint.rename')}
             label={t('blueprint.field_name')} field="blueprint-name" known={record.name} refusedKey="blueprint.name_refused"
+            problem={(name) => (name !== record.name && blueprintNameTaken(record.id, name) ? t('blueprint.name_taken') : null)}
             onCancel={close} onConfirm={(name) => { model.rename(record.id, name); close(); }} />
         ) : null}
         {asking?.kind === 'folder' && asking.card === 'rename' ? (

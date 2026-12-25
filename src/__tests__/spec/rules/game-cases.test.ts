@@ -251,34 +251,39 @@ const CASES: readonly GameCase[] = [
     const w = world(); const at = spot(w, 8, 8); placed(w, ROAD, at.x + 2, at.y + 2);
     return { w, act: () => inStroke(w, () => w.place('facility-pavilion', at.x, at.y)) };
   } },
-  // A house's doorstep.
-  { rule: 'V-PLACE-DOOR', title: 'a raised house with one row of its level before a drop', verdict: ['V-PLACE-DOOR'], arrange: () => raisedHouse(6) },
-  { rule: 'V-PLACE-DOOR', title: 'a raised house with two rows of its level before a drop', verdict: 'accepted', arrange: () => raisedHouse(7) },
-  { rule: 'V-PLACE-DOOR', title: 'a raised house with a drop at the door side\'s west end', verdict: ['V-PLACE-DOOR'], arrange: () => raisedHouse(7, (at) => shift(at, 0, 6)) },
-  { rule: 'V-PLACE-DOOR', title: 'a raised house with a drop at the door side\'s east end', verdict: ['V-PLACE-DOOR'], arrange: () => raisedHouse(7, (at) => shift(at, 5, 6)) },
-  { rule: 'V-PLACE-DOOR', title: 'a house with one row of grass before the sea', verdict: ['V-PLACE-DOOR'], arrange: () => houseBeforeSea(1) },
-  { rule: 'V-PLACE-DOOR', title: 'a house with two rows of grass before the sea', verdict: 'accepted', arrange: () => houseBeforeSea(2) },
-  { rule: 'V-PLACE-DOOR', title: 'a planet-editor house facing the map edge one row away', verdict: ['V-PLACE-DOOR'], arrange: () => houseBeforeMapEdge(1) },
-  { rule: 'V-PLACE-DOOR', title: 'a planet-editor house facing the map edge two rows away', verdict: 'accepted', arrange: () => houseBeforeMapEdge(2) },
-  { rule: 'V-PLACE-DOOR', title: 'a house turned to face a block two cells from its side', verdict: ['V-PLACE-DOOR'], arrange: () => {
+  // The ground at a house's door: nothing past its footprint.
+  { rule: 'V-PLACE-TRAIT', title: 'a raised house whose footprint ends at a drop on its door side', verdict: 'accepted', arrange: () => raisedHouse(6) },
+  { rule: 'V-PLACE-TRAIT', title: 'a raised house with a drop under its row at the door', verdict: ['V-PLACE-TRAIT'], arrange: () => raisedHouse(5) },
+  { rule: 'V-PLACE-TRAIT', title: 'a raised house with one cell of its row at the door dropped', verdict: ['V-PLACE-TRAIT'], arrange: () => raisedHouse(6, (at) => shift(at, 0, 5)) },
+  { rule: 'V-PLACE-TRAIT', title: 'a house with one row of grass before the sea', verdict: 'accepted', arrange: () => houseBeforeSea(1) },
+  { rule: 'V-PLACE-TRAIT', title: 'a planet-editor house facing the map edge one row away', verdict: 'accepted', arrange: () => houseBeforeMapEdge(1) },
+  { rule: 'V-PLACE-TRAIT', title: 'a house turned to face a block two cells from its side', verdict: 'accepted', arrange: () => {
     const w = world(); const at = spot(w, 5, 5, 4);
     build(w, [[shift(at, -2, 2)], M, 1]); const house = placed(w, HOUSE, at.x, at.y);
     return { w, act: () => turn(w, house, 90) };
   } },
-  { rule: 'V-PLACE-DOOR', title: 'peeling the row just before a standing raised door', verdict: ['V-PLACE-DOOR'], arrange: () => {
+  { rule: 'V-PLACE-TRAIT', title: 'peeling the row just before a standing raised door', verdict: 'accepted', arrange: () => {
     const w = world(); const at = spot(w, 6, 8);
     build(w, [rect(at, 6, 8), M, 1]); placed(w, HOUSE, at.x, at.y, { elevation: 1 });
     peel(w, rect(shift(at, 0, 7), 6, 1));
     return { w, act: () => peel(w, rect(shift(at, 0, 6), 6, 1)) };
   } },
-  // Spacing between trees and houses.
-  { rule: 'V-PLACE-TRAIT', title: 'a house touching another house\'s side', verdict: ['V-PLACE-TRAIT'], arrange: () => {
+  // Spacing between trees and buildings; buildings stand against one another.
+  { rule: 'V-PLACE-TRAIT', title: 'a house touching another house\'s side', verdict: 'accepted', arrange: () => {
     const w = world(); const at = spot(w, 11, 5, 4); placed(w, HOUSE, at.x, at.y);
     return { w, act: () => w.place(OTHER_HOUSE, at.x + 5, at.y) };
   } },
-  { rule: 'V-PLACE-TRAIT', title: 'a house one cell from another house', verdict: 'accepted', arrange: () => {
-    const w = world(); const at = spot(w, 11, 5, 4); placed(w, HOUSE, at.x, at.y);
-    return { w, act: () => w.place(OTHER_HOUSE, at.x + 6, at.y) };
+  { rule: 'V-PLACE-TRAIT', title: 'a house at another house\'s corner', verdict: 'accepted', arrange: () => {
+    const w = world(); const at = spot(w, 9, 10, 4); placed(w, HOUSE, at.x, at.y);
+    return { w, act: () => w.place(OTHER_HOUSE, at.x + 5, at.y + 5) };
+  } },
+  { rule: 'V-PLACE-TRAIT', title: 'a house touching Glenn\'s Goods', verdict: 'accepted', arrange: () => {
+    const w = world(); const at = spot(w, 12, 7, 4); placed(w, 'facility-shop', at.x, at.y);
+    return { w, act: () => w.place(HOUSE, at.x + 7, at.y) };
+  } },
+  { rule: 'V-PLACE-TRAIT', title: 'a house touching the Omni-Gallery', verdict: 'accepted', arrange: () => {
+    const w = world(); const at = spot(w, 9, 6, 4); placed(w, 'facility-pavilion', at.x, at.y);
+    return { w, act: () => w.place(HOUSE, at.x + 4, at.y) };
   } },
   { rule: 'V-PLACE-TRAIT', title: 'a tree touching a house\'s side', verdict: ['V-PLACE-TRAIT'], arrange: () => {
     const w = world(); const at = spot(w, 7, 5, 4); placed(w, HOUSE, at.x, at.y);

@@ -1,4 +1,4 @@
-import { viewportRect } from '../../../platform/device/viewport-space';
+import { viewportRect } from '../../../platform/device/viewport/viewport-space';
 import * as PIXI from 'pixi.js-legacy';
 import '@pixi/unsafe-eval'; // self-installs on import (7.1+) and keeps strict-CSP shader builds
 import type { ActiveView } from '../../../tools/pointer/runtime';
@@ -9,7 +9,7 @@ import { TILE_SIZE } from '../geometry/world';
 import { Beats, FrameLoop, listenAll, type PlayBeat } from '../../shared/viewport/frame-loop';
 import { WATER_COLOR } from '../../../core/game/palette';
 import { getCell } from '../../../core/model/grid-model';
-import { pageZoom } from '../../../platform/device/page-zoom';
+import { pageZoom } from '../../../platform/device/viewport/page-zoom';
 import { hexStringToNumber } from '../../../core/base/color';
 import { hasUsableWebGL, maxRenderScale } from '../../../platform/device/device-quality';
 import { BaseLayer } from '../layers/base-layer';
@@ -32,6 +32,7 @@ import { Viewport } from '../camera/viewport';
 import { type CameraTweenHandle } from '../camera/tween';
 import { camera2d } from '../camera/camera-2d';
 import { MISSED_RENDER_CHECK, MissedRenderCheck, viewFrameReader } from './missed-render-check';
+import { MapRelease } from './map-release';
 import { watchContextLoss } from '../../shared/gl/context-loss';
 import { StagedArrival, arrivalSteps, stagedWithoutTerrain } from '../../shared/motion/staged-arrival';
 import { TERRAIN_GRID } from '../../../core/game/profile';
@@ -76,6 +77,28 @@ export class MapRenderer implements ViewSettingsTarget {
   /** The map drawn is a still one (a stand-in, `state/map/map-stand-in.ts`): the bus's edits and their
    *  flashes belong to the live map, so they leave it as it is. */
   private still = false;
+  /** The hold on the map's drawings (`map-release.ts`). While they are let go the base, terrain and
+   *  object layers hold nothing and take no edit; the renderer, its context, its camera, the grid,
+   *  the notes and the overlay stand. */
+  private readonly hold = new MapRelease({
+    drop: () => {
+      this.arrival.drop();
+      this.baseLayer.clear();
+      this.terrainLayer.clear();
+      this.objectLayer.clear();
+    },
+    draw: () => {
+      if (!this.currentState) return;
+      this.drawMap(this.currentState);
+      this.numbers.mapChanged();
+      // Culls the new chunks to the camera and gives the sprites its zoom.
+      this.applyViewportTransform();
+    },
+  });
+  /** The map the base, terrain and object layers draw: none while its drawings are let go. */
+  private get drawnState(): GridState | null {
+    return this.hold.released ? null : this.currentState;
+  }
   /** Work that landed at once and is still arriving on screen. */
   private readonly arrival = new StagedArrival();
 
@@ -167,9 +190,10 @@ export class MapRenderer implements ViewSettingsTarget {
 
   /** Repaint what the edits since the last frame dirtied: zone colours, terrain and road surfaces. */
   private flushDirtyChunks(): void {
-    if (!this.currentState) return;
-    this.baseLayer.flushDirty(this.currentState);
-    this.terrainLayer.flushDirty(this.currentState);
+    const state = this.drawnState;
+    if (!state) return;
+    this.baseLayer.flushDirty(state);
+    this.terrainLayer.flushDirty(state);
     this.objectLayer.flushQueuedRoadRegions();
   }
 
@@ -237,13 +261,13 @@ export class MapRenderer implements ViewSettingsTarget {
     // Each layer opens this renderer's window, so a Help figure's animation never wakes the editor.
     this.baseLayer = new BaseLayer(this.requestRender);
     this.terrainLayer = new TerrainLayer(this.requestRender);
-    this.objectLayer = new ObjectLayer({ state: () => this.currentState, requestRender: this.requestRender, play: this.play });
+    this.objectLayer = new ObjectLayer({ state: () => this.drawnState, requestRender: this.requestRender, play: this.play });
     this.annotationLayer = new AnnotationLayer(this.requestRender, this.play);
     this.overlayLayer = new OverlayLayer(this.requestRender, () => this.currentState, this.play);
     this.overlayLayer.setShapeSource((x, y) =>
       (this.currentState ? getCell(this.currentState.cells, x, y)?.terrain : null) ?? null);
     this.numbers = new LayerNumbers({
-      state: () => this.currentState, terrain: this.terrainLayer, objects: this.objectLayer,
+      state: () => this.drawnState, terrain: this.terrainLayer, objects: this.objectLayer,
       world: this.worldContainer, requestRender: this.requestRender,
     });
 
@@ -270,12 +294,13 @@ export class MapRenderer implements ViewSettingsTarget {
     // The bus outlives any one renderer (StrictMode remounts the canvas), so destroy() detaches these.
     this.detachBus = listenAll(eventBus, {
       'cells-changed': (data) => {
-        if (!this.currentState || this.still) return;
+        if (!this.drawnState || this.still) return;
         const cells = cellsOn(data.cells, TERRAIN_GRID);
         const show = (staged: boolean): void => {
-          if (!this.currentState) return;
-          this.baseLayer.redrawCells(cells, this.currentState);
-          this.terrainLayer.redrawCells(cells, this.currentState);
+          const state = this.drawnState;
+          if (!state) return;
+          this.baseLayer.redrawCells(cells, state);
+          this.terrainLayer.redrawCells(cells, state);
           this.numbers.refresh(cells);
           if (staged && cells.length > 0) this.overlayLayer.flashCommit([cellSet(TERRAIN_GRID, cells)]);
           this.requestRender();
@@ -284,9 +309,10 @@ export class MapRenderer implements ViewSettingsTarget {
         else this.arrival.show(data.cause, show);
       },
       'objects-changed': (data) => {
-        if (this.still) return;
+        if (this.still || this.hold.released) return;
         for (const step of arrivalSteps(data)) {
           this.arrival.show(step.cause, (staged) => {
+            if (this.hold.released) return;
             const numbers = this.numbers.shown();
             const masked = numbers ? this.numbers.maskedBy(step.removed ?? [], step.added ?? []) : null;
             if (step.removed) this.objectLayer.removeObjects(step.removed);
@@ -329,9 +355,7 @@ export class MapRenderer implements ViewSettingsTarget {
     this.numbers.mapChanged();
     this.gridLayer.setMap(state.template, grid, showChunks ?? false);
     this.requestRender();
-    this.baseLayer.drawFull(state);
-    this.terrainLayer.drawFull(state);
-    this.objectLayer.sync(state.objects);
+    if (!this.hold.released) this.drawMap(state);
 
     this.viewport.fitToMap(state.template.width, state.template.height);
     this.applyViewportTransform();
@@ -353,11 +377,31 @@ export class MapRenderer implements ViewSettingsTarget {
     });
   }
 
+  /** The base, terrain and object layers' drawing of `state`, whole. */
+  private drawMap(state: GridState): void {
+    this.baseLayer.drawFull(state);
+    this.terrainLayer.drawFull(state);
+    this.objectLayer.sync(state.objects);
+  }
+
+  /** Lets go of what the base, terrain and object layers drew of the map, for a view that stays
+   *  off screen: their Graphics, sprites and road surfaces are destroyed and edits pass them by.
+   *  The map itself is the store's, so `restoreMap` draws it as it then stands. */
+  releaseMap(): void {
+    if (!this.destroyed) this.hold.release();
+  }
+
+  /** Draws the map let go by `releaseMap` again, under the camera and the settings as they stand;
+   *  nothing where it was not let go. */
+  restoreMap(): void {
+    if (!this.destroyed) this.hold.restore();
+  }
+
   /** Reconciles the object layer with the map after a bulk commit (Generate, Clear, a macro press).
    *  Every mutation emits its own `objects-changed`, so this is a backstop. */
   resyncObjects(): void {
-    if (!this.currentState) return;
-    this.objectLayer.sync(this.currentState.objects);
+    if (!this.drawnState) return;
+    this.objectLayer.sync(this.drawnState.objects);
     this.numbers.refresh();
     this.requestRender();
   }
@@ -379,7 +423,7 @@ export class MapRenderer implements ViewSettingsTarget {
   /** Layer visibility from the panel: only the affected cells redraw, and the number raster, which
    *  bakes visibility, is rebuilt. */
   setLayerVisibility(visibility: Readonly<Record<number, boolean>>): void {
-    this.terrainLayer.applyLayerVisibility(this.currentState, visibility);
+    this.terrainLayer.applyLayerVisibility(this.drawnState, visibility);
     this.objectLayer.setLayerVisibility(visibility);
     this.numbers.layersChanged();
   }
@@ -534,7 +578,7 @@ export class MapRenderer implements ViewSettingsTarget {
   /** The live map as `options` describe it (`view/map-capture.ts`). A `complete` capture shows
    *  every layer, hidden ones included, as a saved map holds them. */
   capture(options: MapCaptureOptions = {}): HTMLCanvasElement | null {
-    return this.live.capture(options);
+    return this.hold.drawnFor(() => this.live.capture(options));
   }
 
   /** `capture` as a PNG data URL, or null when the capture or its encoding failed. */
@@ -573,6 +617,7 @@ export class MapRenderer implements ViewSettingsTarget {
     this.destroyed = true;
     this.arrival.drop();
     if (this.gridSettle !== null) clearTimeout(this.gridSettle);
+    this.hold.stop();
     this.beats.clear();
     this.loupeRegion?.release();
     this.glide.cancel?.();

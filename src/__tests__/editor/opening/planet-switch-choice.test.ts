@@ -66,16 +66,25 @@ describe('the planet a switch opens', () => {
 });
 
 describe("the window's main action", () => {
-  it('names starting over, refuses it where the map already is its planet\'s one start, and offers Export first before unexported edits go', () => {
-    expect(switchFooter({ step: 'pick', offered: ['flat'], startingOver: true, hasBuild: true, unsaved: true }))
+  it('names starting over and refuses it where the map already is its planet\'s one start', () => {
+    expect(switchFooter({ step: 'pick', offered: ['flat'], startingOver: true, hasBuild: true }))
       .toEqual({ verb: 'start-over', disabled: false, exportFirst: true });
-    expect(switchFooter({ step: 'pick', offered: ['flat'], startingOver: true, hasBuild: false, unsaved: false }))
-      .toEqual({ verb: 'start-over', disabled: true, exportFirst: false });
-    expect(switchFooter({ step: 'start', offered: ['original', 'flat'], startingOver: true, hasBuild: false, unsaved: false }))
-      .toEqual({ verb: 'start-over', disabled: false, exportFirst: false });
-    expect(switchFooter({ step: 'start', offered: ['original', 'flat', 'carry'], startingOver: false, hasBuild: true, unsaved: true }))
-      .toEqual({ verb: 'switch', disabled: false, exportFirst: true });
-    expect(switchFooter({ step: 'start', offered: ['original', 'flat', 'carry'], startingOver: false, hasBuild: true, unsaved: false }).exportFirst).toBe(false);
+    expect(switchFooter({ step: 'pick', offered: ['flat'], startingOver: true, hasBuild: false }))
+      .toEqual({ verb: 'start-over', disabled: true, exportFirst: true });
+    expect(switchFooter({ step: 'start', offered: ['original', 'flat', 'carry'], startingOver: false, hasBuild: true }).verb).toBe('switch');
+  });
+
+  it('names a new map where the browser keeps the map being left', () => {
+    expect(switchFooter({ step: 'pick', offered: ['flat'], startingOver: true, hasBuild: true, keeps: true }).verb).toBe('new');
+    expect(switchFooter({ step: 'start', offered: ['original', 'flat', 'carry'], startingOver: false, hasBuild: true, keeps: true }).verb).toBe('new');
+  });
+
+  it('offers Export first on every step whose press makes the map, whatever the map holds, and not beside Next', () => {
+    for (const hasBuild of [true, false]) for (const keeps of [true, false]) for (const startingOver of [true, false]) {
+      expect(switchFooter({ step: 'start', offered: ['original', 'flat'], startingOver, hasBuild, keeps }).exportFirst).toBe(true);
+      expect(switchFooter({ step: 'pick', offered: ['flat'], startingOver, hasBuild, keeps }).exportFirst).toBe(true);
+      expect(switchFooter({ step: 'pick', offered: ['original', 'flat'], startingOver, hasBuild, keeps })).toMatchObject({ verb: 'next', exportFirst: false });
+    }
   });
 });
 

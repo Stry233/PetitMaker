@@ -14,23 +14,26 @@ import { SECTIONS } from '../../io/save/sections';
 import { GRID_MODES, MOTION_PREFS, UI_ZOOM_MAX, UI_ZOOM_MIN, VIEW_MODES, type GridMode, type MotionPref, type ViewMode } from '../../platform/storage/setting-values';
 import { framePose } from '../../state/session/frame-pose';
 import { sessionOpens } from '../../state/session/session-offer';
-import { MODAL_IDS, SHARE_SECTIONS, interfaceHidden, type ModalId, type ShareSection } from '../../state/slices/shell';
+import { MODAL_IDS, PLANET_ENTRY, SHARE_SECTIONS, interfaceHidden, type ModalId, type ShareSection } from '../../state/slices/shell';
+import { pausedTabOpens } from './commands';
 import { useEditorStore } from '../../state/store';
 import { MAX_SHOTS, MIN_SHOTS } from '../../view/map3d/capture/shot-list';
 import { prepareFileExport, prepareImageExport } from '../export/prepared';
-import { exportShots, setExportShotCount } from '../export/shots';
+import { exportShots, setExportShotCount } from '../export/picture/shots';
 import { closeWhatsNew } from '../greetings/whats-new';
 import { applyExportPreset } from '../review/edition-review';
 import { switchLocale } from '../settings/locale';
 import { EDITION_LOCALES, SUPPORTS_PICTURE_IMPORT, offersLocale } from '../../platform/build/edition';
 import { hasWebGL2 } from '../../platform/device/device-quality';
-import { viewportSize } from '../../platform/device/viewport-space';
+import { viewportSize } from '../../platform/device/viewport/viewport-space';
 import { host } from '../host/host';
 import type { RunCommandId } from '../../state/keymap/registry';
 import { PASTE_AT_CELL } from './selection';
 import { type Command, type CommandArg, type CommandArgs, type CommandResult, type CommandValue, type OptionalArg, refuse, NO_MAP } from './types';
 
 const store = () => useEditorStore.getState();
+/** The command that opens one of the app's windows by its id. */
+export const OPEN_WINDOW = 'window.open';
 const NOT_TAKEN = 'The app did not take the change in its present state.';
 
 /** What a key's command adds for a caller that can give arguments. */
@@ -108,7 +111,7 @@ const OPENABLE_WINDOWS: readonly ModalId[] = MODAL_IDS.filter((id) => !FLOW_WIND
 const OWN_CLOSE: Readonly<Partial<Record<ModalId, () => void>>> = { whatsNew: closeWhatsNew };
 const WINDOW_LABELS: Readonly<Partial<Record<ModalId, I18nKey>>> = {
   help: 'modal.help_title', keyboard: 'modal.keyboard_title', settings: 'modal.settings_title', about: 'modal.about_title',
-  newProject: 'modal.new_title', preview3d: 'view3d.preview_title', import: 'import.title', share: 'share.title',
+  newProject: PLANET_ENTRY === 'maps' ? 'maps.new' : 'modal.new_title', maps: 'modal.new_title', preview3d: 'view3d.preview_title', import: 'import.title', share: 'share.title',
   stylize: 'stylize.win_title', regionLoad: 'hud.region_load', blueprintShare: 'blueprint.share',
 };
 
@@ -138,7 +141,9 @@ const IMAGE_SWITCH_NOTES: Record<keyof typeof IMAGE_SWITCHES, string> = {
 };
 const imageSwitchNames = Object.keys(IMAGE_SWITCHES) as (keyof typeof IMAGE_SWITCHES)[];
 
-const FILE_SWITCHES = [...SECTIONS.map(({ key }) => key), 'pretty'] as const;
+/** The save file's switches a command may set. A section carried only by choice is turned on by the
+ *  player's own hand in the window, never by a command. */
+const FILE_SWITCHES = [...SECTIONS.filter((spec) => !('byDefault' in spec && spec.byDefault === false)).map(({ key }) => key), 'pretty'] as const;
 const HISTORY_DEPTHS = ['all', 'recent'] as const satisfies readonly JsonSections['historyDepth'][];
 
 const GRID_LABELS: Readonly<Partial<Record<GridMode, I18nKey>>> = {
@@ -354,8 +359,8 @@ export const UNBOUND_COMMANDS: readonly Command[] = [
     },
   },
   {
-    id: 'window.open', effect: 'change', target: 'app', labelKey: 'modal.window',
-    description: 'Opens one of the app\'s windows. newProject is Change planet, share is Save and share; import is where the user chooses a file to open, and opening it reads nothing.',
+    id: OPEN_WINDOW, effect: 'change', target: 'app', labelKey: 'modal.window',
+    description: 'Opens one of the app\'s windows. maps is the Change planet window the menu opens, which lists the stored maps with New map first; newProject is the planet choice that card leads to, and the whole Change planet window where the edition keeps one map; share is Save and share; import is where the user chooses a file to open, and opening it reads nothing.',
     args: [
       { name: 'window', kind: 'enum', values: OPENABLE_WINDOWS, labels: WINDOW_LABELS, description: 'The window to open.' },
       { name: 'section', kind: 'enum', values: SHARE_SECTIONS, optional: true, description: 'For share only: keep is the save file, friend the share picture, stats the build checklist.' },
@@ -364,10 +369,12 @@ export const UNBOUND_COMMANDS: readonly Command[] = [
     ],
     async invoke({ window: id, section, page, anchor }) {
       if (id === 'import' && !SUPPORTS_PICTURE_IMPORT) return refuse('This edition has no Import window.');
+      if (id === 'maps' && PLANET_ENTRY !== 'maps') return refuse('This edition keeps one map and has no list of maps; newProject is its Change planet window.');
       if (id === 'blueprintShare') return refuse('The blueprint share window opens on the blueprints it shares; blueprints.share opens it.');
       if (!sessionOpens(framePose(store()), id as ModalId)) {
         return refuse('A planet is being edited or the map is under repair, where that window is not offered; finish that first.');
       }
+      if (!pausedTabOpens(id as ModalId)) return refuse('Another tab has taken this tab\'s map over, and until this tab has it back only the windows that open another map open here; maps.resume takes the map back.');
       if (id === 'share' && section !== undefined) await showShare(section as ShareSection);
       else if (id === 'help' && typeof page === 'string') store().openHelpAt(typeof anchor === 'string' && anchor ? { page, anchor } : { page });
       else store().setModal(id as ModalId, true);

@@ -18,7 +18,7 @@
  * press's hold timer and ring (`hold-timer.ts`), the hold on the live map (`map-hold.ts`) and a
  * finger's loupe (`press-loupe.ts`).
  */
-import { clientPoint } from '../../../platform/device/viewport-space';
+import { clientPoint } from '../../../platform/device/viewport/viewport-space';
 import { useEditorStore } from '../../../state/store';
 import { getActiveToolManager, getActiveView } from '../../active-view';
 import { resolveNavTap, resolvePress, type PressFacts, type PressIntent, type PressPlan } from '../press/press-plan';

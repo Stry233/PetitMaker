@@ -53,7 +53,10 @@ const CLEAR: MapReview = { status: 'clear' };
 const NOT_CHECKED: MapReview = { status: 'unavailable' };
 const NOTHING_HELD: MapReviewInput = { open: false, automatic: false, map: null, revision: '', notes: null, illustration: null, pictured: false };
 
-const keyOf = (input: MapReviewInput): string => `${input.revision}:${input.notes ?? 'off'}:${input.illustration ?? ''}`;
+/** The key of the pictures a check reads: the map's revision, the notes' epoch where they go out and
+ *  the illustration's id where it does, so a verdict is shared only by checks of the same pictures. */
+export const mapReviewKey = (input: Pick<MapReviewInput, 'revision' | 'notes' | 'illustration'>): string =>
+  `${input.revision}:${input.notes ?? 'off'}:${input.illustration ?? ''}`;
 
 export function createMapReviewSession(): MapReviewSession {
   const checker = automaticExportReview ? liveMapCheck : null;
@@ -66,7 +69,7 @@ export function createMapReviewSession(): MapReviewSession {
   const resultOf = (input: MapReviewInput): MapReview | null => {
     if (!checker) return null;
     if (input.pictured) return CLEAR;
-    const key = keyOf(input);
+    const key = mapReviewKey(input);
     if (kept && kept.map === input.map && kept.key === key) return kept.result;
     return input.map ? checker.known({ map: input.map, key }) : null;
   };
@@ -92,7 +95,7 @@ export function createMapReviewSession(): MapReviewSession {
     if (result) return Promise.resolve(result);
     if (active) return active.promise;
     const controller = new AbortController();
-    const subject = { map, key: keyOf(input) };
+    const subject = { map, key: mapReviewKey(input) };
     const promise = (async () => {
       try {
         const verdict = await checker.review({ illustration: input.illustration !== null, annotations: input.notes !== null }, controller.signal, subject);
@@ -114,7 +117,7 @@ export function createMapReviewSession(): MapReviewSession {
   return {
     watch(input) {
       const before = watched;
-      const samePictures = before.open === input.open && before.map === input.map && keyOf(before) === keyOf(input);
+      const samePictures = before.open === input.open && before.map === input.map && mapReviewKey(before) === mapReviewKey(input);
       if (samePictures && before.automatic === input.automatic && before.pictured === input.pictured
         && (before.illustration === null) === (input.illustration === null)) return;
       watched = input;
@@ -125,7 +128,7 @@ export function createMapReviewSession(): MapReviewSession {
     snapshot(input = watched) {
       const result = resultOf(input);
       const next: MapReviewState = {
-        result, pending: active !== null, revision: keyOf(input),
+        result, pending: active !== null, revision: mapReviewKey(input),
         previewReady: checker ? !!result && result.status !== 'blocked' : true,
       };
       if (!state || state.result !== next.result || state.pending !== next.pending || state.revision !== next.revision

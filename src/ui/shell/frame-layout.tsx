@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode, type RefObject } from 'react';
-import { viewportSizeSnapshot } from '../../platform/device/viewport-space';
+import { viewportSizeSnapshot } from '../../platform/device/viewport/viewport-space';
 import { glideRemainingNow, liveScaleNow, onLiveScale, scaleMovingNow, useDockRef, useScaleMoving, useScaleSpan, useViewportSize } from '../design/scale';
 import { useSettledUiZoom } from '../design/ui-zoom-anim';
 import { useUiPreviewPose } from '../design/preview';

@@ -11,8 +11,9 @@ import { ShareTooLargeError } from '../errors';
 import { CompressionMethod, deflate, inflate } from './zlib';
 import { ByteReader, ByteWriter } from './bytes';
 import { SHARE_CATALOG_LIMIT, SHARE_CATALOG_ORDER, readCatalogIndex, shareCatalogIndex, writeCatalogIndex } from './catalog-order';
+import { footprintsBytes, readFootprints } from './footprints-record';
 import {
-  BLUEPRINT_FRAMES_FROM, decodeProvenanceRecord, encodeProvenanceRecord, footprintsBytes, readFootprints,
+  BLUEPRINT_FRAMES_FROM, decodeProvenanceRecord, encodeProvenanceRecord,
   type ProvenanceInfo, type ShareCodeMeta,
 } from './payload';
 

@@ -131,7 +131,9 @@ function upright(shot: HTMLCanvasElement, bounds: { capture: MapFrame; shows: Ma
   return out;
 }
 
-function frameInSea(shot: HTMLCanvasElement, aspect: number): HTMLCanvasElement {
+/** `shot` in the smallest box of `aspect` that holds it, the sea round it; with `clear` the margin
+ *  stays transparent, as a picture laid over another of the same frame needs it. */
+function frameInSea(shot: HTMLCanvasElement, aspect: number, clear = false): HTMLCanvasElement {
   const box = seaFrame(shot.width, shot.height, aspect);
   if (box.width === shot.width && box.height === shot.height) return shot;
   const out = document.createElement('canvas');
@@ -139,8 +141,10 @@ function frameInSea(shot: HTMLCanvasElement, aspect: number): HTMLCanvasElement 
   out.height = box.height;
   const ctx = out.getContext('2d');
   if (!ctx) return shot;
-  ctx.fillStyle = WATER_COLOR;
-  ctx.fillRect(0, 0, box.width, box.height);
+  if (!clear) {
+    ctx.fillStyle = WATER_COLOR;
+    ctx.fillRect(0, 0, box.width, box.height);
+  }
   ctx.drawImage(shot, box.dx, box.dy);
   return out;
 }
@@ -185,6 +189,10 @@ interface MapPictureOptions {
   flagged?: readonly PlacedObject[];
   /** Draws the map's reference grid of cells over it, as an export with the grid on does. */
   grid?: boolean;
+  /** `notes` gives the notes alone on a transparent picture of the same size and frame, with none
+   *  of the map built (`detached-capture.ts`): laid over a picture of the map taken without its
+   *  notes, the pair shows what one picture with them shows. No picture where the notes draw nothing. */
+  only?: 'notes';
 }
 
 /** One photograph per grid and key, kept as long as the grid: a cached candidate returns the same
@@ -249,10 +257,11 @@ function pictureKey(state: GridState, longSidePx: number, opts: MapPictureOption
   const { aspect, frame, version, flagged } = opts;
   const framed = frame ? `${frame.x},${frame.y},${frame.width},${frame.height},${opts.turn ?? 0}` : '';
   const flags = flagged?.map((o) => `${o.id}@${o.position.x},${o.position.y},${o.rotation}`).join(';') ?? '';
-  return `${longSidePx}|${aspect ?? ''}|${framed}|${version ?? ''}|${notesKey(state, opts.notes)}|${flags}|${opts.grid ? 'grid' : ''}`;
+  return `${longSidePx}|${aspect ?? ''}|${framed}|${version ?? ''}|${notesKey(state, opts.notes)}|${flags}|${opts.grid ? 'grid' : ''}|${opts.only ?? ''}`;
 }
 
 async function capture(state: GridState, longSidePx: number, opts: MapPictureOptions): Promise<HTMLCanvasElement | null> {
+  if (opts.only === 'notes' && !pictureNotes(state, opts.notes)) return null;
   const renderer = getMapRenderer();
   if (!renderer) return null;
   const turn = opts.frame && opts.turn ? opts.turn : 0;
@@ -263,9 +272,10 @@ async function capture(state: GridState, longSidePx: number, opts: MapPictureOpt
     ...(opts.notes !== undefined ? { notes: opts.notes } : {}),
     ...(opts.flagged?.length ? { flagged: opts.flagged } : {}),
     ...(opts.grid ? { grid: true } : {}),
+    ...(opts.only ? { only: opts.only } : {}),
   });
   const shown = shot && turned ? upright(shot, turned, turn) : shot;
-  return shown && opts.aspect ? frameInSea(shown, opts.aspect) : shown;
+  return shown && opts.aspect ? frameInSea(shown, opts.aspect, opts.only === 'notes') : shown;
 }
 
 /**

@@ -2,8 +2,7 @@ import { cssMotion } from '../../../design/motion';
 import { SUPPORTS_CLIPBOARD } from '../../../../platform/build/edition';
 import { EDITION_COPY } from '../../../../i18n/terms/edition-copy';
 import { useState, type CSSProperties, type DragEvent } from 'react';
-import { motion } from 'framer-motion';
-import { useInteractionProfiles } from '../../../design/input-mode';
+import { ActionButton } from '../../../primitives/controls/ActionButton';
 import { cursors, radii } from '../../../design/styles';
 import { skin } from '../../../design/window-skin';
 import { roleFont } from '../../../design/text-weight';
@@ -40,13 +39,12 @@ export const IMPORT_CARD_WIDTH = 520;
  */
 export function ImportDropZone({ dragOver: lit = false, busy, onClick, onFiles, label }: ImportDropZoneProps) {
   const t = useT();
-  const press = useInteractionProfiles().row;
   const [over, setOver] = useState(false);
   const dragOver = lit || over;
   const drops = onFiles ? {
-    onDragOver: (e: DragEvent<HTMLDivElement>) => { e.preventDefault(); e.stopPropagation(); setOver(true); },
+    onDragOver: (e: DragEvent) => { e.preventDefault(); e.stopPropagation(); setOver(true); },
     onDragLeave: () => setOver(false),
-    onDrop: (e: DragEvent<HTMLDivElement>) => {
+    onDrop: (e: DragEvent) => {
       e.preventDefault();
       e.stopPropagation();
       setOver(false);
@@ -54,37 +52,35 @@ export function ImportDropZone({ dragOver: lit = false, busy, onClick, onFiles, 
       if (files.length > 0) onFiles(files);
     },
   } : {};
+  const box: CSSProperties = {
+    display: 'block', width: '100%', margin: 0, lineHeight: 'inherit',
+    border: `2px dashed ${dragOver ? skin.ink : skin.line}`,
+    background: dragOver ? skin.active : skin.inset,
+    borderRadius: radii.field, padding: '40px 18px', textAlign: 'center',
+    cursor: onClick ? cursors.clickable : cursors.default,
+    // The paste hint recedes on the resting cream; on the active yellow a grey would recede
+    // out of legibility, so it takes the plate ink instead.
+    color: dragOver ? skin.plateInk : skin.muted, transition: cssMotion('control.drop', ['background-color', 'color', 'border-color']),
+  };
+  // The copy follows the affordance: without an onClick there is nothing to click, and the modal's
+  // string ends by offering exactly that. Promising it in the drag overlay would be an invitation
+  // the surface cannot honour.
+  const content = (
+    <>
+      <span style={{ ...roleFont('head'), color: skin.ink, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 10 }}>
+        {busy && <Spinner size={18} />}
+        {/* In its own span, so the spinner arriving goes in beside an element, never beside a text
+            node a page translator may have replaced. */}
+        <span>{busy ? t('import.busy') : label ?? t(EDITION_COPY.importPick ?? (onClick ? 'import.drop' : 'import.drop_only'))}</span>
+      </span>
+      {SUPPORTS_CLIPBOARD && label === undefined && <span style={{ ...roleFont('note'), display: 'block', marginTop: 6, opacity: 0.8 }}>{t('import.paste_hint')}</span>}
+    </>
+  );
   return (
     <>
-      <motion.div
-        data-testid="import-drop-zone"
-        role={onClick ? 'button' : undefined}
-        tabIndex={onClick ? 0 : undefined}
-        {...(onClick ? press : {})}
-        onClick={onClick}
-        onKeyDown={onClick ? (e) => { if (e.key === 'Enter' || e.key === ' ') onClick(); } : undefined}
-        {...drops}
-        style={{
-          border: `2px dashed ${dragOver ? skin.ink : skin.line}`,
-          background: dragOver ? skin.active : skin.inset,
-          borderRadius: radii.field, padding: '40px 18px', textAlign: 'center',
-          cursor: onClick ? cursors.clickable : cursors.default,
-          // The paste hint recedes on the resting cream; on the active yellow a grey would recede
-          // out of legibility, so it takes the plate ink instead.
-          color: dragOver ? skin.plateInk : skin.muted, transition: cssMotion('control.drop', ['background-color', 'color', 'border-color']),
-        }}
-     >
-        {/* The copy follows the affordance: without an onClick there is nothing to click, and
-            the modal's string ends by offering exactly that. Promising it in the drag overlay
-            would be an invitation the surface cannot honour. */}
-        <div style={{ ...roleFont('head'), color: skin.ink, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 10 }}>
-          {busy && <Spinner size={18} />}
-          {/* In its own span, so the spinner arriving goes in beside an element, never beside a text
-              node a page translator may have replaced. */}
-          <span>{busy ? t('import.busy') : label ?? t(EDITION_COPY.importPick ?? (onClick ? 'import.drop' : 'import.drop_only'))}</span>
-        </div>
-        {SUPPORTS_CLIPBOARD && label === undefined && <div style={{ ...roleFont('note'), marginTop: 6, opacity: 0.8 }}>{t('import.paste_hint')}</div>}
-      </motion.div>
+      {onClick
+        ? <ActionButton interaction="row" data-testid="import-drop-zone" onClick={onClick} {...drops} style={box}>{content}</ActionButton>
+        : <div data-testid="import-drop-zone" {...drops} style={box}>{content}</div>}
       {label === undefined && <div style={noteStyle}>{t(EDITION_COPY.importNote)}</div>}
     </>
   );

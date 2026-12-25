@@ -9,6 +9,7 @@ import {
 import { MAX_IMPORT_BYTES } from '../../../io/save/admission/limits';
 import type { BlueprintPlace } from '../../../io/storage/blueprint-library';
 import { downloadJSON, exportFileName, safeName } from '../../../io/export/download';
+import { fileHeldBack, noteDownloadStarted } from '../../export/delivery/place-delivery';
 import { translate } from '../../../i18n/context';
 import { FOLDER_NAMES } from '../../../config/blueprints/names';
 import { SUPPORTS_JSON_FILES } from '../../../platform/build/edition';
@@ -146,6 +147,8 @@ export async function deleteBlueprintFolder(name: string): Promise<boolean> {
 interface BlueprintExportHooks {
   /** The responsibility notice every export opens; resolves whether it was accepted. */
   confirmNotice: () => Promise<boolean>;
+  /** Takes the file's text in place of the browser's download, for a caller outside the page. */
+  deliver?: (text: string) => void;
 }
 
 /** How an export of blueprints ended: the file written with that many blueprints, an edition that
@@ -186,6 +189,9 @@ function namedAfterAuthor(folder: string | null): boolean {
   return builtIn?.role === 'author' && builtIn.author !== null;
 }
 
+/** The parts that name a file of `count` blueprints which no folder's and no blueprint's name stands for. */
+export const countedFileParts = (count: number): (string | number)[] => ['blueprints', count];
+
 /** The blueprints `which` names as they leave the library, with shown texts only: newest saved first,
  *  or with `inShownOrder` the ids' own order (a folder's in the library's order). Several name each
  *  one's folder as shown but My Blueprints, and one names none, so the importer files them under their
@@ -206,12 +212,12 @@ export function blueprintsGoingOut(
   const whole = scopeFolder(which);
   const folder = whole !== null ? blueprintFolderName(whole) : undefined;
   const name = folder ?? (records.length === 1 ? records[0]!.name : null);
-  const counted = ['blueprints', records.length];
+  const counted = countedFileParts(records.length);
   const fileParts = name !== null ? [safeName(name, 'blueprint')] : counted;
   return { records, name, fileParts, unsignedFileParts: folder !== undefined && namedAfterAuthor(whole) ? counted : fileParts };
 }
 
-/** Downloads the blueprints `which` names as one file once `hooks.confirmNotice` was accepted, as
+/** Downloads the blueprints `which` names as one file, or hands its text to `hooks.deliver`, once `hooks.confirmNotice` was accepted, as
  *  `blueprintsGoingOut` gives them newest first, so a file never carries the library's own order;
  *  nothing where the edition writes no files, and nothing to export asks no notice. A file no import
  *  would open (`writeBlueprintFile`) is refused with its reason said, before the notice. The file holds
@@ -219,7 +225,7 @@ export function blueprintsGoingOut(
 export async function exportBlueprints(
   which: BlueprintScope, hooks: BlueprintExportHooks, choices: BlueprintFileChoices = WHOLE_BLUEPRINT_FILE,
 ): Promise<BlueprintExportOutcome> {
-  if (!SUPPORTS_JSON_FILES) return 'no-files';
+  if (!hooks.deliver && (!SUPPORTS_JSON_FILES || fileHeldBack())) return 'no-files';
   const { records, fileParts, unsignedFileParts } = blueprintsGoingOut(which);
   if (records.length === 0) return 'none';
   const file = writeBlueprintFile(records, choices);
@@ -228,7 +234,12 @@ export async function exportBlueprints(
     return { refused: file.refused };
   }
   if (!(await hooks.confirmNotice())) return 'declined';
+  if (hooks.deliver) {
+    hooks.deliver(file.text);
+    return { exported: records.length };
+  }
   downloadJSON(file.text, exportFileName(choices.authors ? fileParts : unsignedFileParts, 'blueprint.json'));
+  noteDownloadStarted('file');
   return { exported: records.length };
 }
 

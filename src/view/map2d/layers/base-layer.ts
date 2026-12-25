@@ -9,7 +9,8 @@ import { bucketOf, bucketCounts, bucketSpan } from '../../../core/grid/buckets';
 import { hexStringToNumber } from '../../../core/base/color';
 import { FillGraphics } from '../draw/fill-graphics';
 import type { GridState, MacroCoord } from '../../../core/model/types';
-import type { CellZone } from '../../../core/game/zones';
+import { GRASS_ZONE, isRimZone, type CellZone } from '../../../core/game/zones';
+import { rimGrassQuarters } from '../../../core/model/planet/shore';
 
 /**
  * The zone-colour background: a sea backdrop over the map frame, then one Graphics per chunk. Zones
@@ -33,11 +34,18 @@ export class BaseLayer {
     this.container.addChild(this.backdrop);
   }
 
-  drawFull(state: GridState): void {
-    this.requestRender();
+  /** Destroys every chunk's Graphics; the next `drawFull` draws the map whole. */
+  clear(): void {
     for (const g of this.chunkGfx.values()) g.destroy();
     this.chunkGfx.clear();
     this.dirtyChunks.clear();
+    this.drawn = new Uint8Array(0);
+    this.width = 0;
+  }
+
+  drawFull(state: GridState): void {
+    this.requestRender();
+    this.clear();
     const { width, height } = state.template;
     this.width = width;
     this.drawn = new Uint8Array(width * height);
@@ -64,8 +72,11 @@ export class BaseLayer {
       if (x < 0 || y < 0 || x >= this.width || y >= height) continue;
       const zone = getCell(state.cells, x, y)?.zone;
       if (zone === undefined || zone === this.drawn[y * this.width + x]) continue;
-      const c = bucketOf(x, y);
-      this.dirtyChunks.add(chunkKey(c.cx, c.cy));
+      // A rim cell's grass quarters follow the cells round it, so the chunks of those are repainted too.
+      for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+        const c = bucketOf(Math.min(this.width - 1, Math.max(0, x + dx)), Math.min(height - 1, Math.max(0, y + dy)));
+        this.dirtyChunks.add(chunkKey(c.cx, c.cy));
+      }
       marked = true;
     }
     if (marked) this.requestRender();
@@ -99,6 +110,10 @@ export class BaseLayer {
       this.chunkGfx.set(key, g);
       this.container.addChild(g);
     }
+    const zoneAt = (x: number, y: number): CellZone | undefined => getCell(state.cells, x, y)?.zone;
+    const grass = getZoneColor(GRASS_ZONE), half = TILE_SIZE / 2;
+    /** The grass quarters of the chunk's rim cells, drawn over the rows once those are laid. */
+    const quarters: { x: number; y: number }[] = [];
     for (let y = y0; y < y1; y++) {
       let runStart = x0;
       let runColor: number | null = null;
@@ -112,6 +127,10 @@ export class BaseLayer {
       for (let x = x0; x < x1; x++) {
         const zone: CellZone | undefined = getCell(state.cells, x, y)?.zone;
         if (zone !== undefined) this.drawn[y * width + x] = zone;
+        if (zone !== undefined && isRimZone(zone)) {
+          const bits = rimGrassQuarters(zoneAt, x, y);
+          for (let q = 0; q < 4; q++) if (bits & (1 << q)) quarters.push({ x: x * TILE_SIZE + (q & 1) * half, y: y * TILE_SIZE + (q >> 1) * half });
+        }
         const color = zone === undefined ? null : getZoneColor(zone);
         if (color !== runColor) {
           flush(x);
@@ -120,6 +139,11 @@ export class BaseLayer {
         }
       }
       flush(x1);
+    }
+    if (quarters.length > 0) {
+      g.beginFill(grass);
+      for (const q of quarters) g.drawRect(q.x, q.y, half, half);
+      g.endFill();
     }
   }
 }

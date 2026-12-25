@@ -70,6 +70,11 @@ export function iconUrl(name: string): string | undefined {
   return art && !art.frame ? art.url : undefined;
 }
 
+/** The address of the built-in planet `templateId`'s own icon; undefined where it has none. */
+export function planetIconUrl(templateId: string): string | undefined {
+  return iconUrl(`planet-${templateId}`);
+}
+
 /** Every picture an icon draws from, each once: whole icons and atlases alike. */
 export function allIconUrls(): string[] {
   return [...new Set([...arts().values()].map((art) => art.url))];

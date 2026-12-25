@@ -12,6 +12,20 @@ const read = (p: string) => readFileSync(p, 'utf8');
 const headingCount = (md: string) => (md.match(/^#{2,}\s/gm) ?? []).length;
 const translatedHeadings = (md: string) => (md.match(/^#{2,}\s+.+$/gm) ?? []).every((h) => /[一-鿿]/.test(h));
 const ROSTER = [...LEGAL.team, ...LEGAL.acknowledgements];
+/** The line of a README's roster that shows `name`: the displayed name, since alt text carries the names too. */
+const rosterCell = (readme: string, name: string) => readme.split('\n').find((line) => line.includes(`<b>${name}</b>`));
+/** A README credits every member by name with their avatar, linked to their page where they have one. */
+function expectRosterCredited(readme: string): void {
+  for (const member of ROSTER) {
+    const cell = rosterCell(readme, member.name);
+    expect(cell, `${member.name} is not credited`).toBeDefined();
+    expect(cell).toContain(`/src/assets/team/${member.profileId}.jpg"`);
+    const url = memberUrl(member);
+    if (url === null) expect(cell, `${member.name} has no page to link`).not.toMatch(/<a\b|href=/);
+    else expect(cell).toContain(`<a href="${url}">`);
+  }
+  expect(readme).not.toContain('spm_id_from');
+}
 
 describe('SECURITY.md', () => {
   const SEC = read('SECURITY.md');
@@ -147,13 +161,8 @@ describe('README.md', () => {
       './CONTRIBUTING.md', './docs/CHANGELOG.md', './docs/README.zh-CN.md']) expect(R).toContain(`(${target})`);
   });
 
-  it('credits the team and the acknowledged members by name, each linked to their space', () => {
-    // The displayed name, not any occurrence: alt text carries the names too.
-    for (const member of ROSTER) {
-      expect(R).toContain(`<b>${member.name}</b>`);
-      expect(R).toContain(`${memberUrl(member)}"`);
-    }
-    expect(R).not.toContain('spm_id_from');
+  it('credits the team and the acknowledged members by name, linked to their page where they have one', () => {
+    expectRosterCredited(R);
   });
 });
 
@@ -172,9 +181,8 @@ describe('docs/README.zh-CN.md', () => {
     expect(ZH).toContain('README.md');
   });
 
-  it('credits every member with their space', () => {
-    for (const member of ROSTER) expect(ZH).toContain(`${memberUrl(member)}"`);
-    expect(ZH).not.toContain('spm_id_from');
+  it('credits the same members, linked to their page where they have one', () => {
+    expectRosterCredited(ZH);
   });
 });
 

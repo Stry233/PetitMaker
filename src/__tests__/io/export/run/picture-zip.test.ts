@@ -10,10 +10,12 @@ describe('a zip of share pictures', () => {
   it('[BLUE-11] is refused before it is written when one picture or the whole zip is past what the import reads', () => {
     expect(pictureZipRefusal([sized(MAX_IMPORT_BYTES), sized(1)])).toBeNull();
     expect(pictureZipRefusal([sized(MAX_IMPORT_BYTES + 1), sized(1)])).toBe('too-large');
-    const filling = MAX_ARCHIVE_BYTES / MAX_IMPORT_BYTES;
-    expect(pictureZipRefusal(Array.from({ length: filling - 1 }, () => sized(MAX_IMPORT_BYTES)))).toBeNull();
+    // Eight pictures of an eighth of the zip's limit each, every one within what the import reads.
+    const piece = MAX_ARCHIVE_BYTES / 8;
+    expect(piece).toBeLessThanOrEqual(MAX_IMPORT_BYTES);
+    expect(pictureZipRefusal(Array.from({ length: 7 }, () => sized(piece)))).toBeNull();
     // The pictures alone fill the limit, so the zip's own records carry it past.
-    expect(pictureZipRefusal(Array.from({ length: filling }, () => sized(MAX_IMPORT_BYTES)))).toBe('too-large');
+    expect(pictureZipRefusal(Array.from({ length: 8 }, () => sized(piece)))).toBe('too-large');
   });
 
   it('[BLUE-11] is measured as it is written, and reads back in picture order', async () => {

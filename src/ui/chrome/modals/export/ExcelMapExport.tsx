@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { settleMapTitle } from './use-attribution';
 import type { GridState, MapNotes } from '../../../../core/model/types';
 import { useLocale, useT } from '../../../../i18n/context';
 import { excelMapFrame, exportExcelMap, paintExcelPreview, type ExcelBoundaryMode, type ExcelMapChoices, type ExcelPictureParts } from '../../../../editor/export/excel-map';
@@ -17,7 +18,6 @@ import { PanZoomResetHint, stageOutline } from '../../../primitives/media/pan-zo
 import { useEffectEvent } from '../../../primitives/render/use-effect-event';
 import { radii } from '../../../design/styles';
 import { capStyle, exportPiece, Label, Row } from './ExportControls';
-import { ShareRangeFields } from './ShareRangeFields';
 
 const BOUNDARY_OPTIONS: readonly ExcelBoundaryMode[] = ['none', 'grid', 'grid-dash', 'dash'];
 const BOUNDARY_LABEL_KEYS = {
@@ -40,11 +40,11 @@ interface ExcelWindow {
   onHeld: (issue: ReviewIssue) => void;
 }
 
-/** The terrain map's controls, preview and footer buttons over one set of choices. */
+/** The terrain map's controls under the window's range, preview and footer buttons over one set of choices. */
 export function useExcelMapExport(state: GridState | null | undefined, active: boolean, shell: ExcelWindow) {
   const t = useT();
   const locale = useLocale();
-  const { from, to } = useEditorStore((s) => s.shareRange);
+  const { part, from, to } = useEditorStore((s) => s.shareRange);
   const [fillWater, setFillWater] = useState(false);
   const [boundaryMode, setBoundaryMode] = useState<ExcelBoundaryMode>('grid');
   const [busy, setBusy] = useState<'png' | 'xlsx' | null>(null);
@@ -52,7 +52,7 @@ export function useExcelMapExport(state: GridState | null | undefined, active: b
   const [previewReady, setPreviewReady] = useState(false);
   const pz = usePanZoom();
 
-  const choices = useMemo<ExcelMapChoices>(() => ({ from, to, fillWater, boundaryMode }), [from, to, fillWater, boundaryMode]);
+  const choices = useMemo<ExcelMapChoices>(() => ({ part, from, to, fillWater, boundaryMode }), [part, from, to, fillWater, boundaryMode]);
   const range = useMemo(() => (state && active ? excelMapFrame(state, choices) : null), [state, active, choices]);
   const resetView = useEffectEvent(pz.reset);
   useEffect(() => { resetView(); }, [range]);
@@ -78,6 +78,7 @@ export function useExcelMapExport(state: GridState | null | undefined, active: b
 
   async function download(format: 'png' | 'xlsx') {
     if (!range || busy) return;
+    settleMapTitle();
     setFailed(false);
     setBusy(format);
     try {
@@ -93,9 +94,12 @@ export function useExcelMapExport(state: GridState | null | undefined, active: b
   }
 
   return {
+    /** Whether the range chosen names no load regions of the map, which the window's range fields say. */
+    rangeInvalid: !range,
+    /** Whether a file is being made, which holds the range as it stands. */
+    busy: !!busy,
     controls: (
       <section {...helpTargetAttr('share', 'share-terrain')} aria-label={t('export.excel_title')} style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-        <ShareRangeFields invalid={!range} disabled={!!busy} />
         <div role="group" aria-label={t('export.excel_boundary_mode')} {...exportPiece('boundary')} style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
           <div style={capStyle}>{t('export.excel_boundary_mode')}</div>
           <SegmentedControl wrapLabels idPrefix="excel-boundary" value={boundaryMode} options={BOUNDARY_OPTIONS}

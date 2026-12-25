@@ -1,7 +1,8 @@
 import { describe, it, expect } from 'vitest';
 import { CommandType, type Corners, type PlacedObject, type TrimRoadCommand } from '../../../core/model/types';
 import type { CommandExecutor } from '../../../core/commands/command-executor';
-import { makeState, makeExecutor } from '../../_support/map-state';
+import { makeState } from '../../_support/map-state';
+import { bareExecutor } from '../../_support/kernel';
 
 const ROAD = 'path-overgrown-dirt';
 
@@ -17,7 +18,7 @@ const trim = (obj: PlacedObject, afterCorners: Corners, extra: Partial<TrimRoadC
 describe('an object edited in place', () => {
   it('records the object before and after the edit as its history entry object ops', () => {
     const state = makeState(10, 10);
-    const ex = makeExecutor(state);
+    const ex = bareExecutor(state);
     const road = placeRoad(ex, 3, 3);
     const before = structuredClone(state.objects.get(road.id)!);
     const after: Corners = ['fan', 'square', 'square', 'square'];
@@ -28,7 +29,7 @@ describe('an object edited in place', () => {
 
   it('keeps the recorded copies apart from the map, so a later edit leaves the entry as it was', () => {
     const state = makeState(10, 10);
-    const ex = makeExecutor(state);
+    const ex = bareExecutor(state);
     const road = placeRoad(ex, 3, 3);
     ex.execute(trim(road, ['fan', 'square', 'square', 'square']));
     const entry = ex.getUndoEntries().at(-1)!;
@@ -38,7 +39,7 @@ describe('an object edited in place', () => {
 
   it('undoes a collapsed group of edits to the object as it stood, every field included', () => {
     const state = makeState(10, 10);
-    const ex = makeExecutor(state);
+    const ex = bareExecutor(state);
     const road = placeRoad(ex, 4, 4, { patchOnly: false });
     const original = structuredClone(state.objects.get(road.id)!);
     const stroke = ex.beginStroke();

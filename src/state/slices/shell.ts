@@ -16,6 +16,7 @@ import type { StateCreator } from 'zustand';
 import type { BlockRef } from '../selection/selection';
 import type { GridState } from '../../core/model/types';
 import type { CameraAngle } from '../display/view-camera';
+import { KEEPS_SEVERAL_MAPS } from '../../platform/build/edition';
 import { readLayoutShape, type LayoutShape } from '../../platform/device/layout-shape';
 import type { InputMode } from '../../platform/device/input-mode';
 import { readPref, writePref } from '../../platform/storage/prefs';
@@ -40,14 +41,17 @@ export type ShareSection = (typeof SHARE_SECTIONS)[number];
 /** The documents About opens, each by its id; `legal/site-paths.ts` files a document's slug under it. */
 export type DocId = 'privacy' | 'terms' | 'license' | 'third-party' | 'asset-licenses' | 'about' | 'security' | 'contact' | 'changelog';
 
-/** A range of load regions by the labels of its first and last region. */
+/** What Save and share exports of the map: the whole map, or with `part` the load regions from the
+ *  region labelled `from` to the one labelled `to`, which the labels then must both name. The labels
+ *  are kept while the whole map is chosen, so choosing part again finds them as they were. */
 export interface ShareRange {
+  readonly part: boolean;
   readonly from: string;
   readonly to: string;
 }
 
 /** The whole map. */
-export const NO_SHARE_RANGE: ShareRange = { from: '', to: '' };
+export const NO_SHARE_RANGE: ShareRange = { part: false, from: '', to: '' };
 
 /** The blueprint share window's sections, in its tabs' order: the file, the images, the checklist. */
 export const BLUEPRINT_SHARE_SECTIONS = ['file', 'image', 'list'] as const;
@@ -77,8 +81,15 @@ export const MODAL_IDS = [
   'landmarkRepair',
   // The start question: how the map starts, asked once per browser (`editor/greetings/start-choice.ts`).
   'startChoice',
+  // The maps this browser keeps: the library's window.
+  'maps',
 ] as const;
 export type ModalId = typeof MODAL_IDS[number];
+
+/** The window the planet entry opens, for the menu's row, its key and every other caller: the stored
+ *  maps, whose first card leads to the planet choice, where the build keeps several maps, else the
+ *  planet choice itself. */
+export const PLANET_ENTRY: ModalId = KEEPS_SEVERAL_MAPS ? 'maps' : 'newProject';
 
 /** Whether any window other than `except` is open, Save and share folded away for its range counting
  *  as closed. The one reading of "a modal is up"; the keyboard gate's lock in
@@ -188,7 +199,7 @@ export interface ShellSlice {
    *  2D view all start from the free view, and a session that holds the map has no other. */
   sceneView: SceneView;
   setSceneView: (view: SceneView) => void;
-  /** The photo view's lens, from half to double. */
+  /** The walking views' lens, from half to double. */
   sceneLens: number;
   setSceneLens: (lens: number) => void;
   /** Whether a folded mode row (a top row too narrow for it beside the corner actions) stands unfolded. */
@@ -238,6 +249,10 @@ export interface ShellSlice {
    *  stays open through it for every closer, since there is nothing to cancel once the replay runs. */
   planetSwitching: boolean;
   setPlanetSwitching: (on: boolean) => void;
+  /** The tab's stored map is being read as the page starts (`editor/opening/tab-start.ts:openTabMap`):
+   *  the editor holds the start's empty map, which the page's cover stands over and nothing edits meanwhile. */
+  mapArriving: boolean;
+  setMapArriving: (on: boolean) => void;
   /** A file waiting for the window that reads its kind; that window takes it as it opens. */
   handedImport: HandedImport | null;
   /** Opens the window that reads `hand.kind` and leaves the file there for it. */
@@ -314,6 +329,8 @@ export const createShellSlice = (startMode: InputMode): StateCreator<ShellDeps, 
     }),
     planetSwitching: false,
     setPlanetSwitching: (on) => set((st) => (st.planetSwitching === on ? st : { planetSwitching: on })),
+    mapArriving: false,
+    setMapArriving: (on) => set((st) => (st.mapArriving === on ? st : { mapArriving: on })),
     planetReturn: null,
     returnToPlanets: (chosen) => set((st) => ({ planetReturn: { chosen }, modals: { ...st.modals, newProject: true } })),
     aboutTarget: null,

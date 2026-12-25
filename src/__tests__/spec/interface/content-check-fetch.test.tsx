@@ -69,10 +69,9 @@ describe('the content check downloads its data when it may run', () => {
     expect(checkDataAsked()).toBe(false);
   });
 
-  spec('UI-37', 'Save and share opened on the save file fetches none of the check data', async () => {
+  spec('UI-37', 'Save and share opened on the save file fetches the check data as it shows, since it checks the map then', async () => {
     openShare('keep');
-    await act(async () => { await new Promise((resolve) => setTimeout(resolve, 50)); });
-    expect(checkDataAsked()).toBe(false);
+    await waitFor(() => expect(checkDataAsked()).toBe(true));
   });
 
   spec('UI-37', 'the share picture fetches the check data as it shows', async () => {

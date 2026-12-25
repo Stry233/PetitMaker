@@ -4,7 +4,8 @@
  * frame. No three.js.
  */
 import type { GridState } from '../../../../core/model/types';
-import type { CellZone } from '../../../../core/game/zones';
+import { GRASS_ZONE, type CellZone } from '../../../../core/game/zones';
+import { rimGrassQuarters } from '../../../../core/model/planet/shore';
 import { getCell } from '../../../../core/model/grid-model';
 import { mapFrame } from '../../../../core/grid/map-chunks';
 import { GROUND_SLAB_Y, SEA_Y, cellCornerWorld, zoneSurface } from '../coords';
@@ -55,7 +56,15 @@ export function emitLand(r: Region, zone: CellZone, at: CellAt): void {
   const gx1 = gx0 + 1, gz1 = gz0 + 1;
   const zc = zoneColor(zone);
   const pieces = riverbed.pieces(x, y);
-  if (!pieces) {
+  const grassQuarters = pieces ? 0 : rimGrassQuarters((cx, cy) => getCell(state.cells, cx, cy)?.zone, x, y);
+  if (grassQuarters !== 0) {
+    // A rim cell's quarters that grass reaches are laid in the grass's colour, the rest in its own.
+    const gc = zoneColor(GRASS_ZONE);
+    for (let q = 0; q < 4; q++) {
+      const qx0 = gx0 + (q & 1) / 2, qz0 = gz0 + (q >> 1) / 2, qx1 = qx0 + 0.5, qz1 = qz0 + 0.5;
+      quad(ground, [[qx0, SLAB, qz0], [qx0, SLAB, qz1], [qx1, SLAB, qz1], [qx1, SLAB, qz0]], grassQuarters & (1 << q) ? gc : zc);
+    }
+  } else if (!pieces) {
     quad(ground, [[gx0, SLAB, gz0], [gx0, SLAB, gz1], [gx1, SLAB, gz1], [gx1, SLAB, gz0]], zc);
   } else for (const piece of pieces) {
     const wet = piece.y < SLAB;

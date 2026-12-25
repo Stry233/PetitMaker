@@ -13,6 +13,7 @@ import type { ProvenanceState } from '../provenance/types';
 import type { AnnotationsState } from './annotation/annotations';
 import type { FurnishingFacts } from './catalog/furnishing';
 import type { PlacedGroup } from './placed-group';
+import type { DesignNotes } from './design-notes';
 import type { GridCell, GridId } from '../grid/grids';
 import type { LocalizedName } from './locale';
 import type { Rect } from '../grid/rect';
@@ -103,7 +104,8 @@ export type PlacementTrait =
   | { type: 'flat' }
   | { type: 'waterSpan'; min: number; max: number }
   | { type: 'heightDrop'; layers: number }
-  | { type: 'surfaceCoating'; layer?: number }
+  // `uncut`: the surface draws every tile whole, so a tile of it holds no corner cut.
+  | { type: 'surfaceCoating'; layer?: number; uncut?: true }
   | { type: 'coatingSupport' }
   // A coating plants may stand on (the game plants flowers, crops and trees on some road
   // surfaces): placing a plant keeps this coating instead of stripping it, and the
@@ -112,8 +114,9 @@ export type PlacementTrait =
   // Stands on a `plantable` coating and keeps it (flowers and trees).
   | { type: 'growsOnPlantable' }
   // Keeps `radius` open cells from every other item carrying the trait; with `from`, only from
-  // carriers whose category plays one of those roles (a sapling, kept from houses and facilities
-  // and free beside trees and its own kind).
+  // carriers whose category plays one of those roles (a building, kept from trees and free beside
+  // another building; a sapling, kept from houses and facilities and free beside trees and its
+  // own kind).
   | { type: 'exclusionRadius'; radius: number; from?: readonly CategoryRole[] }
   // Footprint that other terrain may use as a structural base (3x3 support), at
   // the layer the object stands at (a landmark).
@@ -132,12 +135,14 @@ export type PlacementTrait =
   // (`acrossBoundary`). An item without it stands wholly on buildable ground only.
   | { type: 'groundZones'; onGrass: boolean; onSand: boolean; acrossBoundary: boolean }
   // The surfaces its footprint may stand on, wholly on one of them (V-PLACE-TRAIT): on water it stands
-  // at the water's own layer, on a table when its footprint lies wholly within the table's. An item
+  // at the water's own layer, on a table when its footprint lies wholly within the table's top. An item
   // without it stands on ground only.
   | { type: 'surfaces'; on: readonly StandingSurface[] }
   // A table: an item that may stand on a table stands on its top, `height` cells above the ground
-  // the table stands on, wherever its footprint lies wholly within the table's.
-  | { type: 'tableTop'; height: number }
+  // the table stands on, wherever its footprint lies wholly within the top. The top is the table's
+  // whole footprint, or the part of it `over` names, in cells from the footprint's top-left corner at
+  // rotation 0, which turns with the table.
+  | { type: 'tableTop'; height: number; over?: { x: number; y: number; w: number; h: number } }
   // A rug: it lies flat on the ground and adds no height, so any other object but a rug may share its
   // cells and stands on the ground under it; it draws and picks beneath them.
   | { type: 'rug' }
@@ -316,6 +321,9 @@ export interface GridState extends MapSessionFields {
   /** Title and description. Round-trip through serialize/deserialize (json-codec) and the
    *  PetitGlyph payload when present; all other save sections are session-only. */
   notes?: MapNotes;
+  /** The design notes the map was opened with (`design-notes.ts`): text from outside, kept with the
+   *  map until removed. A save file and a share code carry the sharer's own in the same field. */
+  designNotes?: DesignNotes;
   /** Original image attribution survives JSON saves and autosave independently of provenance. */
   imageAttribution?: ImageAttribution;
   /** The plan-notes annotation layer (zones, texts, route arrows) plus its own eye/lock state.

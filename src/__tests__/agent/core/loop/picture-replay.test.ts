@@ -57,4 +57,34 @@ describe('pictures in the replay', () => {
     expect(changes).toBeLessThanOrEqual(Math.ceil(20 / 4));
     expect(pictures(replay(log)).at(-1)).toBe('view 20');
   });
+
+  it('says of a look whose picture a request no longer carries that it is not attached', () => {
+    const log = createLog(() => 1);
+    append(log, { kind: 'order', text: 'first', mapContext: 'map' });
+    const said = (n: number, content: string): void => {
+      const callId = `said-${n}`;
+      append(log, { kind: 'assistant', stop: 'tool-calls', parts: [{ kind: 'tool', callId, name: 'view_map', input: {}, argsDone: true }] });
+      append(log, { kind: 'toolResult', callId, name: 'view_map', content, isError: false, image: `data:image/png;base64,S${n}` });
+    };
+    const map = 'Rendered view of the current map attached. Ground here: 40 cells at level 1.';
+    const region = 'Rendered view of region (3,4)-(20,18) attached. Ground here: 12 cells at level 2.';
+    const script = 'view R(3,4,20,18): picture attached to this result. Rendered view of region (3,4)-(20,18) attached.';
+    const ground = 'Ground view: 40 cells at level 1. Each piece of ground is 8 pixels square.';
+    said(1, map);
+    append(log, { kind: 'jobEnd', outcome: 'done', summary: 'done' });
+    append(log, { kind: 'order', text: 'second', mapContext: 'map' });
+    said(2, map);
+    said(3, region);
+    said(4, script);
+    said(5, ground);
+    for (let n = 6; n <= 13; n++) look(log, n);
+    const results = replay(log).flatMap((m) => (m.role === 'tool' ? m.results : []));
+    const dropped = results.filter((r) => r.image === undefined);
+    expect(dropped).toHaveLength(5);
+    for (const r of dropped) {
+      expect(r.content).not.toMatch(/ attached\.|attached to this result/);
+      expect(r.content).toMatch(/no longer sent/);
+    }
+    expect(results.filter((r) => r.image !== undefined).map((r) => r.content)).toEqual([6, 7, 8, 9, 10, 11, 12, 13].map((n) => `view ${n}`));
+  });
 });

@@ -144,15 +144,6 @@ export const BASE_SUPPORT = { fromLayer: 4, reach: 3, window: 3 } as const;
 export const CLEARANCE = { gateStripWidth: 3, gateStripDepth: 2, crossingEndSide: 3, gateMinArea: 4 } as const;
 
 /**
- * A house's door side (V-PLACE-DOOR). Measured out from the footprint side that carries the door,
- * along its whole length, the ground keeps the house's layer for `dropDepth` cells
- * before any drop below it (the sea and the map edge count as drops), and neither rises above it nor
- * holds water nearer than `riseDepth`. The depths, and water counting with higher ground, are the
- * owner's ruling from the game.
- */
-export const DOOR = { dropDepth: 1.5, riseDepth: 2.5 } as const;
-
-/**
  * The ground a landmark stands on. `grass`: every cell under its footprint is grass. `coast`: no cell
  * under it is grass, a cell along its landward edge (the footprint's north edge before any turn) is
  * land, and every cell along the opposite edge is open sea, so it reaches from the shore out over the
@@ -261,16 +252,18 @@ export const CHARACTER = {
  * Lengths are in cells and angles in degrees.
  */
 export const SCENE_VIEWS = {
-  /** First person: the lens at eye height, its field of view at half, plain and double zoom, and how far it tilts either way.
+  /** The lens the photo and the play view share: its field of view in degrees at half, plain and double zoom. */
+  lens: { half: 52, plain: 32, double: 16 },
+  /** First person: the lens at eye height, and how far it tilts either way.
    *  `arc` lays a teleport's arc: it leaves from `side` cells to the right of the way it is aimed,
    *  `ahead` along it and `up` over the feet, and comes down on the landing's figure at the share
    *  `onto` of its height. Here it leaves low beside the lens, which so sees it from its side, and
    *  comes down on the figure's head, so it never crosses the figure. */
-  photo: { eye: 1.3, fov: { half: 52, plain: 32, double: 16 }, tilt: 32, arc: { side: 0.3, ahead: 0.6, up: 0.85, onto: 1 } },
+  photo: { eye: 1.3, tilt: 32, arc: { side: 0.3, ahead: 0.6, up: 0.85, onto: 1 } },
   /** Third person: the camera rides one curve through three places behind the character and looks at `aim` above its feet.
    *  Its `arc` leaves the character's waist for the figure's. */
   play: {
-    aim: 1.3, fov: 32, low: { up: 0.5, back: 5.5 }, rest: { up: 4, back: 8.5 }, high: { up: 9.5, back: 9 },
+    aim: 1.3, low: { up: 0.5, back: 5.5 }, rest: { up: 4, back: 8.5 }, high: { up: 9.5, back: 9 },
     arc: { side: 0, ahead: 0.5, up: 0.875, onto: 0.5 },
   },
   /** The far look over the land: its tilt from level and its distance from the place looked at. */

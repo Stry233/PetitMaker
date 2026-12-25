@@ -19,6 +19,7 @@ import { deriveView } from '../../../agent/core/view/project-view';
 import { loadLog, saveLog } from '../../../agent/session/persist';
 import { composerRoute, submitComposer } from '../../../agent/core/loop/input/composer-routing';
 import type { SessionEvent, Oversight } from '../../../agent/core/types';
+import { atOnce } from '../../_support/at-once';
 
 const s = () => useEditorStore.getState();
 
@@ -248,7 +249,7 @@ describe('questions before building', () => {
     job.stop();
     await job.done;
 
-    const { log } = loadLog();
+    const { log } = atOnce(loadLog());
     expect(deriveView(log!).held).toEqual({ why: 'stopped', by: 'reload' });
     append(log!, { kind: 'resumed' });
     const again = await start(job.adapter, { log: log! });

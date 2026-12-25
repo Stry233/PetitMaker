@@ -7,6 +7,7 @@ import { TOUR_VERSION, recordTourOffered, takeVisitStart, tourSettled } from '..
 import { mapHeld } from '../../state/session/frame-pose';
 import { useEditorStore } from '../../state/store';
 import { startTour } from '../greetings/tour';
+import { liveTabMap, subscribeTabMap } from '../live/tab-map';
 
 /** Offers the tour once per version as the editor's session starts: the visit's start acts once a
  *  page, so a session installed again cannot start it again. A browser holding a saved map
@@ -35,16 +36,20 @@ function settleStartChoice(): void {
 /** Settles the question once no welcome tips stand and a map is open; returns the stop. */
 export function watchStartChoice(): () => void {
   if (!startChoiceOwed()) return () => {};
+  // A tab whose map another tab took over is asked once it has a map of its own again.
   const ready = (): boolean => {
     const s = useEditorStore.getState();
-    return !s.tourRunning && tourSettled() && s.gridState !== null;
+    return !s.tourRunning && tourSettled() && s.gridState !== null && liveTabMap().state().status !== 'paused';
   };
   if (ready()) { settleStartChoice(); return () => {}; }
   let off = (): void => {};
-  off = useEditorStore.subscribe(() => {
+  const settle = (): void => {
     if (!ready()) return;
     off();
     settleStartChoice();
-  });
+  };
+  const offStore = useEditorStore.subscribe(settle);
+  const offTab = subscribeTabMap(settle);
+  off = () => { offStore(); offTab(); };
   return () => off();
 }

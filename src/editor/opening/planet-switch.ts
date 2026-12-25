@@ -17,7 +17,7 @@ import { clearUnderLandmarks } from '../../tools/repair';
 import { cloneGridState } from '../../core/model/grid-model';
 import { announceArrival, transferArrival } from './arrival';
 import { currentEditor, editorPort, type EditorPort } from '../live/context';
-import { openThroughRepair } from './landmark-repair';
+import { landRepairNow, openThroughRepair } from './landmark-repair';
 import { newMap, transferMap, type TransferOutcome } from '../operations';
 
 /** What carrying the build reported, or null where the planet started over. */
@@ -134,19 +134,21 @@ export function planetPick({ entries, locale, here, chosenKey }: PickInputs): Pl
 /** Where the window stands: choosing the planet, or choosing how the map starts on it. */
 export type SwitchStep = 'pick' | 'start';
 
-/** What the window's footer offers on `step`: the main action's verb (switch to the pick, start it
- *  over, or go on to the ways to start where `offered` holds more than one), whether it is
- *  unavailable (starting over a map with nothing on it where flat ground is the planet's one start),
- *  and whether Export first stands beside it, which it does wherever the press would replace a build
- *  not yet exported. */
-export function switchFooter(f: { step: SwitchStep; offered: readonly StartChoice[]; startingOver: boolean; hasBuild: boolean; unsaved: boolean }): {
-  verb: 'switch' | 'start-over' | 'next'; disabled: boolean; exportFirst: boolean;
+/** What the window's footer offers on `step`: the main action's verb (a new map on the pick where
+ *  the browser keeps the map being left (`keeps`), else switch to the pick or start it over, or go
+ *  on to the ways to start where `offered` holds more than one), whether it is unavailable (the same
+ *  planet again for a map with nothing on it where flat ground is the planet's one start), and
+ *  whether Export first stands beside it, which it does on every step whose press makes the map. */
+export function switchFooter(f: {
+  step: SwitchStep; offered: readonly StartChoice[]; startingOver: boolean; hasBuild: boolean; keeps?: boolean;
+}): {
+  verb: 'new' | 'switch' | 'start-over' | 'next'; disabled: boolean; exportFirst: boolean;
 } {
   const asks = f.step === 'pick' && f.offered.length > 1;
   return {
-    verb: asks ? 'next' : f.startingOver ? 'start-over' : 'switch',
+    verb: asks ? 'next' : f.keeps ? 'new' : f.startingOver ? 'start-over' : 'switch',
     disabled: !asks && f.step === 'pick' && f.startingOver && !f.hasBuild,
-    exportFirst: !asks && f.unsaved && f.hasBuild,
+    exportFirst: !asks,
   };
 }
 
@@ -164,7 +166,10 @@ export function changePlanet(target: string | MapTemplate, start: StartChoice, s
   const store = useEditorStore.getState();
   if (store.planetSwitching) return false;
   store.setPlanetSwitching(true);
-  onAfterPaint(() => {
+  onAfterPaint(function settle() {
+    // A repair still landing lands whole first, so the build carried, and the map left, are whole.
+    const waited = landRepairNow();
+    if (waited) { void waited.then(settle); return; }
     let end: PlanetSwitchEnd = 'failed';
     try {
       end = switchPlanet(target, start);

@@ -196,7 +196,7 @@ describe('roads beneath supporting structures', () => {
     const json = serialize(state);
     const loaded = decodeSave(parseSave(JSON.parse(json), { template: state.template }));
     const cleared = clearUnderLandmarks(loaded, createDefaultRegistry());
-    expect(cleared).toEqual({ objects: 0, cells: 0, restored: 0 });
+    expect(cleared).toEqual({ objects: 0, cells: 0, restored: 0, cuts: 0 });
     expect(comparable(loaded)).toEqual(comparable(state));
     expect(createDefaultRegistry().validatePostStroke(loaded)).toEqual([]);
   });
@@ -229,7 +229,7 @@ describe('roads beneath supporting structures', () => {
     const decoded = await decodeMapPayload(await encodeMapPayload(state, null, { appVersion: 'roads-under', saveVersion: 1 }));
     const loaded = decodeSave(parseSave(toSaveFile(decoded.canonical, decoded.annotations, decoded.footprints), { template: state.template }));
     const cleared = clearUnderLandmarks(loaded, createDefaultRegistry());
-    expect(cleared).toEqual({ objects: 0, cells: 0, restored: 0 });
+    expect(cleared).toEqual({ objects: 0, cells: 0, restored: 0, cuts: 0 });
     expect(withoutIds(comparable(loaded))).toEqual(withoutIds(comparable(state)));
   });
 
@@ -239,7 +239,7 @@ describe('roads beneath supporting structures', () => {
     const result = await importFromRaster(code!.rgba, code!.width, code!.height);
     expect(result.ok).toBe(true);
     if (!result.ok || result.kind !== 'map') return;
-    expect(result.cleared).toEqual({ objects: 0, cells: 0, restored: 0 });
+    expect(result.cleared).toEqual({ objects: 0, cells: 0, restored: 0, cuts: 0 });
     expect(withoutIds(comparable(result.state))).toEqual(withoutIds(comparable(state)));
   });
 
@@ -255,7 +255,7 @@ describe('roads beneath supporting structures', () => {
       autosave.schedule(s.state);
       vi.advanceTimersByTime(AUTOSAVE_DEBOUNCE_MS);
       const restored = readRestorableAutosave();
-      expect(restored?.cleared).toEqual({ objects: 0, cells: 0, restored: 0 });
+      expect(restored?.cleared).toEqual({ objects: 0, cells: 0, restored: 0, cuts: 0 });
       expect(comparable(restored!.state)).toEqual(comparable(s.state));
       expect(restored!.history?.length).toBeGreaterThan(0);
       const back = exec(restored!.state);

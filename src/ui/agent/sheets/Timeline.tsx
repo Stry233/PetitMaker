@@ -24,7 +24,8 @@ import type { IconId } from '../parts/sprite';
 import { FIGURES, ONE_LINE, text } from '../parts/text';
 import { THOUGHT_LINE, ThoughtStream } from '../parts/ThoughtStream';
 import { RewindPoint } from './RewindPoint';
-import { Saw, StepChip } from './StepChip';
+import { Saw } from '../parts/Saw';
+import { StepChip } from './StepChip';
 import { Verdict } from './Verdict';
 
 /** The time column's width and the rail's, in px. */
@@ -109,7 +110,7 @@ export function Timeline({ beats, moving = false, helpers = [], rewind, onOpenHe
           <StepChip run={item.run} moving={moving} />
         </div>
       );
-      case 'look': return <div key={item.key} data-preview={discarding} style={fade}><Saw src={item.src} taken={item.taken} /></div>;
+      case 'look': return <div key={item.key} data-preview={discarding} style={fade}><Saw src={item.src} words={t('agent.op_view_alt')} testId="record-look" taken={item.taken} /></div>;
       case 'helper': {
         const helper = helpers.find((entry) => entry.callId === item.op.callId);
         if (!helper || !onOpenHelper) {

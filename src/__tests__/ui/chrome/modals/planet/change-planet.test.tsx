@@ -4,8 +4,8 @@
  * a saved planet offers, the ways a map can start on it, and the footer verb that names what the
  * press does.
  *
- * Two things it must never get wrong. Export first stands exactly while there are unexported edits
- * and the press would replace them. And the verb: it reports the way to start exactly as the visitor
+ * Two things it must never get wrong. Export first stands on every step whose press makes the map.
+ * And the verb: it reports the way to start exactly as the visitor
  * left it, and acts once.
  */
 import { afterPaint } from '../../../../../platform/async/after-paint';
@@ -28,6 +28,10 @@ import { jsonFile } from '../../../../_support/json-file';
 import { newMap } from '../../../../../editor/operations';
 import { transferPreviewOf } from '../../../../../tools/generation/run/planet-preview';
 import { currentEditor, editorPort } from '../../../../../editor/live/context';
+import { __setLiveMaps } from '../../../../../editor/live/tab-map';
+import { createMapLibrary } from '../../../../../io/storage/maps/map-library';
+import { memoryMapBackend } from '../../../../../io/storage/maps/map-backend';
+import { tabWorld } from '../../../../_support/tab-world';
 import { stopPlanetEditing } from '../../../../../editor/planet/planet-editing';
 import { createExecutor } from '../../../../../state/executor';
 import { installPictureRenderer } from '../../../../_support/picture-renderer';
@@ -81,8 +85,8 @@ const show = (props: Partial<React.ComponentProps<typeof ChangePlanetModal>> = {
 
 // By testid, not by name: while the transfer runs the button's label is the busy dots.
 const verb = () => screen.getByTestId('planet-switch') as HTMLButtonElement;
-// A preview crossfading out stays in the document until its fade ends.
-const previewName = () => screen.getAllByTestId('planet-preview-name').find((el) => !el.closest('[data-leaving]'))?.textContent;
+// The planet chosen in the list: its row is the pressed one, and its words are the planet's name.
+const chosenName = () => screen.getAllByRole('button', { pressed: true }).find((el) => !el.closest('[data-leaving]'))?.textContent;
 const flush = () => act(async () => { await afterPaint(); });
 const press = async () => { await act(async () => { fireEvent.click(verb()); await afterPaint(); }); };
 
@@ -145,20 +149,20 @@ describe('the planet list', () => {
     expect(within(here).getByRole('img', { name: 'Current planet' })).toBeTruthy();
     expect(here.getAttribute('aria-pressed')).toBe('true');
     expect(screen.getByTestId('planet-tafa').getAttribute('aria-current')).toBeNull();
-    expect(previewName()).toBe(HEXIA.name.en);
+    expect(chosenName()).toBe(HEXIA.name.en);
   });
 
   it('shows the chosen planet in the preview, with its chunk count', () => {
     world();
     show();
     fireEvent.click(screen.getByTestId('planet-tafa'));
-    expect(previewName()).toBe(TAFA.name.en);
+    expect(chosenName()).toBe(TAFA.name.en);
     expect(screen.getByTestId('planet-tafa').getAttribute('aria-pressed')).toBe('true');
     // A planet saved while the window is open joins the list.
     let bay!: PlanetEntry;
     act(() => { bay = saved(); });
     fireEvent.click(screen.getByTestId(`planet-${bay.entryId}`));
-    expect(previewName()).toBe('Bay');
+    expect(chosenName()).toBe('Bay');
     expect(screen.getAllByText(translateFor('en', 'planet.chunks', { w: 3, h: 2 })).length).toBeGreaterThan(0);
   });
 
@@ -225,7 +229,7 @@ describe('the planet list', () => {
     world(bay.template);
     show();
     expect(screen.getByTestId(`planet-${bay.entryId}`).getAttribute('aria-current')).toBe('true');
-    expect(previewName()).toBe('Bay');
+    expect(chosenName()).toBe('Bay');
   });
 });
 
@@ -253,7 +257,7 @@ describe('the preview tools', () => {
     await waitFor(() => expect(ok.disabled).toBe(false));
     fireEvent.click(ok);
     expect(listPlanets().map((e) => e.name)).toEqual(['Reef']);
-    expect(previewName()).toBe('Reef');
+    expect(chosenName()).toBe('Reef');
   });
 
   it('delete asks by name, removes the planet and falls back to the current planet', async () => {
@@ -265,7 +269,7 @@ describe('the preview tools', () => {
     fireEvent.click(card.getByRole('button', { name: 'Delete' }));
     expect(listPlanets()).toEqual([]);
     expect(screen.queryByTestId(`planet-${bay.entryId}`)).toBeNull();
-    expect(previewName()).toBe(HEXIA.name.en);
+    expect(chosenName()).toBe(HEXIA.name.en);
   });
 
   it('duplicate adds a copy and chooses it', () => {
@@ -274,7 +278,7 @@ describe('the preview tools', () => {
     show({ initialChosen: bay.entryId });
     fireEvent.click(screen.getByRole('button', { name: 'Duplicate' }));
     expect(listPlanets().map((e) => e.name)).toEqual(['Bay', 'Bay copy']);
-    expect(previewName()).toBe('Bay copy');
+    expect(chosenName()).toBe('Bay copy');
   });
 
   it('edit opens the planet editor on the chosen planet, and New planet on a new one', () => {
@@ -314,7 +318,7 @@ describe('the list follows each library write in the same render', () => {
     expect(screen.getByTestId(`planet-${cove.entryId}`).getAttribute('aria-pressed')).toBe('false');
     expect(screen.getByTestId('planet-hexia').getAttribute('aria-pressed')).toBe('true');
     expect(rowNames()).toEqual([HEXIA.name.en, TAFA.name.en, 'Cove']);
-    expect(previewName()).toBe(HEXIA.name.en);
+    expect(chosenName()).toBe(HEXIA.name.en);
   });
 
   it('renames, duplicates and imports into the list at once', async () => {
@@ -351,7 +355,7 @@ describe('importing a planet file', () => {
     show();
     await choose(writePlanetFile('Reef', planetFixture()));
     await waitFor(() => expect(listPlanets().map((e) => e.name)).toEqual(['Reef']));
-    expect(previewName()).toBe('Reef');
+    expect(chosenName()).toBe('Reef');
   });
 
   it('chooses the saved planet a file already holds, without adding it twice', async () => {
@@ -543,7 +547,7 @@ describe('the verb', () => {
       const logged = vi.spyOn(console, 'error').mockImplementation(() => {});
       act(() => { vi.runAllTimers(); });
       expect(logged).toHaveBeenCalledWith('[planet] switch failed', expect.objectContaining({ message: 'replay failed' }));
-      expect(toasts).toContainEqual(['Change a planet: this planet could not be opened', 'error']);
+      expect(toasts).toContainEqual([translateFor('en', 'planet.switch_failed'), 'error']);
       act(() => {});
       expect(verb().disabled).toBe(false);
       expect(windowOpen()).toBe(true);
@@ -731,7 +735,7 @@ describe('the start step', () => {
     expect(screen.getByRole('radiogroup', { name: 'Switch to Bay' })).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Back' }));
     expect(screen.getByTestId(`planet-${bay.entryId}`).getAttribute('aria-pressed')).toBe('true');
-    await waitFor(() => expect(previewName()).toBe('Bay'));
+    await waitFor(() => expect(chosenName()).toBe('Bay'));
   });
 
   it('counts every cell marked as not fitting on the kept build', async () => {
@@ -764,11 +768,11 @@ describe('the start step', () => {
 describe('Export first', () => {
   const offered = () => !!screen.queryByTestId('planet-export-first');
 
-  it('stands on the step whose press would replace a build not yet exported, whichever way it starts', () => {
+  it('stands on the step whose press makes the map, whichever way it starts, and not beside Next', () => {
     const w = world();
     paint(w.executor, 40);
     show();
-    // Next replaces nothing yet: the question comes with the next step.
+    expect(verb().textContent).toBe('Next');
     expect(offered()).toBe(false);
     fireEvent.click(verb());
     expect(offered()).toBe(true);
@@ -790,26 +794,57 @@ describe('Export first', () => {
     expect(offered()).toBe(true);
   });
 
-  it('stays away once the edits are exported, and returns when the map moves on', () => {
+  it('stands whether or not the map was exported', () => {
     const w = world();
     paint(w.executor, 40);
     act(() => { useEditorStore.getState().markExported(); });
     const view = show();
     fireEvent.click(verb());
-    expect(offered()).toBe(false);
+    expect(offered(), 'a map exported as it stands').toBe(true);
     view.unmount();
     paint(w.executor, 42);
     show();
     fireEvent.click(verb());
+    expect(offered(), 'a map edited since').toBe(true);
+  });
+
+  it('stands on a map nobody has touched, and its press opens the export of that map', () => {
+    world();
+    show();
+    fireEvent.click(verb());
+    expect(offered()).toBe(true);
+    fireEvent.click(screen.getByTestId('planet-export-first'));
+    expect(useEditorStore.getState().modals.share).toBe(true);
+    expect(useEditorStore.getState().shareTarget).toBe('keep');
+    act(() => { useEditorStore.getState().setModal('share', false); });
+  });
+
+  it('stands on a map with nothing on it whose planet has one start, beside a main action that takes no press', () => {
+    world(PLAIN());
+    show();
+    expect(verb().disabled).toBe(true);
     expect(offered()).toBe(true);
   });
 
-  it('stays away on a map nobody has touched', () => {
-    world();
+  it('stands where the browser keeps the map being left, beside a verb that names a new map on the open map\'s planet', () => {
+    __setLiveMaps(createMapLibrary(memoryMapBackend()), tabWorld().open().ports);
+    try {
+      const plain = PLAIN();
+      const w = world(plain);
+      paint(w.executor, 20, 15);
+      show();
+      expect(verb().textContent).toBe(translateFor('en', 'planet.new_map_on', { name: 'Bay' }));
+      expect(offered()).toBe(true);
+    } finally {
+      __setLiveMaps();
+    }
+  });
+
+  it('names the fresh start on the open map\'s planet where the browser keeps one map, which the press replaces', () => {
+    const w = world(PLAIN());
+    paint(w.executor, 20, 15);
     show();
-    expect(offered()).toBe(false);
-    fireEvent.click(verb());
-    expect(offered()).toBe(false);
+    expect(verb().textContent).toBe(translateFor('en', 'planet.start_over_on', { name: 'Bay' }));
   });
 
   it('closes this window and opens the export', () => {

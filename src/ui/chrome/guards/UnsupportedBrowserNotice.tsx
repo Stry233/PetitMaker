@@ -3,45 +3,40 @@
  * zoom the interface is measured against (`io/storage/browser-notice-facts.ts:browserNoticeDue`). Both
  * readings are guesses, so the notice only informs: nothing is blocked, and the dismissal is remembered.
  */
-import { useState, type CSSProperties } from 'react';
-import { AnimatePresence } from 'framer-motion';
+import { useState } from 'react';
 import { useT } from '../../../i18n/context';
 import { browserNoticeDue } from '../../../io/storage/browser-notice-facts';
 import { rememberBrowserNoticeSeen } from '../../../editor/greetings/visit-marks';
 import { activeTarget } from '../../../platform/build/deploy-targets';
-import { font } from '../../design/styles';
-import { roleFont } from '../../design/text-weight';
-import { NoticeAction, NoticeBar, NoticeLink } from '../notices/NoticeBar';
-
-const column: CSSProperties = { display: 'flex', flexDirection: 'column', gap: 6, minWidth: 0 };
-
-const title: CSSProperties = { ...roleFont('chip'), fontFamily: font.family };
-
-const actions: CSSProperties = { display: 'flex', flexWrap: 'wrap', gap: 8, marginTop: 2 };
+import { useLayoutShape } from '../../design/input-mode';
+import { NoticeShelf, ShelfFace, ShelfLink, ShelfPill } from '../notices/NoticeShelf';
+import { BROWSER_SHELF_DEPTH_VAR } from '../notices/toast-band';
 
 export function UnsupportedBrowserNotice() {
   const t = useT();
   const [show, setShow] = useState(browserNoticeDue);
   const downloads = activeTarget().browserDownloads;
+  const upright = useLayoutShape() === 'portrait';
+  // Upright the two links share a row and the answer takes one of its own under them.
+  const half = upright ? { flex: '1 1 0' } : undefined;
+
+  // The shelf stands until the answered notice has left it.
+  const [standing, setStanding] = useState(show);
 
   const dismiss = () => { rememberBrowserNoticeSeen(); setShow(false); };
 
+  if (!standing) return null;
+  // It holds the lower edge until it is answered; the notices that come and go stand over it.
   return (
-    <AnimatePresence>
-      {show && (
-        // Bottom, not top: the dev-build notice owns the top centre, and both can be up at once.
-        <NoticeBar role="status" data-testid="unsupported-browser-notice" edge="bottom" offset={16} align="stretch" stripe travel={12}>
-          <div style={column}>
-            <span style={title}>{t('browser.unsupported_title')}</span>
-            <span>{t('browser.unsupported_body')}</span>
-            <div style={actions}>
-              <NoticeLink href={downloads.chrome}>{t('browser.get_chrome')} ↗</NoticeLink>
-              <NoticeLink href={downloads.firefox}>{t('browser.get_firefox')} ↗</NoticeLink>
-              <NoticeAction style={{ whiteSpace: 'nowrap' }} onClick={dismiss}>{t('browser.dismiss')}</NoticeAction>
-            </div>
-          </div>
-        </NoticeBar>
-      )}
-    </AnimatePresence>
+    <NoticeShelf data-testid="browser-notice-shelf" depthVar={BROWSER_SHELF_DEPTH_VAR} onEmptied={() => setStanding(false)} items={show ? [{
+      id: 'browser', role: 'status',
+      face: (
+        <ShelfFace data-testid="unsupported-browser-notice" title={t('browser.unsupported_title')} text={t('browser.unsupported_body')}>
+          <ShelfLink href={downloads.chrome} style={half}>{t('browser.get_chrome')} ↗</ShelfLink>
+          <ShelfLink href={downloads.firefox} style={half}>{t('browser.get_firefox')} ↗</ShelfLink>
+          <ShelfPill answer style={upright ? { flex: '1 0 100%' } : undefined} onClick={dismiss}>{t('browser.dismiss')}</ShelfPill>
+        </ShelfFace>
+      ),
+    }] : []} />
   );
 }

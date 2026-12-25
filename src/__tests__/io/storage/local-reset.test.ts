@@ -5,19 +5,18 @@ import { __resetStorageGate } from '../../../platform/storage/storage-gate';
 
 // jsdom's localStorage descriptor is flaky under some node versions (see
 // key-storage.test.ts); stub a plain in-memory implementation.
+const storageOver = (held: Map<string, string>) => ({
+  getItem: (k: string) => held.get(k) ?? null,
+  setItem: (k: string, v: string) => void held.set(k, v),
+  removeItem: (k: string) => void held.delete(k),
+  clear: () => held.clear(),
+  key: (i: number) => [...held.keys()][i] ?? null,
+  get length() { return held.size; },
+});
 const mem = new Map<string, string>();
-vi.stubGlobal('localStorage', {
-  getItem: (k: string) => mem.get(k) ?? null,
-  setItem: (k: string, v: string) => void mem.set(k, v),
-  removeItem: (k: string) => void mem.delete(k),
-  clear: () => mem.clear(),
-});
-vi.stubGlobal('sessionStorage', {
-  getItem: () => null,
-  setItem: () => {},
-  removeItem: () => {},
-  clear: () => {},
-});
+const tabMem = new Map<string, string>();
+vi.stubGlobal('localStorage', storageOver(mem));
+vi.stubGlobal('sessionStorage', storageOver(tabMem));
 
 // Each test's wipe is followed by the reload that opens storage again.
 afterEach(() => __resetStorageGate());
@@ -37,6 +36,24 @@ describe('wipeLocalData', () => {
     expect(localStorage.getItem('petit-planet-autosave')).toBeNull();
     expect(localStorage.getItem('petit-planet-locale')).toBeNull();
     expect(localStorage.getItem('petit-planet-ui-zoom')).toBeNull();
+  });
+
+  it('[FILE-33] removes what the editor stored and nothing another tool keeps on the same origin', async () => {
+    const { wipeLocalData } = await import('../../../io/storage/local-reset');
+    const { autosave } = await import('../../../editor/live/autosave');
+    mem.clear();
+    tabMem.clear();
+    localStorage.setItem('petit-planet-locale', 'en');
+    localStorage.setItem('petit-planet-map-journal:m1', '{}');
+    localStorage.setItem('petit.navGestureHintSeen', '1');
+    sessionStorage.setItem('petit-planet-tab-map', 'm1');
+    localStorage.setItem('other-tool:save', 'a level a player finished');
+    sessionStorage.setItem('other-tool:tab', 'its own');
+
+    await wipeLocalData(autosave);
+
+    expect([...mem.keys()]).toEqual(['other-tool:save']);
+    expect([...tabMem.keys()]).toEqual(['other-tool:tab']);
   });
 });
 
@@ -173,14 +190,15 @@ describe('a database the browser does not confirm deleted', () => {
   type Answer = 'deleted' | 'failed' | 'blocked';
   const PAST_EVERY_DEADLINE_MS = 60_000;
 
-  /** An IndexedDB that answers the blueprint database's deletions as `answers` say, in turn, then
-   *  deletes it, and deletes every other database when asked; `asked` counts the blueprint database's. */
-  async function browserAnswering(answers: Answer[]) {
+  /** An IndexedDB that answers the deletions of `database` (the blueprint database unless named) as
+   *  `answers` say, in turn, then deletes it, and deletes every other database when asked; `asked`
+   *  counts that database's. */
+  async function browserAnswering(answers: Answer[], database: 'blueprints' | 'maps' = 'blueprints') {
     const { BROWSER_DATABASES } = await import('../../../platform/storage/prefs');
     const count = { asked: 0 };
     vi.stubGlobal('indexedDB', {
       deleteDatabase: (name: string) => {
-        const mine = name === BROWSER_DATABASES.blueprints;
+        const mine = name === BROWSER_DATABASES[database];
         if (mine) count.asked++;
         const how = (mine ? answers.shift() : undefined) ?? 'deleted';
         const req = { onsuccess: null as null | (() => void), onerror: null as null | (() => void), onblocked: null as null | (() => void) };
@@ -211,6 +229,22 @@ describe('a database the browser does not confirm deleted', () => {
     const { wipe } = await reset();
     expect(await wipe()).toBe(true);
     expect(count.asked).toBe(2);
+  });
+
+  it('[FILE-33] deletes the database of the saved maps with the others', async () => {
+    const count = await browserAnswering([], 'maps');
+    const { wipe } = await reset();
+    expect(await wipe()).toBe(true);
+    expect(count.asked).toBeGreaterThan(0);
+  });
+
+  it('[FILE-33] answers that data is left when the saved maps\' deletion stays blocked, as while another tab has a map open', async () => {
+    await browserAnswering(['blocked', 'blocked', 'blocked', 'blocked'], 'maps');
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    const { wipe } = await reset();
+    const wiping = wipe();
+    await vi.advanceTimersByTimeAsync(PAST_EVERY_DEADLINE_MS);
+    expect(await wiping).toBe(false);
   });
 
   it('[FILE-33] answers that data is left when a deletion stays blocked, and the command says so', async () => {

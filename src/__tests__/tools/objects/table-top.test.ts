@@ -7,8 +7,10 @@ import { world, type SpecWorld } from '../../spec/_world';
 import { CUP, RUNNER, TABLE, VASE, lendTableTraits } from '../../_support/table-top';
 import { flipGroup } from '../../../tools/objects';
 import { isLegalMap } from '../../../rules/legality';
-import { tableUnder } from '../../../state/objects/table-top';
-import type { MacroCoord, PlacedObject } from '../../../core/model/types';
+import { tableTopRect, tableUnder } from '../../../state/objects/table-top';
+import { tableTopPart } from '../../../core/model/catalog/traits';
+import { getAllItems } from '../../../state/catalog/catalog';
+import type { MacroCoord, PlacedObject, Rotation } from '../../../core/model/types';
 import { runs, steps } from '../../_support/property';
 
 lendTableTraits();
@@ -93,6 +95,28 @@ describe('a table carries what stands on it', () => {
     for (const id of [vase, runner, cup]) expect(onTable(w, id, table)).toBe(true);
     expect(w.undo()).toBe(true);
     expect(w.fingerprint()).toBe(before);
+  });
+
+  it('through every flip where its top is part of its footprint, what stands on it keeping its place on the top', () => {
+    // The catalog's own table of that kind: its art never mirrors, so its clear part lies where its facing puts it.
+    const part = getAllItems().find((i) => tableTopPart(i));
+    expect(part, 'the catalog holds a table whose top is part of its footprint').toBeDefined();
+    for (const rotation of [0, 90, 180, 270] as Rotation[]) {
+      for (const flip of [{ mirror: true, quarters: 0 }, { mirror: false, quarters: 2 }, { mirror: true, quarters: 2 }] as const) {
+        const w = world();
+        const ground = w.openGround(8, 8);
+        const stood = w.place(part!.id, ground.x + 3, ground.y + 3, { rotation }).id!;
+        const top = tableTopRect(w.object(stood)!);
+        const rider = w.place(VASE, top.x, top.y).id!;
+        const before = w.fingerprint();
+        const said = `turned ${rotation}, flipped ${JSON.stringify(flip)}`;
+        expect(flipGroup(w.sandbox.executor, w.state, [stood], flip).moved, said).toBe(2);
+        expect(onTable(w, rider, stood), said).toBe(true);
+        expect(isLegalMap(w.state, w.sandbox.kit.registry), said).toBe(true);
+        expect(w.undo(), said).toBe(true);
+        expect(w.fingerprint(), said).toBe(before);
+      }
+    }
   });
 
   it('away when the table is deleted, and back with one undo', () => {

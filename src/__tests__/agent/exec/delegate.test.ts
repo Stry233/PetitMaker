@@ -9,7 +9,7 @@ import type { DelegateOpts } from '../../../agent/exec/hand-over';
 import { jobLoopDeps } from '../../../agent/exec/job-deps';
 import { wireSchemas } from '../../../agent/tools';
 import { createScriptedAdapter, type ScriptedTurn } from '../../_support/agent/scripted-adapter';
-import { loadScriptEngine } from '../../_support/agent/script-engine';
+import { loadScriptEngine, reachWait } from '../../_support/agent/script-engine';
 import { append, createLog, eventsOf } from '../../../agent/core/log';
 import type { SessionLog } from '../../../agent/core/log';
 import { answerGate } from '../../../agent/core/loop/input/gates';
@@ -36,7 +36,8 @@ import { regionTokens } from '../../../agent/tools/reading/serialize';
 import { fillTokens } from '../../../core/base/text';
 
 /** Drains the microtask queue: scripted turns resolve through promise chains alone (no timers), so
- *  fifty `await`s run a child job up to its next blocking wait (an open gate). */
+ *  fifty `await`s run a child job up to its next blocking wait (an open gate). A script's kit work
+ *  yields to timers, so a case that runs one waits with `reachWait`. */
 async function flush(): Promise<void> {
   for (let i = 0; i < 50; i++) await Promise.resolve();
 }
@@ -423,7 +424,7 @@ describe('exec/executor: delegate_task', () => {
     const executor = createExecutor(deps, { delegate });
 
     const resultPromise = executor.execute({ callId: 'd4', name: 'delegate_task', args: brief() });
-    await flush();
+    await reachWait(parentLog, resultPromise);
     const mirrored = eventsOf(parentLog).find((e): e is Extract<SessionEvent, { kind: 'gateAsked' }> => e.kind === 'gateAsked');
     expect(mirrored?.summary).toContain(translate(toolVerbKey('draw_area')));
     expect(exec.historyDepth()).toBe(before);
@@ -446,10 +447,12 @@ describe('exec/executor: delegate_task', () => {
     const asked = () => eventsOf(parentLog).filter((e): e is Extract<SessionEvent, { kind: 'gateAsked' }> => e.kind === 'gateAsked');
 
     const job = runJob(parentLog, loopDeps);
-    await flush();
+    await reachWait(parentLog, job);
     expect(asked()).toHaveLength(1);
-    answerGate(parentLog, asked()[0]!.gateId, 'allow');
-    await flush();
+    const handOver = asked()[0]!.gateId;
+    answerGate(parentLog, handOver, 'allow');
+    // The script's clearing runs on a later turn of the event loop: the job ends, or a second question stands.
+    await reachWait(parentLog, job, handOver);
     expect(asked()).toHaveLength(1);
     expect(await job).toBe('done');
   });

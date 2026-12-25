@@ -15,7 +15,7 @@ import { useEditorStore } from '../../../state/store';
 import { useLayoutShape, useTouchMode } from '../../design/input-mode';
 import { useGreetings } from '../../session/readings/use-greetings';
 import { useFullscreen } from '../../primitives/media/use-fullscreen';
-import { entersImmersiveItself } from '../../../platform/device/installed-immersive';
+import { entersImmersiveItself } from '../../../platform/device/install/installed-immersive';
 import { SpeechBubble } from './SpeechBubble';
 import { brushHintOwed, markBrushHintSeen, menuBubble, subscribeBrushHint } from '../../../state/onboarding/greetings';
 import { useShelfBrushStanding } from '../../session/standings/shelf-brush-standing';

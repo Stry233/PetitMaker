@@ -171,7 +171,7 @@ export const teamGrid: CSSProperties = {
   gap: 8,
 };
 
-// The whole card is the link.
+// The whole card is the link, where the member has a page to open.
 export const memberCard: CSSProperties = {
   display: 'flex',
   flexDirection: 'column',

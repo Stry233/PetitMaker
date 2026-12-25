@@ -56,7 +56,7 @@ export function ConfirmationContent({
       )}
       <div style={{ display: 'flex', justifyContent: 'flex-end', alignItems: 'stretch', gap: 8, minHeight: CONFIRM_ACTION_HEIGHT, flex: 'none' }}>
         {busy ? <Spinner size={22} color={skin.ink} /> : <>
-          {alternativeAction && <ActionButton appearance="tertiary" hoverFill={skin.inset} style={{ ...choiceStyle, marginInlineEnd: 'auto' }} onClick={alternativeAction.onClick}>{alternativeAction.label}</ActionButton>}
+          {alternativeAction && <ActionButton appearance="tertiary" style={{ ...choiceStyle, marginInlineEnd: 'auto' }} onClick={alternativeAction.onClick}>{alternativeAction.label}</ActionButton>}
           <ActionButton appearance="secondary" data-testid={cancelTestId} autoFocus={!!alternativeAction} style={buttonStyle} onClick={onCancel}>{cancelLabel}</ActionButton>
           <ActionButton appearance="primary" data-testid={confirmTestId} disabled={confirmDisabled} style={buttonStyle} onClick={onConfirm}>{confirmLabel}</ActionButton>
         </>}

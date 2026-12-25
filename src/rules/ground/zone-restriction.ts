@@ -22,16 +22,17 @@ import {
   type ValidationError,
 } from '../../core/model/types';
 import { getCell, clearsTerrain, commandGrid } from '../../core/model/grid-model';
-import { cellKey } from '../../core/grid/rect';
+import { cellKey, type Rect } from '../../core/grid/rect';
 import { BUILDABLE_ZONES, SAND_ZONE, UNBUILDABLE_ZONES, groundZone, isBuildableZone, isSandZone, zoneName } from '../../core/game/zones';
 import { groundZonesOf } from '../../core/model/catalog/traits';
 import { getCatalogItem } from '../../state/catalog/catalog';
-import { landmarkSpec } from '../../core/game/profile';
+import { GRIDS, HALF_GRID, landmarkSpec } from '../../core/game/profile';
 import { landmarkGroundHolds } from '../../core/model/planet/landmarks';
 import { getPlacedObjectSize } from '../../state/objects/object-geometry';
 import { tableUnder } from '../../state/objects/table-top';
 import { footprintCells } from '../../core/grid/footprint';
-import { evidenceOn } from '../../core/grid/grids';
+import { evidenceOn, gridCellsUnder } from '../../core/grid/grids';
+import { rimGrassQuarters, rimSandQuarters } from '../../core/model/planet/shore';
 import { definePreRule } from '../define';
 
 function extractCells(cmd: Command): MacroCoord[] {
@@ -77,12 +78,31 @@ export function paintBleedsOffBuildable(state: Pick<GridState, 'cells'>, coord: 
   }, coord);
 }
 
+/** Whether every quarter cell under `rect` is ground the item may take: a quarter of a grass cell or one
+ *  `rimGrassQuarters` gives to the grass, and with `sand` a quarter of a sand cell or one `rimSandQuarters`
+ *  gives to the sand. A footprint on half steps reaches onto the shore rim this way. */
+function standsOnQuarters(state: Pick<GridState, 'cells'>, rect: Rect, sand: boolean): boolean {
+  const zoneAt = (x: number, y: number) => getCell(state.cells, x, y)?.zone;
+  const sandAt = (x: number, y: number): boolean => {
+    const cell = getCell(state.cells, x, y);
+    return cell != null && isSandZone(groundZone(cell));
+  };
+  const quarters = gridCellsUnder(GRIDS[HALF_GRID], rect);
+  return quarters.length > 0 && quarters.every((quarter) => {
+    const x = Math.floor(quarter.x / 2), y = Math.floor(quarter.y / 2);
+    const i = quarter.x - 2 * x, j = quarter.y - 2 * y;
+    if (isBuildableZone(zoneAt(x, y)) || (sand && sandAt(x, y))) return true;
+    const bit = 1 << (j * 2 + i);
+    return (rimGrassQuarters(zoneAt, x, y) & bit) !== 0 || (sand && (rimSandQuarters(zoneAt, sandAt, x, y) & bit) !== 0);
+  });
+}
+
 const SAND = zoneName(SAND_ZONE);
 const UNBUILDABLE = UNBUILDABLE_ZONES.join('/');
 
 export const zoneRestrictionRule = definePreRule({
   id: 'V-ZONE-01',
-  description: `Build only on ${BUILDABLE_ZONES} zone. ${UNBUILDABLE.charAt(0).toUpperCase()}${UNBUILDABLE.slice(1)} reject all edits, except that an item whose groundZones trait allows ${SAND} may also stand wholly on ${SAND}; a footprint may cross from ${BUILDABLE_ZONES} to ${SAND} only when the trait allows the crossing. An item standing on a table is judged by the table under it.`,
+  description: `Build only on ${BUILDABLE_ZONES} zone. ${UNBUILDABLE.charAt(0).toUpperCase()}${UNBUILDABLE.slice(1)} reject all edits, except that an item whose groundZones trait allows ${SAND} may also stand wholly on ${SAND}; a footprint may cross from ${BUILDABLE_ZONES} to ${SAND} only when the trait allows the crossing. The ${BUILDABLE_ZONES} reaches half a cell onto the shore rim: a quarter of a rim cell counts as ${BUILDABLE_ZONES} where a ${BUILDABLE_ZONES} cell touches the quarter's nearest corner, so a footprint on half cells may cover it, and a footprint on whole cells never stands on a rim cell. Where the trait allows the crossing, a quarter of a rim cell that no ${BUILDABLE_ZONES} cell gives to the ${BUILDABLE_ZONES} counts as ${SAND} where a ${SAND} cell touches its nearest corner, so such an item may stand anywhere on the rim between ${BUILDABLE_ZONES} and ${SAND}, and only the sea stops it; a landmark is read cell by cell and never reaches the rim. An item standing on a table is judged by the table under it.`,
   // Not RemoveObject: removal must always succeed, whatever the zone under the object. Gated by zone,
   // an object standing on non-grass could never be cleared — stuck in state and rendered forever.
   appliesTo: [CommandType.PaintTerrain, CommandType.EraseTerrain, CommandType.PlaceObject],
@@ -123,6 +143,12 @@ export const zoneRestrictionRule = definePreRule({
       if (errors.length === 0 && grass > 0 && sand > 0 && !zones.acrossBoundary) {
         errors.push(fail('error.across_zone_boundary', evidenceOn(commandGrid(cmd), footprint)));
       }
+      // Read cell by cell the footprint is refused; read quarter by quarter it may stand on grass, or on
+      // grass and sand where the item may cross between them. A landmark keeps the first reading, the one
+      // its planet's template is held to wherever it is stored.
+      const body = { x: cmd.object.position.x, y: cmd.object.position.y, w, h };
+      const across = zones.onSand && zones.acrossBoundary;
+      if (errors.length > 0 && !landmark && zones.onGrass && standsOnQuarters(state, body, across)) return [];
       return errors;
     }
 

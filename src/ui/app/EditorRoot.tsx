@@ -27,10 +27,11 @@ import { installEditorSession } from '../../editor/session/install';
 import { SUPPORTS_ASSISTANT } from '../../platform/build/edition';
 import { assistantJobRunning, clearAssistantSession, surfaces, watchPairAddress, watchRestoredSession } from './edition-surfaces';
 import { handEditionSurfaces } from '../shell/handed-surfaces';
-import { installInstalledImmersive } from '../../platform/device/installed-immersive';
+import { installInstalledImmersive } from '../../platform/device/install/installed-immersive';
 import { seconds } from '../design/motion';
 import { UiZoomShortcut } from './use-ui-zoom-shortcut';
 import { handoffShift, HandoffStageProvider, type HandoffStage } from '../session/standings/splash-handoff';
+import { MapHold } from '../chrome/guards/MapHold';
 
 // The frame ranks below what it docks and opens, so its root hands it the edition's surfaces as it loads.
 handEditionSurfaces(surfaces);
@@ -88,6 +89,7 @@ export function EditorRoot({ dockRef, splashActive, plane, beforeToasts, notices
   const content = (
     <>
       <Shell splashActive={splashActive}>{children}</Shell>
+      <MapHold />
       {beforeToasts}
       <ToastContainer />
       <CurveHandles />

@@ -10,10 +10,13 @@ vi.mock('../../../io/export/run/blueprint-image', async (original) => {
   const real = await original<typeof import('../../../io/export/run/blueprint-image')>();
   return {
     ...real,
-    renderBlueprintImages: vi.fn(async (request: Parameters<typeof real.renderBlueprintImages>[0]) => request.records.map((r) => ({
-      blob: new Blob([new Uint8Array([1])], { type: 'image/png' }), width: 1, height: 1,
-      records: [r], carriesCode: request.options.preset === 'share', omitted: [], codeDense: false,
-    }))),
+    renderBlueprintImages: vi.fn(async (request: Parameters<typeof real.renderBlueprintImages>[0]) => ({
+      images: request.records.map((r, index) => ({
+        blob: new Blob([new Uint8Array([1])], { type: 'image/png' }), width: 1, height: 1, index,
+        records: [r], carriesCode: request.options.preset === 'share', omitted: [],
+      })),
+      missing: [],
+    })),
   };
 });
 const download = vi.hoisted(() => ({ downloadBlob: vi.fn() }));

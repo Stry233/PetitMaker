@@ -1,16 +1,22 @@
-import { forwardRef, useEffect, useReducer, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { forwardRef, useEffect, useState, type CSSProperties, type ReactNode, type RefObject } from 'react';
 import { LoadingDots } from '../marks/LoadingDots';
-import { ProgressRing } from '../marks/ProgressRing';
-import { motion, useReducedMotionConfig, type HTMLMotionProps, type TargetAndTransition, type Transition } from 'framer-motion';
-import { followToward, frameDt } from '../../design/motion';
+import { ReadingRing } from '../marks/ProgressRing';
+import { motion, press, type HTMLMotionProps, type TargetAndTransition, type Transition, type Variant } from 'framer-motion';
 import { cursors, UNAVAILABLE, type InteractionProfile } from '../../design/styles';
 import { useHover, useInteractionProfiles, useTouchMode } from '../../design/input-mode';
 import { TouchReach } from './TouchReach';
-import { useInWindow } from '../window/Window';
-import { windowFooterGhost, windowFooterPrimary, windowFooterTertiary, windowPrimary } from '../../design/window-skin';
+import { useInWindow } from '../window/window-parts';
+import { skin, windowFooterGhost, windowFooterPrimary, windowFooterTertiary, windowPrimary } from '../../design/window-skin';
 import { hoverFillMotion, reportStyleFill } from './hover-fill';
 
 const appearances = { plain: {}, primary: windowFooterPrimary, secondary: windowFooterGhost, tertiary: windowFooterTertiary, centered: windowPrimary };
+/** The hover fill an appearance brings, where a caller names none: the tertiary's clear face tints to the inset. */
+const appearanceHover: Partial<Record<keyof typeof appearances, string>> = { tertiary: skin.inset };
+
+/** The variant labels a grouped `ActionButton` or a `PressGroup` runs: at rest, under a hover (PC mode
+ *  only) and while pressed. A descendant declaring `variants` of these names answers the same hover and
+ *  press, on the profile's transition unless it states its own. */
+export type PressVariants = { rest?: Variant; hover?: Variant; press?: Variant };
 
 export interface ActionButtonProps extends Omit<HTMLMotionProps<'button'>, 'whileHover' | 'whileTap'> {
   appearance?: keyof typeof appearances;
@@ -25,20 +31,27 @@ export interface ActionButtonProps extends Omit<HTMLMotionProps<'button'>, 'whil
   unavailable?: boolean;
   /** Where the dimming is drawn: on the button, or by the caller on a part of its drawing. */
   dim?: 'self' | 'caller';
-  /** What a hover tints the fill to. The resting fill then comes from `fill` or the appearance (`hover-fill.ts`);
+  /** What a hover tints the fill to, by default the appearance's own (`appearanceHover`). The resting fill then comes from `fill` or the appearance (`hover-fill.ts`);
    *  one in `style` is still drawn, and development builds report it. */
   hoverFill?: string;
   /** The resting fill a hover returns to, written as Framer's `animate` (replacing any passed). */
   fill?: string;
   /** How `fill` changes: a registry motion through `useTransition`. */
   fillTransition?: Transition;
+  /** Descendants join the button's hover and press: the profile runs as the `PressVariants` labels,
+   *  which a descendant's `variants` answer. */
+  group?: boolean;
+  /** A part inside the button whose presses are its own, such as a picture that pans: a press starting
+   *  there leaves the button unpressed, and its click still reaches `onClick`, which tells them apart. */
+  pressApart?: RefObject<HTMLElement | null>;
 }
 
 /** Layout and action order belong to the surface; input feedback and unavailable states belong here. */
 export const ActionButton = forwardRef<HTMLButtonElement, ActionButtonProps>(function ActionButton({
   appearance = 'plain', interaction = 'action', busy = false, progress, disabled = false, unavailable: refusing, dim = 'self',
-  hoverFill, fill, fillTransition, style, onClick, children, ...props
+  hoverFill, fill, fillTransition, group = false, pressApart, style, onClick, children, ...props
 }, ref) {
+  hoverFill ??= appearanceHover[appearance];
   const refused = !busy && (disabled || !!refusing);
   const unavailable = busy || refused;
   const profile = useInteractionProfiles()[interaction];
@@ -59,11 +72,20 @@ export const ActionButton = forwardRef<HTMLButtonElement, ActionButtonProps>(fun
   const filled = owned ? hoverFillMotion({ fill: resting, hoverFill, transition: fillTransition }) : null;
   // A finger never hovers, so touch mode drops the hover fill with the profile's hover growth.
   const hover: TargetAndTransition | undefined = useHover({ ...profile.whileHover, ...filled?.whileHover });
-  return <motion.button {...profile} {...props} {...(filled ? { initial: filled.initial, animate: filled.animate } : {})} ref={ref} type={props.type ?? 'button'}
+  const tap: TargetAndTransition | undefined = 'whileTap' in profile ? profile.whileTap : undefined;
+  usePressApart(pressApart);
+  // Grouped, the same targets run as labels, which descendants inherit; the press label stands even
+  // where the profile draws no press, so a key's press still presses what the button groups.
+  const grouped: HTMLMotionProps<'button'> | null = group ? {
+    initial: props.initial ?? false,
+    animate: props.animate ?? 'rest',
+    variants: { rest: filled?.animate ?? {}, hover: hover ?? {}, press: tap ?? {} } satisfies PressVariants,
+  } : null;
+  return <motion.button {...profile} {...props} {...(filled ? { initial: filled.initial, animate: filled.animate } : {})} {...grouped} ref={ref} type={props.type ?? 'button'}
     disabled={!busy && disabled} aria-busy={busy || props['aria-busy']}
     aria-disabled={busy || (refusing ?? props['aria-disabled'])}
-    whileHover={unavailable ? undefined : hover}
-    whileTap={unavailable || !('whileTap' in profile) ? undefined : profile.whileTap}
+    whileHover={unavailable || !hover ? undefined : group ? 'hover' : hover}
+    whileTap={unavailable ? undefined : group ? 'press' : tap}
     onClick={unavailable ? undefined : onClick}
     style={owned ? undrawn : drawn}>
     {/* The label stands in one span busy or not, so turning busy never removes a text node, which a
@@ -71,36 +93,46 @@ export const ActionButton = forwardRef<HTMLButtonElement, ActionButtonProps>(fun
     <span style={{ display: 'contents', ...(busy ? { visibility: 'hidden' } : null) }}>{children as ReactNode}</span>
     {busy && (
       <span aria-hidden style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-        {progress ? <BusyRing read={progress} /> : <LoadingDots color="currentColor" />}
+        {progress
+          ? <ReadingRing read={progress} size={BUSY_RING_PX} color="currentColor" trackColor="color-mix(in srgb, currentColor 30%, transparent)" />
+          : <LoadingDots color="currentColor" />}
       </span>
     )}
     {reach && <TouchReach />}
   </motion.button>;
 });
 
+/** Keeps presses that start on `part` from pressing the motion ancestors around it, by Framer's own
+ *  claim (`propagate={{ tap: false }}`): the part's press takes the event first, and the event still
+ *  reaches every listener. */
+function usePressApart(part: RefObject<HTMLElement | null> | undefined): void {
+  useEffect(() => {
+    const el = part?.current;
+    if (!el) return undefined;
+    const focusable = el.hasAttribute('tabindex');
+    const release = press(el, () => undefined, { stopPropagation: true });
+    // `press` makes its element a tab stop, which a part of a button must not be.
+    if (!focusable) el.removeAttribute('tabindex');
+    return release;
+  }, [part]);
+}
+
+/** The hover and press of a card whose face holds more than one control, since a button holds no
+ *  button: the group runs the profile's `PressVariants` for everything inside it, growing under a hover
+ *  and pressing with a press that starts on any control in it. A control whose press is its own passes
+ *  Framer's `propagate={{ tap: false }}`; the card's own button joins with `group` and the profile
+ *  `still`, so a key's press on it presses the group. */
+export const PressGroup = forwardRef<HTMLDivElement, Omit<HTMLMotionProps<'div'>, 'whileHover' | 'whileTap' | 'variants'> & {
+  interaction?: InteractionProfile;
+}>(function PressGroup({ interaction = 'action', ...props }, ref) {
+  const profile = useInteractionProfiles()[interaction];
+  const hover = useHover('hover' as const);
+  const variants: PressVariants = { rest: {}, hover: profile.whileHover ?? {}, press: 'whileTap' in profile ? profile.whileTap : {} };
+  // Framer makes an element with a press a tab stop; the group's controls are the stops, so it takes none.
+  return <motion.div ref={ref} tabIndex={-1} transition={profile.transition} {...props} initial={false} animate="rest"
+    variants={variants} whileHover={hover} whileTap="press" />;
+});
+
 /** A busy button's ring, about a line of its label across, in its label's colour. */
 const BUSY_RING_PX = 18;
 
-/** The ring a busy button shows for `read`, its arc following the reading on `button.progress.ring`
- *  and landing on it at once under reduced motion; it redraws only when the arc has moved. */
-function BusyRing({ read }: { read: (now: number) => number }) {
-  const reduced = useReducedMotionConfig() === true;
-  const [, redraw] = useReducer((n: number) => n + 1, 0);
-  const arc = useRef(read(performance.now()));
-  useEffect(() => {
-    let frame = 0;
-    let last: number | undefined;
-    let drawn = arc.current.toFixed(3);
-    const tick = (at: number) => {
-      const target = read(performance.now());
-      arc.current = reduced ? target : followToward(arc.current, target, frameDt(last, at), 'button.progress.ring');
-      last = at;
-      const now = arc.current.toFixed(3);
-      if (now !== drawn) { drawn = now; redraw(); }
-      frame = requestAnimationFrame(tick);
-    };
-    frame = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(frame);
-  }, [read, reduced]);
-  return <ProgressRing value={arc.current} size={BUSY_RING_PX} color="currentColor" trackColor="color-mix(in srgb, currentColor 30%, transparent)" />;
-}

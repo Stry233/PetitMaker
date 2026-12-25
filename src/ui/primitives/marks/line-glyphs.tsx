@@ -53,7 +53,12 @@ export const HeartIcon = ({ size }: { size?: number }) => (
   <Glyph size={size}><path d="M12 20 4.5 12.5a5 5 0 0 1 7.5-6.6 5 5 0 0 1 7.5 6.6z" /></Glyph>
 );
 
-/** An arrow leaving a box: this opens somewhere outside the app. */
+/** An arrow coming into a box: this opens here, in place of what stands here now. */
+export const OpenHereIcon = ({ size }: { size?: number }) => (
+  <Glyph size={size}><path d="M11 8.5V13h4.5M19.5 4.5 11 13" /><path d="M17.5 13.5V18a1.5 1.5 0 0 1-1.5 1.5H6A1.5 1.5 0 0 1 4.5 18V8A1.5 1.5 0 0 1 6 6.5h4.5" /></Glyph>
+);
+
+/** An arrow leaving a box: this opens somewhere outside the app, or outside this tab of it. */
 export const ExternalLinkIcon = ({ size }: { size?: number }) => (
   <Glyph size={size}><path d="M14 4.5h5.5V10M19.5 4.5 11 13" /><path d="M17.5 13.5V18a1.5 1.5 0 0 1-1.5 1.5H6A1.5 1.5 0 0 1 4.5 18V8A1.5 1.5 0 0 1 6 6.5h4.5" /></Glyph>
 );
@@ -93,13 +98,13 @@ export const VideoIcon = () => <Glyph><rect x="3.5" y="6.5" width="12" height="1
 
 export const PlayIcon = ({ size }: { size?: number }) => <Glyph size={size}><path d="M8 5.5v13l10.5-6.5z" /></Glyph>;
 
-export const PlusIcon = ({ size }: { size?: number }) => <Glyph size={size}><path d="M12 5v14M5 12h14" /></Glyph>;
+export const PlusIcon = ({ size, bold }: { size?: number; bold?: boolean }) => <Glyph size={size} bold={bold}><path d={bold ? 'M12 6.5v11M6.5 12h11' : 'M12 5v14M5 12h14'} /></Glyph>;
 
 /** The plus's crossbar alone: take away. */
 export const MinusIcon = ({ size, bold }: { size?: number; bold?: boolean }) => <Glyph size={size} bold={bold}><path d={bold ? 'M6.5 12h11' : 'M5 12h14'} /></Glyph>;
 
 /** A cross: close the window. */
-export const CloseIcon = ({ size }: { size?: number }) => <Glyph size={size}><path d="M6 6l12 12M18 6 6 18" /></Glyph>;
+export const CloseIcon = ({ size, bold }: { size?: number; bold?: boolean }) => <Glyph size={size} bold={bold}><path d="M6 6l12 12M18 6 6 18" /></Glyph>;
 
 export const BackIcon = ({ size }: { size?: number }) => <Glyph size={size}><path d="M14.5 5 7.5 12l7 7" /></Glyph>;
 
@@ -179,6 +184,11 @@ export const CameraIcon = ({ size }: { size?: number }) => (
     <rect x="2.6" y="6.8" width="18.8" height="13.2" rx="3.2" />
     <circle cx="12" cy="13.4" r="3.5" {...solid} />
   </MassGlyph>
+);
+
+/** A frame with a sun over a hill: a picture. */
+export const PictureIcon = ({ size }: { size?: number }) => (
+  <Glyph size={size}><rect x="3.5" y="4.5" width="17" height="15" rx="3" /><circle cx="9" cy="9.8" r="1.4" /><path d="M4.5 17l4.6-4.2 3 2.6 3.4-3.9 4 4.5" /></Glyph>
 );
 
 /** A playing piece: the character one plays as. */

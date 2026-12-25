@@ -18,6 +18,10 @@ export function roadSurfaceTiles(state: GridState): PlacedObject[] {
 /** Whole cells on the map. */
 interface Step { x: number; y: number }
 
+/** The eight cells round a cell: a road's edge bands and corners are narrower than a cell, so these
+ *  are every tile that shapes what a tile shows in its own cell. */
+const AROUND: readonly (readonly [number, number])[] = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, 1], [1, -1], [-1, -1]];
+
 /**
  * The frame a road ghost's surface is built in. A ghost that moved a whole number of cells keeps
  * each tile's frame cell, so everything keyed on a tile's cell (regions, band windows, a view's
@@ -28,12 +32,14 @@ export class RoadGhostFrame {
   private homes = new Map<string, Step>();
 
   /**
-   * A road ghost's surface: `tiles` on a copy of `live` holding them and the map's road tiles beside
-   * them, so a ghost tile joining a road draws joined rather than as an end, the lookup it reads (its
-   * own tiles first, then the map's roads, for the cuts of the tiles at its edge), and those
-   * neighbours on the map, whose part of the surface draws again in their own art (which phases at
-   * the map origin) and never takes a refused ghost's tint. The copy and the lookup are in frame
-   * cells: a tile at frame cell `c` lies on the map at `c + origin`.
+   * A road ghost's surface: `tiles` on a copy of `live` holding them and the map's road tiles round
+   * them, at their sides and corners, so each ghost tile's own cell is built as the placed tile's
+   * would be (joined where it joins a road, an inner tile inside its own surface), the lookup it
+   * reads (its own tiles first, then the map's roads, for the cuts of the tiles at its edge), and
+   * those neighbours on the map. A view draws the surface in the ghost's own cells only: a
+   * neighbour is an end of the copy where the map's road goes on, so its cell would show an edge
+   * the map does not have. The copy and the lookup are in frame cells: a tile at frame cell `c`
+   * lies on the map at `c + origin`.
    */
   ghost(
     live: GridState, tiles: readonly PlacedObject[], version: number,
@@ -42,7 +48,7 @@ export class RoadGhostFrame {
     const seen = new Set(tiles.map((t) => t.id));
     const beside: PlacedObject[] = [];
     for (const t of tiles) {
-      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const) {
+      for (const [dx, dy] of AROUND) {
         const near = map(t.position.x + dx, t.position.y + dy);
         if (near && !seen.has(near.id)) { seen.add(near.id); beside.push(near); }
       }
@@ -68,6 +74,7 @@ export class RoadGhostFrame {
       if (!copy) { copy = framed(road); far.set(road, copy); }
       return copy;
     };
+    roads.uncut = map.uncut;
     return { state, roads, beside, origin };
   }
 

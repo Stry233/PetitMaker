@@ -11,13 +11,13 @@
  * nothing again).
  */
 import { hasWebGL2, warmTier, type WarmTier } from '../../../platform/device/device-quality';
-import { SUPPORTS_VIDEO_IMPORT } from '../../../platform/build/edition';
+import { KEEPS_SEVERAL_MAPS, SUPPORTS_VIDEO_IMPORT } from '../../../platform/build/edition';
 import { loadScene3D, loadSceneFor } from '../../../view/map3d/scene/preload';
 import { useEditorStore } from '../../../state/store';
 import { roadMaterialSettled } from '../../../view/shared/road/material';
 import { loadProcRenderer, loadNeuralSession } from '../../../pipelines/stylize/loaders';
 import { editionSurfaces } from '../handed-surfaces';
-import { loadLegalDocView, loadMapRenderer, loadPlanetImportWindow, loadPreview3D } from '../../chrome/loaders';
+import { loadLegalDocView, loadMapRenderer, loadMapsWindow, loadPlanetImportWindow, loadPreview3D } from '../../chrome/loaders';
 import { loadNewTagCard } from './loaders';
 import { warmFiles } from './files';
 import { decodeImage, prefetchIntoCache } from '../../../platform/async/http-cache';
@@ -48,6 +48,7 @@ function codeTasks(tier: WarmTier): Task[] {
     loadPanelColumn,
     loadPreview3D, loadStylizeWindow, loadProcRenderer, loadNeuralSession,
     ...(SUPPORTS_VIDEO_IMPORT ? [loadPlanetImportWindow] : []),
+    ...(KEEPS_SEVERAL_MAPS ? [loadMapsWindow] : []),
     loadLegalDocView, loadNewTagCard,
   ];
 }

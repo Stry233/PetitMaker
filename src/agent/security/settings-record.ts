@@ -6,7 +6,8 @@ import { PROVIDER_META, PROVIDER_IDS, providerBaseUrls, type ProviderId } from '
 import { sanitizeEndpointUrl } from '../../platform/remote/endpoint-url';
 import { writePref } from '../../platform/storage/prefs';
 import { isOversight, type Oversight } from '../core/types';
-import { keysToStore, readObfuscatedKeys, storedSettings, upgradeToSealed, type SealState, type StoredKeys } from './key-storage';
+import { KEY_FIELDS, forgetStoredFields, keysToStore, readObfuscatedKeys, storedSettings, upgradeToSealed, type SealState, type StoredKeys } from './key-storage';
+import { SHARES_ORIGIN } from '../../platform/build/edition';
 
 export interface AgentSettings {
   provider: ProviderId;
@@ -92,13 +93,24 @@ function defaultAgentSettings(): AgentSettings {
   };
 }
 
+/** The record's fields that say where a request goes or connect by themselves: a custom endpoint's address,
+ *  its taking no key, and the region of a provider that serves several. On a shared origin none is read from
+ *  the store or written to it; they live in the page's memory for the visit, as a key does. */
+const ROUTE_FIELDS: readonly string[] = ['customBaseUrl', 'customAuth', 'regionBaseUrl'];
+
+/** Takes off the stored record what a build on a shared origin holds for the visit only: every key field
+ *  and every field that directs a request; whether the record held any. */
+export function forgetVisitOnlySettings(): boolean {
+  return forgetStoredFields([...KEY_FIELDS, ...ROUTE_FIELDS]);
+}
+
 export function loadAgentSettings(): AgentSettings {
   try {
     const raw = storedSettings();
     if (!raw) return defaultAgentSettings();
     const parsed = JSON.parse(raw) as StoredRecord;
     const base = defaultAgentSettings();
-    const keys = readObfuscatedKeys(parsed);
+    const keys = SHARES_ORIGIN ? {} : readObfuscatedKeys(parsed);
     const oversight = readOversight(parsed);
     return {
       provider: parsed.provider && parsed.provider in PROVIDER_META ? parsed.provider : base.provider,
@@ -107,9 +119,9 @@ export function loadAgentSettings(): AgentSettings {
       keys,
       oversight,
       // Stored free-text endpoints receive the same normalization as newly typed values.
-      customBaseUrl: typeof parsed.customBaseUrl === 'string' ? sanitizeEndpointUrl(parsed.customBaseUrl) || undefined : undefined,
-      ...(parsed.customAuth === 'none' ? { customAuth: 'none' as const } : {}),
-      regionBaseUrl: readRegionBaseUrl(parsed.regionBaseUrl),
+      customBaseUrl: !SHARES_ORIGIN && typeof parsed.customBaseUrl === 'string' ? sanitizeEndpointUrl(parsed.customBaseUrl) || undefined : undefined,
+      ...(!SHARES_ORIGIN && parsed.customAuth === 'none' ? { customAuth: 'none' as const } : {}),
+      regionBaseUrl: SHARES_ORIGIN ? undefined : readRegionBaseUrl(parsed.regionBaseUrl),
       signedIn: readTimes(parsed.signedIn),
       keyStamp: readTimes(parsed.keyStamp),
       ...(typeof parsed.endpointAnswered === 'number' && Number.isFinite(parsed.endpointAnswered) ? { endpointAnswered: parsed.endpointAnswered } : {}),
@@ -121,7 +133,8 @@ export function loadAgentSettings(): AgentSettings {
 
 /** Writes the record and reports whether it landed; private-mode storage throws from `setItem`. */
 export function saveAgentSettings(s: AgentSettings, seal: SealState): boolean {
-  const { keys, keysSealed } = keysToStore(s.keys, seal);
+  // On a shared origin the record never holds a key: it lives in memory for the visit.
+  const { keys, keysSealed }: StoredKeys = SHARES_ORIGIN ? {} : keysToStore(s.keys, seal);
   // Written synchronously before the asynchronous vault upgrade. When storage is disabled or full,
   // the settings stay session-only.
   const written = writePref(
@@ -129,14 +142,13 @@ export function saveAgentSettings(s: AgentSettings, seal: SealState): boolean {
     JSON.stringify({
       provider: s.provider, model: s.model, effort: s.effort, keys, keysSealed,
       oversight: s.oversight,
-      customBaseUrl: s.customBaseUrl,
-      customAuth: s.customAuth,
-      regionBaseUrl: s.regionBaseUrl,
+      // On a shared origin what directs a request is never stored either.
+      ...(SHARES_ORIGIN ? {} : { customBaseUrl: s.customBaseUrl, customAuth: s.customAuth, regionBaseUrl: s.regionBaseUrl }),
       signedIn: s.signedIn,
       keyStamp: s.keyStamp,
       endpointAnswered: s.endpointAnswered,
     }),
   );
-  void upgradeToSealed(seal).catch(() => {});
+  if (!SHARES_ORIGIN) void upgradeToSealed(seal).catch(() => {});
   return written;
 }

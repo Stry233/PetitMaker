@@ -17,11 +17,19 @@ import { defineTool } from '../spec';
  */
 const EFFECT_GATE: Readonly<Partial<Record<CommandEffect, GateLevel>>> = { answer: 'none', change: 'write', outward: 'wide' };
 
+/** The families of commands, the part of an id before its dot, of which a job runs only those that
+ *  answer. The maps this browser keeps are the user's own stored work, and a job's one way to another
+ *  map is its planet switch: it reads which maps there are and renames, copies, opens in a tab or
+ *  downloads none of them. */
+const READ_ONLY_FAMILIES: ReadonlySet<string> = new Set(['maps']);
+
 /** Whether a job may ever run `command`. The map is edited only through the map tools, which carry
  *  the job's undo grouping, region limit and authorship record, so a command acting on the map is not
- *  offered, nor one whose effect no approval covers. */
-const allowed = (command: Pick<Command, 'target' | 'effect' | 'rewinds'>): boolean =>
-  command.target === 'app' && EFFECT_GATE[command.effect] !== undefined && !command.rewinds;
+ *  offered, nor one whose effect no approval covers, nor one of a family a job only reads that does
+ *  more than answer. */
+const allowed = (command: Pick<Command, 'id' | 'target' | 'effect' | 'rewinds'>): boolean =>
+  command.target === 'app' && EFFECT_GATE[command.effect] !== undefined && !command.rewinds
+  && (command.effect === 'answer' || !READ_ONLY_FAMILIES.has(command.id.slice(0, command.id.indexOf('.'))));
 
 /** Whether a job may run `command` now: allowed, and the page can run it, since one it cannot would
  *  ask approval only to be refused. */
@@ -41,7 +49,7 @@ const KINDS: readonly ScalarKind[] = ['boolean', 'number', 'string'];
  * it, so a decoder that fills only what a schema declares can send any of them. Values and bounds
  * stay with the command, which checks them and answers with what it accepts.
  */
-function actionArgumentFields(commands: readonly Pick<Command, 'target' | 'effect' | 'rewinds' | 'args'>[] = ALL_COMMANDS): Shape {
+function actionArgumentFields(commands: readonly Pick<Command, 'id' | 'target' | 'effect' | 'rewinds' | 'args'>[] = ALL_COMMANDS): Shape {
   const kinds = new Map<string, Set<ScalarKind>>();
   for (const command of commands.filter(allowed)) {
     for (const arg of command.args) {

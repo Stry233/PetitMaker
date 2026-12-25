@@ -7,12 +7,13 @@ import { serializeTemplate } from './planet-codec';
 import type { ParsedSave } from './parse';
 import { isCustomTemplate } from '../../core/model/planet/planet';
 import { clampNotes } from '../../core/model/notes';
+import { admitDesignNotes } from './admission/design-notes';
 import { type GridState, type PlacedObject, type Rotation } from '../../core/model/types';
 import { CellZone } from '../../core/game/zones';
 import { createGrid } from '../../core/model/grid-model';
 import { templateLandmarkObjects } from '../../core/model/planet/landmarks';
 import { generateObjectId } from '../../core/model/object-id';
-import { admitSaveObject } from './admission/admission';
+import { admitSaveObject, namesUnknownItem, standingKey } from './admission/admission';
 import { recordFootprints, writtenFootprints } from './admission/footprints';
 import { isValidId } from '../../core/base/guards';
 import { MAX_OBJECTS_PER_CELL } from './admission/limits';
@@ -70,6 +71,7 @@ export function buildSaveFile(state: GridState, camera?: PersistedCamera): SaveF
     ...(state.provenance ? { provenance: serializeProvenance(state.provenance, (id) => objects.has(id)) } : {}),
     ...(notes ? { notes } : {}),
     ...(state.imageAttribution ? { imageAttribution: state.imageAttribution } : {}),
+    ...(state.designNotes ? { designNotes: { jobs: state.designNotes.jobs } } : {}),
     // An empty annotation layer has no persisted visibility or lock state.
     ...(state.annotations && (state.annotations.items.length > 0 || state.annotations.customTags?.length) ? { annotations: state.annotations } : {}),
     ...(groups ? { groups } : {}),
@@ -83,10 +85,15 @@ export function serialize(state: GridState, camera?: PersistedCamera): string {
   return JSON.stringify(buildSaveFile(state, camera));
 }
 
+/** What a decode left out: records of items this build does not know (`admission.ts:namesUnknownItem`)
+ *  and records standing exactly as an earlier one (`standingKey`). */
+export interface DecodeTally { unknownItems: number; repeated: number }
+
 /** Decodes a parsed save into the map as saved; a load path installs it only through
  *  `open-save.ts:loadParsedSave`, which clears under its landmarks. The ids of objects
- *  written at another footprint than their item's today are added to `resized`. */
-export function decodeSave(parsed: ParsedSave, resized?: Set<string>): GridState {
+ *  written at another footprint than their item's today are added to `resized`, and what was left
+ *  out is counted in `tally`. A record standing exactly as one before it (`standingKey`) is read once. */
+export function decodeSave(parsed: ParsedSave, resized?: Set<string>, tally?: DecodeTally): GridState {
   const { file: save, template } = parsed;
   const area = template.width * template.height;
   const tokens = rleDecode(save.cells, area);
@@ -113,12 +120,23 @@ export function decodeSave(parsed: ParsedSave, resized?: Set<string>): GridState
   // Provenance keys follow object IDs that are replaced during validation.
   const reIdedObjects = new Map<string, string>();
   const written = writtenFootprints(save.footprints);
+  const standing = new Set<string>();
   for (const obj of save.objects) {
     // A landmark is recreated from the template below; catalog ids can enter model context, so
     // only registered ones load.
     const admitted = admitSaveObject(obj, template, written);
-    if (!admitted) continue;
+    if (!admitted) {
+      if (tally && namesUnknownItem(obj)) tally.unknownItems++;
+      continue;
+    }
     const { catalogId, position } = admitted;
+    const { rotation, elevation, spanLength, corners, patchOnly } = obj;
+    const key = standingKey({ catalogId, ...position, rotation, elevation, spanLength, corners, patchOnly });
+    if (standing.has(key)) {
+      if (tally) tally.repeated++;
+      continue;
+    }
+    standing.add(key);
     // Object IDs can enter model context; replace values outside the app's emitted alphabet.
     const id = isValidId(obj.id) ? obj.id : generateObjectId();
     if (id !== obj.id && typeof obj.id === 'string') reIdedObjects.set(obj.id, id);
@@ -170,6 +188,9 @@ export function decodeSave(parsed: ParsedSave, resized?: Set<string>): GridState
     if (!result.imageAttribution) throw new ImportError('malformed', 'Invalid image attribution record.');
     result.notes = attributedNotes(result);
   }
+  // Text from outside: bounded here, and checked before a surface shows it or a model reads it.
+  const designNotes = admitDesignNotes(save.designNotes);
+  if (designNotes) result.designNotes = designNotes;
   const annotations = decodeAnnotations(save.annotations);
   if (annotations) result.annotations = annotations;
   const groups = decodeGroups(save.groups, result);

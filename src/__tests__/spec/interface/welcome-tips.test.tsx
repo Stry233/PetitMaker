@@ -790,7 +790,7 @@ describe('Show me on the live shell', () => {
     expect(live().viewMode).toBe('2d');
   });
 
-  spec('UI-47', 'in touch mode the 3D card leaves out the tilt, which no finger gesture makes', async () => {
+  spec('UI-47', 'in touch mode the 3D card leaves out the tilt step', async () => {
     const steps = tourCards(true).find((c) => c.kind === 'view3d')!.show!;
     shell('touch');
     await showMe('view3d');

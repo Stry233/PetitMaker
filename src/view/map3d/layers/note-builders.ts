@@ -1,6 +1,6 @@
 /**
  * A plan note's parts in the 3D view, built from the note and the ground it lies on: a zone's wash
- * and border, a route's ribbon and arrowhead, dimension lines, and the lettering. Each builder hands
+ * and border, a route's ribbon and arrowhead, a length readout's ruler, and the lettering. Each builder hands
  * its parts to a sink in the order three draws them and keeps nothing.
  */
 import * as THREE from 'three';
@@ -8,15 +8,17 @@ import type { GridState, MacroCoord } from '../../../core/model/types';
 import { chipTextSize, routeWidth, zoneCellSet, zoneGrid, zoneHalfCells, zoneHasCaption, type ChipNote, type RouteNote, type ZoneNote } from '../../../core/model/annotation/annotations';
 import { INK_CELLS } from '../../../core/model/annotation/text-metrics';
 import { routeSamples, zoneLabelAnchor } from '../../../core/model/annotation/geometry';
-import type { DimensionDrawing } from '../../../core/model/annotation/dimensions';
+import { RULER, rulerBadge, rulerBeadStep, rulerCountPx, rulerPoint, type CellEdges, type RulerSpan } from '../../../core/model/annotation/dimensions';
 import { cellCornerWorld } from '../geometry/coords';
 import { densify, drapeHeights, labelPlaneHeight, ribbonStrips, worldPt } from '../geometry/overlay/ink-path';
-import { paintChipLabel, paintDimensionLabel, paintZoneCaption, type LabelPainter } from '../draw/note-label-raster';
+import { paintChipLabel, paintRulerBadge, paintZoneCaption, type LabelPainter } from '../draw/note-label-raster';
 import { cellDecals, DECAL_LIFT } from '../geometry/overlay/overlay-decals';
 import { toPlainGeometry } from '../draw/mesh-upload';
 import { surfaceHeightAt } from '../geometry/terrain/pick';
 import { gridSize } from '../../../core/grid/grid-convert';
-import { ANNOTATION_LINE, NOTE_LABEL, annotationDashes, annotationLineCells, dashRuns, zoneBorderPaths } from '../../shared/annotation/annotation-line';
+import {
+  ANNOTATION_LINE, NOTE_LABEL, annotationDashes, annotationLineCells, annotationLineColor, dashRuns, rulerCellPixels, zoneBorderPaths,
+} from '../../shared/annotation/annotation-line';
 import { HALF_GRID, PLACEMENT_GRID } from '../../../core/game/profile';
 import { cellKey } from '../../../core/grid/rect';
 import type { NoteMaterials } from './note-materials';
@@ -24,13 +26,17 @@ import type { NoteMaterials } from './note-materials';
 const OUTLINE_LIFT = DECAL_LIFT * 2;
 const ROUTE_LIFT = 0.07;
 const BILLBOARD = NOTE_LABEL.billboard;
+/** How far in front of its foot a standing caption is taken to reach, in cells. */
+const CAPTION_FOOT = 0.25;
 /** The whole ink is a step larger than its 2D twin (words, borders and routes alike): the oblique
  *  view and the camera's rest distance compress a world unit against what the 2D fit gives a
  *  cell, and this keeps the two views' ink at one proportion at the default framing. */
 export const INK_3D_BOOST = 1.5;
 
 /** The notes draw over the scene in this order, above everything the map draws (`note-materials.ts`). */
-const ORDER = { wash: 90, outlineHalo: 91, outline: 92, select: 97, routeHalo: 93, route: 94, headHalo: 95, head: 96, label: 100 } as const;
+const ORDER = {
+  wash: 90, outlineHalo: 91, outline: 92, select: 97, routeHalo: 93, route: 94, headHalo: 95, head: 96, beadEdge: 98, bead: 99, label: 100,
+} as const;
 const OUTLINE_ORDERS = { halo: ORDER.outlineHalo, line: ORDER.outline } as const;
 
 /** Where a builder's parts go, and what it reads of the layer building them. */
@@ -201,30 +207,110 @@ function inkRibbons(
   }
 }
 
-export function buildZoneLabel(sink: NoteSink, state: GridState, zone: ZoneNote, label: string): void {
-  if (!zoneHasCaption(zone, label)) return;
+/** A zone's caption, standing on its anchor and facing the camera. Returns the ground it stands
+ *  over as the view first looks at the map, from the south: the width of its foot, and as far
+ *  behind the foot as the caption is tall; null without a caption. A turned camera sees it stand
+ *  over other ground, which a part built once cannot follow. */
+export function buildZoneLabel(sink: NoteSink, state: GridState, zone: ZoneNote, label: string): CellEdges | null {
+  if (!zoneHasCaption(zone, label)) return null;
   const withNum = zone.num > 0;
   const key = `zone:${sink.ink}:${zone.color}:${zone.size ?? 'm'}:${withNum ? zone.num : ''}:${label}`;
   const at = zoneLabelAnchor(zone.cells, zoneGrid(zone));
   const worldH = INK_CELLS.zoneLabel[chipTextSize(zone.size ?? 'm')] * sink.ink * BILLBOARD.pad;
   const sprite = addLabel(sink, state, { key, at, worldH }, (ctx, h) => paintZoneCaption(ctx, h, label, zone.num, zone.color));
-  if (sprite) sink.nameLabel(zone.id, sprite);
+  if (!sprite) return null;
+  sink.nameLabel(zone.id, sprite);
+  const half = sprite.scale.x / 2;
+  return { left: at.x - half, right: at.x + half, top: at.y - sprite.scale.y, bottom: at.y + CAPTION_FOOT };
 }
 
-export function buildDimensions(sink: NoteSink, state: GridState, drawing: DimensionDrawing, color: string, selected = false): void {
-  const width = lineWidth();
-  const paths = (lines: DimensionDrawing['lines']) => lines.map(line => drapeHeights(state,
-    densify(line.map(p => worldPt(state, p.x, p.y))), [0], width / 2, ROUTE_LIFT));
-  // Dashes are cut in widths of the ribbon they cut, so they shrink with it toward the far end of
-  // the view and stay apart wherever the line can be seen.
-  inkRibbons(sink, paths(drawing.guides), color, width, { ...OUTLINE_ORDERS, dashes: annotationDashes(width) });
-  inkRibbons(sink, paths(drawing.lines), color, width, OUTLINE_ORDERS);
-  if (selected) selectionRibbons(sink, paths(drawing.guides.slice(0, 4)), width);
-  for (const { at, value } of drawing.labels) {
-    const text = String(value);
-    const label = { key: `dimension:${sink.ink}:${text}`, at, worldH: BILLBOARD.dimensionCells * sink.ink, flat: true };
-    addLabel(sink, state, label, (ctx, h) => paintDimensionLabel(ctx, h, text));
+/** The cell size a 3D ruler is drawn for: a picture's. A ruler takes the share of the map it takes in
+ *  a picture, without the step the view's other ink is enlarged by, or its badges would cover what
+ *  they read. */
+export function rulerCellPixels3D(ink: number): number {
+  return rulerCellPixels(0, { inkScale: ink / INK_3D_BOOST });
+}
+
+/** A length readout as a ruler laid on the ground (`RULER`), its line, end bars and beads sized in
+ *  cells as a picture has them: a bead at every cell or every fifth, and the count on its plate in
+ *  the map plane, on the line's middle or outside it where it makes way (`rulerBadge`), and past
+ *  `avoid`, the ground its zone's caption stands over. The plate is built at the picture's size
+ *  and keeps the 2D view's screen size once the layer fits it to a camera (`fitRulerBadge`).
+ *  Returns the plate. */
+export function buildRuler(
+  sink: NoteSink, state: GridState, span: RulerSpan, color: string, { selected = false, avoid = null }: { selected?: boolean; avoid?: CellEdges | null } = {},
+): THREE.Mesh | undefined {
+  const cellPixels = rulerCellPixels3D(sink.ink);
+  const width = annotationLineCells(cellPixels);
+  const at = (alongCells: number, outPx: number): [number, number] => {
+    const p = rulerPoint(span, alongCells, outPx, cellPixels);
+    return worldPt(state, p.x, p.y);
+  };
+  const lay = (from: [number, number], to: [number, number], w: number): Path3 => drapeHeights(state, densify([from, to]), [0], w / 2, ROUTE_LIFT);
+  const end = RULER.line + RULER.endPast;
+  const strokes = [[at(0, RULER.line), at(span.cells, RULER.line)], [at(0, 0), at(0, end)], [at(span.cells, 0), at(span.cells, end)]] as const;
+  inkRibbons(sink, strokes.map(([from, to]) => lay(from, to, width)), color, width, OUTLINE_ORDERS);
+  if (selected) {
+    const { left, top, right, bottom } = span.box;
+    const corners = [[left, top], [right, top], [right, bottom], [left, bottom], [left, top]].map(([x, y]) => worldPt(state, x!, y!));
+    selectionRibbons(sink, corners.slice(1).map((to, i) => lay(corners[i]!, to, lineWidth())), lineWidth());
   }
+  for (let i = rulerBeadStep(cellPixels); i < span.cells; i += rulerBeadStep(cellPixels)) {
+    const [x, z] = at(i, RULER.line);
+    const y = surfaceHeightAt(state, x, z) + ROUTE_LIFT + 0.02;
+    const r = (i % 5 === 0 ? RULER.fifthBead : RULER.bead) / cellPixels;
+    disc(sink, { x, y, z }, r + RULER.beadEdge / 2 / cellPixels, sink.mats.ink(), ORDER.beadEdge);
+    disc(sink, { x, y: y + 0.004, z }, r, sink.mats.plate(), ORDER.bead);
+  }
+  const text = String(span.value);
+  const upright = span.along.x === 0;
+  const label = {
+    key: `ruler:${sink.ink}:${annotationLineColor(color)}:${text}:${upright}`,
+    at: rulerBadge(span, cellPixels, rulerCountPx(span.value), avoid).at,
+    worldH: BADGE_PX / cellPixels,
+    flat: true as const,
+  };
+  const plate = addLabel(sink, state, label, (ctx, h) => paintRulerBadge(ctx, h, text, color, upright));
+  if (plate) plate.userData.rulerBadge = { span, avoid, cellPixels } satisfies RulerBadgeFit;
+  return plate;
+}
+
+/** A ruler badge's height in css px with its rim, as the 2D view draws it on screen. */
+const BADGE_PX = RULER.fontPx * 1.3 + RULER.padY * 2 + RULER.rim;
+
+/** What a ruler's plate was built from, which fitting it to a camera reads. */
+interface RulerBadgeFit {
+  span: RulerSpan;
+  avoid: CellEdges | null;
+  /** The cell size its line and bars were drawn for (`rulerCellPixels3D`). */
+  cellPixels: number;
+}
+
+/** Where on the map a ruler plate built by `buildRuler` is measured from: its line's middle. */
+export function rulerBadgeAnchor(state: GridState, part: THREE.Object3D): THREE.Vector3 | null {
+  const fit = part.userData.rulerBadge as RulerBadgeFit | undefined;
+  if (!fit) return null;
+  const p = rulerPoint(fit.span, fit.span.cells / 2, RULER.line, fit.cellPixels);
+  const [x, z] = worldPt(state, p.x, p.y);
+  return new THREE.Vector3(x, surfaceHeightAt(state, x, z), z);
+}
+
+/** Sizes and places a ruler's plate for a camera that draws `screenCellPx` css px a cell where the
+ *  ruler lies, by the 2D view's rule: the plate keeps its screen size at every distance and makes
+ *  way from the line where it would cover more than its share of it, while the line, its bars
+ *  and its beads keep the map's size. */
+export function fitRulerBadge(state: GridState, plate: THREE.Object3D, screenCellPx: number): void {
+  const fit = plate.userData.rulerBadge as RulerBadgeFit | undefined;
+  if (!fit || !(screenCellPx > 0)) return;
+  const { span, avoid, cellPixels } = fit;
+  // The stand-off, in screen px, that keeps the line where the map's ruler draws it.
+  const standOff = (RULER.line + (span.standOff ?? 0)) * (screenCellPx / cellPixels) - RULER.line;
+  const at = rulerBadge({ ...span, standOff }, screenCellPx, rulerCountPx(span.value), avoid).at;
+  const k = cellPixels / screenCellPx;
+  const { width, height } = (plate as THREE.Mesh<THREE.PlaneGeometry>).geometry.parameters;
+  const [x, z] = worldPt(state, at.x, at.y);
+  plate.scale.set(k, k, 1);
+  plate.position.set(x, labelPlaneHeight(state, x, z, width * k, height * k) + ROUTE_LIFT, z);
 }
 
 export function buildChip(sink: NoteSink, state: GridState, note: ChipNote, label: string, selected: boolean): void {
@@ -235,10 +321,16 @@ export function buildChip(sink: NoteSink, state: GridState, note: ChipNote, labe
   if (sprite) sink.nameLabel(note.id, sprite);
 }
 
-/** Labels share a cropped text raster; dimensions lie in the map plane while captions face the camera. */
+/** Labels share a cropped text raster; a ruler's badge lies in the map plane while captions face the camera. */
+function addLabel(
+  sink: NoteSink, state: GridState, label: { key: string; at: MacroCoord; worldH: number; flat: true }, paint: LabelPainter,
+): THREE.Mesh | undefined;
+function addLabel(
+  sink: NoteSink, state: GridState, label: { key: string; at: MacroCoord; worldH: number; flat?: false }, paint: LabelPainter,
+): THREE.Sprite | undefined;
 function addLabel(
   sink: NoteSink, state: GridState, label: { key: string; at: MacroCoord; worldH: number; flat?: boolean }, paint: LabelPainter,
-): THREE.Sprite | undefined {
+): THREE.Object3D | undefined {
   const { key, at, worldH, flat = false } = label;
   sink.useRaster(key);
   const tex = sink.mats.raster(key, worldH, paint);
@@ -253,7 +345,7 @@ function addLabel(
     plane.renderOrder = ORDER.label;
     plane.position.set(wx, labelPlaneHeight(state, wx, wz, worldW, worldH) + ROUTE_LIFT, wz);
     sink.add(plane);
-    return;
+    return plane;
   }
   const sprite = new THREE.Sprite(mat as THREE.SpriteMaterial);
   sprite.renderOrder = ORDER.label;

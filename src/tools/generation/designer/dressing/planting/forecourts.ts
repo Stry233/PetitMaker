@@ -8,8 +8,8 @@ import type { AnchorPlan } from '../../places/anchors';
 import { ANCHOR_KINDS } from '../../themes';
 import type { DressInput } from '../types';
 
-/** The forecourt an arrival building takes: cells deep into the lot, and its widest span. */
-const FORECOURT = { deep: 3, span: 8 } as const;
+/** The paved court an arrival building takes: cells deep into the lot, and its widest span. */
+const PAVED_COURT = { deep: 3, span: 8 } as const;
 
 /** The footprints an anchor region's buildings stand on, for its hedges. */
 export function buildingRects(anchors: AnchorPlan, regionId: string): Rect[] {
@@ -68,8 +68,8 @@ export function layForecourts(input: DressInput, surface: Int8Array): number {
 
 /** The strip across a lot's entry side, centred and inset one cell from the lot's edges. */
 function frontStrip(lot: Rect, entry: string): Rect {
-  const span = Math.min(FORECOURT.span, (entry === 'north' || entry === 'south' ? lot.w : lot.h) - 2);
-  const deep = FORECOURT.deep;
+  const span = Math.min(PAVED_COURT.span, (entry === 'north' || entry === 'south' ? lot.w : lot.h) - 2);
+  const deep = PAVED_COURT.deep;
   switch (entry) {
     case 'north':
       return { x: lot.x + Math.floor((lot.w - span) / 2), y: lot.y + 1, w: span, h: deep };

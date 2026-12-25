@@ -39,6 +39,8 @@ const SCENE = /^[A-Za-z0-9_.:-]{1,64}$/;
 
 const utf8Bytes = (text: string): number => new TextEncoder().encode(text).length;
 
+export const openHostStorage: typeof Host.openHostStorage = null;
+
 export const checkHostText: typeof Host.checkHostText = async (text, scene) => {
   const check = toy()?.checkInputSafety;
   if (!check || !text.trim()) return 'unavailable';

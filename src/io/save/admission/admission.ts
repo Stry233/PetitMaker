@@ -67,3 +67,22 @@ export function admitSaveObject(raw: unknown, bounds: ImportBounds | undefined, 
   const position = standAtWrittenFootprint(read, written, (at) => isValidObjectGeometry(item, { ...geometry, ...at }, bounds), item);
   return { catalogId, item, position, resized: writtenAtOtherFootprint(read, written, item) };
 }
+
+/** What two admitted objects share exactly when they would stand as one: the same item at the same
+ *  place, facing, height, span, cut corners and patch flag. A decoder keeps the first of each, since
+ *  no map the rules built holds two (they overlap), and a file stacking copies would otherwise hand
+ *  the load repair each one to take off and plan for. The fields are those `save/canonical.ts:objKey`
+ *  orders by; that key's text is frozen and this one's is not. */
+export function standingKey(o: {
+  catalogId: string; x: number; y: number; rotation: number; elevation?: number; spanLength?: number; corners?: unknown; patchOnly?: boolean;
+}): string {
+  return `${o.catalogId}|${o.x}|${o.y}|${o.rotation}|${o.elevation ?? 0}|${o.spanLength ?? ''}|${o.corners === undefined ? '' : JSON.stringify(o.corners)}|${o.patchOnly ? 1 : 0}`;
+}
+
+/** Whether `raw` is a record of an item this build does not know: a catalog id, current or retired,
+ *  that names no registered item, as a newer release's item does. */
+export function namesUnknownItem(raw: unknown): boolean {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return false;
+  const id = (raw as Record<string, unknown>).catalogId;
+  return typeof id === 'string' && !isLandmarkItem(id) && !getCatalogItem(currentCatalogId(id));
+}

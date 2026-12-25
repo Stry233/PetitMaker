@@ -1,4 +1,3 @@
-import { CAUTION_INK, ACCENT, rgbaOf } from '../../../design/tokens';
 import { ActionButton } from '../../../primitives/controls/ActionButton';
 import { helpTargetAttr } from '../../../session/standings/help-targets';
 import { useState, type CSSProperties, type ReactNode } from 'react';
@@ -8,7 +7,7 @@ import { roleFont } from '../../../design/text-weight';
 import { useT } from '../../../../i18n/context';
 import type { I18nKey } from '../../../../i18n/keys';
 import { EXPORT_PRESETS, RESOLUTION_KEYS, hasProvenanceBadge, isImportable, type ExportOptions } from '../../../../io/export/facts';
-import { codeFitsSize } from '../../../../editor/export/share-code';
+import { codeFitsSize } from '../../../../editor/export/picture/share-code';
 import type { MapProvenanceSummary } from '../../../../core/provenance/types';
 import type { MapNotes } from '../../../../core/model/types';
 import { NOTE_LIMITS } from '../../../../core/model/notes';
@@ -23,15 +22,18 @@ import { WRAPS_EXPORT_OPTION_LABELS } from '../../../../platform/build/edition';
 import type { TextField as CheckedField } from '../../../../pipelines/moderation';
 import { ReviewSlot } from '../review/ReviewIndicator';
 import { TextField } from '../../../primitives/controls/TextField';
-import { ChevronIcon, WarningIcon } from '../../../primitives/marks/line-glyphs';
-import { cssMotion } from '../../../design/motion';
+import { ChevronIcon } from '../../../primitives/marks/line-glyphs';
+import { cssMotion, framerMotion } from '../../../design/motion';
+import { motion } from 'framer-motion';
 import { pressCommand } from '../../../../editor/commands/run';
 import { useEditorStore } from '../../../../state/store';
 import { notesOpenable } from '../../../../state/onboarding/tour-gates';
 import { MORPH_PIECE_ATTR } from '../../../primitives/morph';
+import { WarnLine } from '../../../primitives/marks/WarnLine';
+import { SectionRow } from './json/JsonParts';
 
 /** Settings only — the modal renders the fixed footer (Cancel / Export) outside the scroll region. */
-export function ExportControls({ options, setOptions, notes, setNotes, summary, footerSamples, artStyle, presetField, rangeField, initialOpen = false, checkingFields = [], refusedFields = [], reviewLabel = '', titleLocked = false, descriptionLocked = false }: {
+export function ExportControls({ options, setOptions, notes, setNotes, summary, footerSamples, artStyle, presetField, designNotes, initialOpen = false, checkingFields = [], refusedFields = [], reviewLabel = '', titleLocked = false, descriptionLocked = false }: {
   options: ExportOptions; setOptions: (o: ExportOptions) => void; summary: MapProvenanceSummary | null;
   /** The map's own title and description, shared with the JSON export and the share code. */
   notes: MapNotes; setNotes: (n: MapNotes) => void;
@@ -42,8 +44,9 @@ export function ExportControls({ options, setOptions, notes, setNotes, summary, 
   /** The Preset group, where its surface offers more than the picture's presets; else the picture's own;
    *  null where the surface draws it above these settings. */
   presetField?: ReactNode | null;
-  /** The share range's fields, where the surface offers a range of the map. */
-  rangeField?: ReactNode;
+  /** The design notes row of the share code, where the edition's assistant makes notes of a map: whether the
+   *  code carries them, whether the map has any to carry, and their size in bytes. */
+  designNotes?: { on: boolean; available: boolean; bytes: number; onToggle: () => void };
   /** Initial expanded state for embedded previews. */
   initialOpen?: boolean;
   checkingFields?: CheckedField[];
@@ -69,38 +72,38 @@ export function ExportControls({ options, setOptions, notes, setNotes, summary, 
       <ExportNotesFields notes={notes} setNotes={setNotes} checkingFields={checkingFields} refusedFields={refusedFields} reviewLabel={reviewLabel}
         titleLocked={titleLocked} descriptionLocked={descriptionLocked} />
 
-      {rangeField}
-
-      {/* Size */}
+      {/* Size, with the caution of a size too small for the map code and the code's design notes row; they share
+          one flex item, so a folded one adds no gap. */}
       <div {...helpTargetAttr('share', 'share-size')} {...exportPiece('size')} style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
         <div style={capStyle}>{t('export.sec_size')}</div>
-        <SegmentedControl wrapLabels={WRAPS_EXPORT_OPTION_LABELS} idPrefix="size" value={options.resolution} options={RESOLUTION_KEYS} render={(k) => t(`export.res_${k}`)} onChange={(k) => set('resolution', k)} />
-      </div>
-
-      {artStyle}
-
-      {/* Importability — labels + help bubbles, no paragraphs */}
-      <div {...helpTargetAttr('share', 'share-glyph')} {...exportPiece('glyph')} style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-        <div style={capStyle}>{t('export.importability')}</div>
-        {/* The warning shares its row's flex item to avoid a gap while collapsed. */}
         <div>
-          <Row>
-            <Label text={t('export.importable')} help={t('export.importable_sub')} />
-            <Switch on={isImportable(options)} onClick={() => setPreset(isImportable(options) ? 'plain' : 'share')} label={t('export.importable')} />
-          </Row>
+          <SegmentedControl wrapLabels={WRAPS_EXPORT_OPTION_LABELS} idPrefix="size" value={options.resolution} options={RESOLUTION_KEYS} render={(k) => t(`export.res_${k}`)} onChange={(k) => set('resolution', k)} />
           <Expand open={codeDropped}>
-            <div style={{ paddingTop: 8 }}><CodeWarn text={t('export.code_size_warn')} /></div>
+            <div style={{ paddingTop: 8 }}><WarnLine text={t('export.code_size_warn')} /></div>
           </Expand>
+          {/* What the map code carries beside the map, shown while the preset puts a code in the picture; it
+              shares this flex item so that, folded, it adds no gap. */}
+          {designNotes && (
+            <Expand open={isImportable(options)}>
+              <div data-testid="export-design-notes" {...exportPiece('design-notes')} style={{ paddingTop: 16 }}>
+                <SectionRow name={t('export.design_notes')} desc={t('export.design_notes_desc')}
+                  {...(designNotes.available ? {} : { hint: t('export.design_notes_none') })}
+                  checked={designNotes.on} disabled={!designNotes.available} onToggle={designNotes.onToggle}
+                  bytes={designNotes.available ? designNotes.bytes : undefined} />
+              </div>
+            </Expand>
+          )}
         </div>
       </div>
 
-      <ExportBadgeRow summary={summary} on={options.showBadge} onChange={(on) => set('showBadge', on)} />
+      {artStyle}
 
       {/* Appearance — always available (the share-code band is part of the composed image, so these still apply). */}
       <div {...exportPiece('appearance')} style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
         <ActionButton interaction="quietLink" aria-expanded={details} onClick={() => setDetails((d) => !d)} style={detailsBtn}><span aria-hidden style={{ display: 'flex', transform: details ? undefined : 'rotate(-90deg)', transition: cssMotion('section.expand', ['transform']) }}><ChevronIcon size={14} /></span>{t('export.appearance')}</ActionButton>
         <Expand open={details}>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 10, paddingTop: 2 }}>
+            <ExportBadgeRow summary={summary} on={options.showBadge} onChange={(on) => set('showBadge', on)} />
             <ExportFooterField options={options} setOptions={(change) => setOptions({ ...options, ...change })} samples={footerSamples}
               checking={checkingFields.includes('footer')} refused={refusedFields.includes('footer')} reviewLabel={reviewLabel} />
             <Row><span style={rowLabel}>{t('export.opt_layer')}</span><Switch on={options.layerPreview} onClick={() => set('layerPreview', !options.layerPreview)} label={t('export.opt_layer')} /></Row>
@@ -158,24 +161,27 @@ export function ExportFooterField({ options, setOptions, samples, checking, refu
   );
 }
 
-/** The map's title and description fields, which every output of the image section carries. */
-export function ExportNotesFields({ notes, setNotes, checkingFields = [], refusedFields = [], reviewLabel = '', titleLocked = false, descriptionLocked = false }: {
+/** The map's title and description fields: the one form of them, which every output of the image
+ *  section carries and the save file's section shows under its own switch (`picture` false: Help's
+ *  page of the picture does not point at them there, and no picture morph moves them). */
+export function ExportNotesFields({ notes, setNotes, checkingFields = [], refusedFields = [], reviewLabel = '', titleLocked = false, descriptionLocked = false, picture = true }: {
   notes: MapNotes; setNotes: (n: MapNotes) => void;
-  checkingFields?: CheckedField[]; refusedFields?: CheckedField[]; reviewLabel?: string;
-  titleLocked?: boolean; descriptionLocked?: boolean;
+  checkingFields?: readonly CheckedField[]; refusedFields?: readonly CheckedField[]; reviewLabel?: string;
+  titleLocked?: boolean; descriptionLocked?: boolean; picture?: boolean;
 }) {
   const t = useT();
+  const pointed = picture ? helpTargetAttr('share', 'share-header') : null;
   return (
     <>
-      <Field label={t('export.field_title')} help={titleLocked ? t('export.attribution_locked') : undefined} piece="title">
-        <div {...helpTargetAttr('share', 'share-header')}>
+      <Field label={t('export.field_title')} help={titleLocked ? t('export.attribution_locked') : undefined} {...(picture ? { piece: 'title' } : null)}>
+        <div {...pointed}>
           <TextField disabled={titleLocked} value={notes.title ?? ''} maxLength={NOTE_LIMITS.title} onChange={(title) => setNotes({ ...notes, title })}
             placeholder={t('export.optional')} label={t('export.field_title')} aria-busy={checkingFields.includes('title')} aria-invalid={refusedFields.includes('title')}
             trailing={<ReviewSlot label={reviewLabel} checking={checkingFields.includes('title')} />} />
         </div>
       </Field>
-      <Field label={t('export.field_desc')} help={descriptionLocked ? t('export.attribution_locked') : undefined} piece="description">
-        <div {...helpTargetAttr('share', 'share-header')}>
+      <Field label={t('export.field_desc')} help={descriptionLocked ? t('export.attribution_locked') : undefined} {...(picture ? { piece: 'description' } : null)}>
+        <div {...pointed}>
           <TextField rows={2} disabled={descriptionLocked} value={notes.description ?? ''} maxLength={NOTE_LIMITS.description} onChange={(description) => setNotes({ ...notes, description })}
             placeholder={t('export.optional')} label={t('export.field_desc')} aria-busy={checkingFields.includes('description')} aria-invalid={refusedFields.includes('description')}
             trailing={<ReviewSlot label={reviewLabel} checking={checkingFields.includes('description')} />} />
@@ -191,13 +197,22 @@ export function ExportPresetField<P extends PresetChoice>({ value, offers, onCha
   value: P; offers: readonly P[]; onChange: (preset: P) => void;
 }) {
   const t = useT();
+  const help: I18nKey | undefined = PRESET_HELP_KEYS[value];
+  const helpText = help ? t(help) : null;
   return (
     <div {...helpTargetAttr('share', 'share-preset')} style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
       <div style={capStyle}>{t('export.preset')}</div>
       <SegmentedControl<P> wrapLabels={WRAPS_EXPORT_OPTION_LABELS} idPrefix="preset" value={value} options={offers}
         render={(p) => t(PRESET_LABEL_KEYS[p])} onChange={onChange} />
       {/* Keyed by its preset, so the window's morph fades one description out and the other in. */}
-      <div key={value} {...exportPiece(`preset-note-${value}`)} style={{ ...roleFont('note'), color: skin.muted, lineHeight: 1.4 }}>{t(PRESET_DESCRIPTION_KEYS[value])}</div>
+      <div key={value} {...exportPiece(`preset-note-${value}`)} style={{ display: 'flex', alignItems: 'flex-start', gap: 6, ...roleFont('note'), color: skin.muted, lineHeight: 1.4 }}>
+        <span>{t(PRESET_DESCRIPTION_KEYS[value])}</span>
+        {helpText && (
+          <motion.span initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={framerMotion('control.detail')} style={{ display: 'inline-flex', flex: 'none' }}>
+            <HelpBubble text={helpText} />
+          </motion.span>
+        )}
+      </div>
     </div>
   );
 }
@@ -206,6 +221,8 @@ export function ExportPresetField<P extends PresetChoice>({ value, offers, onCha
 export type PresetChoice = ExportOptions['preset'] | 'terrain';
 const PRESET_LABEL_KEYS: Readonly<Record<PresetChoice, I18nKey>> = { share: 'export.preset_share', plain: 'export.preset_plain', terrain: 'export.excel_title' };
 const PRESET_DESCRIPTION_KEYS: Readonly<Record<PresetChoice, I18nKey>> = { ...exportPresetDescriptions, terrain: 'export.preset_terrain_desc' };
+/** What the help mark beside a preset's description says, where the preset has more to tell. */
+const PRESET_HELP_KEYS: Readonly<Partial<Record<PresetChoice, I18nKey>>> = { share: 'export.importable_sub' };
 
 /** Marks a part of the window as one piece of its morph between the picture's settings and the terrain
  *  map's (`ExportModal`): a piece both show travels between its places, one only one shows fades. */
@@ -215,21 +232,9 @@ export function exportPiece(id: string): { [MORPH_PIECE_ATTR]: string } {
 
 /** A group's caption over its controls. */
 export const capStyle: CSSProperties = { ...roleFont('subhead'), color: skin.muted };
-/** Shared warning treatment for unavailable share codes. */
-export function CodeWarn({ text }: { text: string }) {
-  return (
-    <div style={codeWarn}>
-      <span style={{ display: 'flex', flex: 'none', marginTop: 2, color: CAUTION_INK }}><WarningIcon size={15} /></span>
-      <span>{text}</span>
-    </div>
-  );
-}
 
-const codeWarn: CSSProperties = {
-  display: 'flex', gap: 6, alignItems: 'flex-start', ...roleFont('note'), lineHeight: 1.4,
-  color: skin.ink, background: rgbaOf(ACCENT, 0.26),
-  borderRadius: radii.sm, padding: '6px 8px',
-};
+/** The cautions a share window states over its buttons, in its footer's lead: each a `WarnLine`, across the row. */
+export const footerCautions: CSSProperties = { flex: '1 1 auto', minWidth: 0, display: 'flex', flexDirection: 'column', gap: 6 };
 const detailsBtn: CSSProperties = { display: 'inline-flex', alignItems: 'center', gap: 4, alignSelf: 'flex-start', background: 'transparent', border: 'none', cursor: cursors.clickable, fontFamily: font.family, ...roleFont('chip'), color: skin.muted, padding: 0 };
 
 const editNotesBtn: CSSProperties = {

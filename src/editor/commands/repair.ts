@@ -6,7 +6,7 @@
  */
 import type { RelocationResult } from '../../tools/repair';
 import { useEditorStore } from '../../state/store';
-import { cancelRepair, finishRepair, repairAutomatically, repairByHand, repairTheRest } from '../opening/landmark-repair';
+import { cancelRepair, finishRepair, repairByHand, repairOncePlanned, repairTheRest } from '../opening/landmark-repair';
 import { type Command, refuse } from './types';
 
 const store = () => useEditorStore.getState();
@@ -30,14 +30,20 @@ export const REPAIR_COMMANDS: readonly Command[] = [
       description: 'How the map is repaired.',
     }],
     invoke({ how }) {
-      if (store().repairSession?.phase !== 'choose') return refuse('No map is waiting for its repair to be chosen.');
+      const asked = store().repairSession;
+      if (asked?.phase !== 'choose') return refuse('No map is waiting for its repair to be chosen.');
+      if (how === 'by_hand' && asked.landing) return refuse('The automatic repair was chosen and is landing on the map.');
       if (how === 'by_hand') {
         return repairByHand()
           ? 'The map is open under a hand repair, its objects where the file had them.'
-          : refuse('This map\'s repair moves no objects, so it has only the automatic repair.');
+          : refuse('This map\'s repair leaves nothing to place by hand, so it has only the automatic repair.');
       }
-      const result = repairAutomatically();
-      return `The map is open, repaired automatically${result ? `: ${landed(result)}` : ''}.`;
+      // A plan still being made is waited for, so the page is not held for it.
+      const result = repairOncePlanned();
+      const say = (did: RelocationResult | null) => `The map is open, repaired automatically${did ? `: ${landed(did)}` : ''}.`;
+      return result instanceof Promise
+        ? result.then((did) => (did ? say(did) : refuse('The map that asked the repair stopped waiting for it before its plan was made.')))
+        : say(result);
     },
   },
   {
@@ -47,6 +53,7 @@ export const REPAIR_COMMANDS: readonly Command[] = [
     invoke() {
       const session = store().repairSession;
       if (!session) return refuse('No repair is under way.');
+      if (session.phase === 'choose' && session.landing) return refuse('The automatic repair is landing on the map; Undo takes it back once it has landed.');
       cancelRepair();
       return session.phase === 'choose'
         ? 'The map that asked the repair was not opened; the open map is as it was.'
@@ -59,7 +66,8 @@ export const REPAIR_COMMANDS: readonly Command[] = [
     args: [],
     invoke() {
       const result = repairTheRest();
-      return result ? `The rest was repaired: ${landed(result)}.` : refuse(NO_HAND_REPAIR);
+      const say = (did: RelocationResult | null) => (did ? `The rest was repaired: ${landed(did)}.` : refuse(NO_HAND_REPAIR));
+      return result instanceof Promise ? result.then(say) : say(result);
     },
   },
   {

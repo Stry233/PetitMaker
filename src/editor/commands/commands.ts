@@ -19,7 +19,7 @@ import { toggleSmartBuild } from './smart-build';
 import { putArmedDown } from '../../state/editing/intent';
 import { editorCurves } from '../live/curves';
 import { host } from '../host/host';
-import { ALIASES, BACK_COMMAND, COMMAND_META, MAP_EDIT_COMMANDS, type CommandMeta, type RunCommandId } from '../../state/keymap/registry';
+import { ALIASES, BACK_COMMAND, COMMAND_META, MAP_EDIT_COMMANDS, type CommandId, type CommandMeta, type RunCommandId } from '../../state/keymap/registry';
 import { offerPose, sessionKeyAnswers, sessionOffers } from '../../state/session/session-offer';
 import { effectiveCombo, reverseCombos, type Overrides } from '../../state/keymap/resolve';
 import { stepIn, type CycleStep } from '../../core/base/cycle';
@@ -40,7 +40,10 @@ import { CHIP_TEXT_SIZES, ZONE_TEXT_SIZES } from '../../tools/pointer/annotate/i
 import { hasWebGL2 } from '../../platform/device/device-quality';
 import { uiZoomStep } from '../../state/display/ui-scale';
 import { uiZoomReach } from '../../state/display/ui-zoom-reach';
-import type { CommandContext, CommandEffect, CommandTarget, CommandValue } from './types';
+import type { Command, CommandContext, CommandEffect, CommandTarget, CommandValue } from './types';
+import { liveTabMap } from '../live/tab-map';
+import { landRepairNow } from '../opening/landmark-repair';
+import { PLANET_ENTRY, type ModalId } from '../../state/slices/shell';
 
 export type { CommandContext } from './types';
 
@@ -232,9 +235,8 @@ export function historySteps(s: EditorStore = store()): { lane: HistoryLane; und
   return { lane, undo: landing || (s.commandExecutor?.canUndo() ?? false), redo: landing || (s.commandExecutor?.canRedo() ?? false) };
 }
 
-/** One zoom step. The play view's camera keeps its distance, so a step there says so instead. */
+/** One zoom step. */
 function zoomStep(dir: 1 | -1): void {
-  if (store().sceneView === 'play') { showToast(translate('scene.zoom_fixed')); return; }
   if (dir > 0) host.camera.zoomIn(); else host.camera.zoomOut();
 }
 
@@ -322,7 +324,7 @@ const BODIES: Record<RunCommandId, (ctx: CommandContext, step: CycleStep) => voi
 
   // Generate is one of the mode blocks, so its key toggles like the others.
   'app.generate':      () => modeKey('generate'),
-  'app.new':            () => store().setModal('newProject', true),
+  'app.new':            () => store().setModal(PLANET_ENTRY, true),
   // The save-and-share window carries both exports as sections, and opens at the one named.
   'app.export_json':    () => store().openShare('keep'),
   'app.export_image':   () => store().openShare('friend'),
@@ -389,8 +391,8 @@ export const FACTS: Record<RunCommandId, CommandFacts> = {
   'selection.cut':        onMap('Cuts the selection to the clipboard.', 'outward'),
   'selection.paste':      onMap('Pastes the clipboard onto the map.', 'outward'),
 
-  'camera.zoom_in':  onApp('Zooms the map view in one step; in the photo view of the 3D map it is the next longer lens, and the play view has no zoom.'),
-  'camera.zoom_out': onApp('Zooms the map view out one step; in the photo view of the 3D map it is the next wider lens, and the play view has no zoom.'),
+  'camera.zoom_in':  onApp('Zooms the map view in one step; in the photo and the play view of the 3D map it is the next longer lens.'),
+  'camera.zoom_out': onApp('Zooms the map view out one step; in the photo and the play view of the 3D map it is the next wider lens.'),
   'camera.fit':      onApp('Sets the camera straight without changing the view: fits the whole map in the 2D view and the free view of the 3D map; in the build view returns to the opening distance, tilt and bearing over the same place; in the photo view levels the look and sets the lens to one time; in the play view brings the camera back behind the character.'),
 
   'view.toggle': onApp('Which view shows the map: 2D or 3D.'),
@@ -400,7 +402,7 @@ export const FACTS: Record<RunCommandId, CommandFacts> = {
   'history.redo': { ...onMap('Brings back the step last taken back; its value is whether there is one to bring back.'), current: () => historySteps().redo },
 
   'app.generate':     onMap('Opens Generate as its tile does, or rests as its tile does when it is open.'),
-  'app.new':          onApp('Opens the Change planet window.'),
+  'app.new':          onApp('Opens the Change planet window, as the menu\'s entry does: the maps this browser keeps with New map first, which leads to the planet choice, or the planet choice itself where the edition keeps one map.'),
   'app.export_json':  onApp('Opens the save file in the Save and share window, with the given sections set and the others as the window chooses. It never downloads; a section the map has no data for stays off.'),
   'app.export_image': onApp('Opens the share picture in the Save and share window, with the given choices set and the others as they are. It never downloads.'),
   'app.whats_this': onApp('Turns What\'s this on, where the next press on a control opens its Help page instead of running it, or off.'),
@@ -421,17 +423,87 @@ export function sessionWithholds(id: string): boolean {
   return !sessionOffers(offerPose(store()), id);
 }
 
-/** Whether `id` does anything now, however it is run (a key, a control, a gesture, a caller by id):
- *  a session that holds the map runs only what it offers, and while the map is only looked at (a
- *  stand-in in its place at the blueprint save step, a walking view of the 3D map), no command
- *  edits the map, its history or its selection (`MAP_EDIT_COMMANDS`). */
-export function commandApplies(id: string): boolean {
-  return !sessionWithholds(id) && (!MAP_EDIT_COMMANDS.has(id) || !mapLookOnly(store()));
+/** The commands over the map a tab still runs once another tab has taken its map over: the one
+ *  that takes the map back, and those that open a stored map, or a copy of a preset, in place of the
+ *  one on screen. */
+const PAUSED_OPENS: ReadonlySet<string> = new Set(['maps.resume', 'maps.open', 'maps.open_preset', 'maps.take_over']);
+/** The answers to the repair a map asks as it opens, which such a tab runs while that question
+ *  stands: they are about the map that would open in place of the one on screen. */
+const PAUSED_ANSWERS: ReadonlySet<string> = new Set(['repair.apply', 'repair.cancel']);
+/** The windows such a tab opens: those that open another map in place of the one on screen, and the
+ *  repair's question such a map may ask. Every other window that stood open stays as it stood under
+ *  the cover, and opens again once the tab has its map back. */
+const PAUSED_WINDOWS: ReadonlySet<ModalId> = new Set<ModalId>(['maps', 'newProject', 'import', 'landmarkRepair']);
+/** The windows that write the map on screen out, as a file, a picture or the words sent for an
+ *  illustration: put away as the tab's map is taken, a run under way there ending with its window. */
+const WRITES_MAP_OUT: ReadonlySet<ModalId> = new Set<ModalId>(['share', 'preview3d', 'stylize']);
+/** The keys that open one of the windows that write the map out, which such a tab does not run. */
+const OPENS_MAP_OUT: ReadonlySet<string> = new Set<string>(['app.export_json', 'app.export_image'] satisfies CommandId[]);
+
+/** Whether another tab has taken this tab's map over (`io/storage/maps/tab-map.ts`): the map on
+ *  screen is then no longer the stored one, and this tab saves nothing it changes. */
+function tabPaused(): boolean {
+  return liveTabMap().state().status === 'paused';
 }
 
-/** The keyboard command bodies, each run only where it applies (`commandApplies`). */
+/** Whether a tab whose map another tab took over opens window `id`; every tab else opens it. */
+export function pausedTabOpens(id: ModalId): boolean {
+  return !tabPaused() || PAUSED_WINDOWS.has(id);
+}
+
+/** Whether window `id` is put away as another tab takes the tab's map over. */
+export function pausedTabPutsAway(id: ModalId): boolean {
+  return WRITES_MAP_OUT.has(id);
+}
+
+/** Whether a paused tab withholds the command `id`, which acts on `target`: every command over the
+ *  map on screen but the one that takes the map back, those that open a stored map in its place and
+ *  the answers to the repair such a map asks, and the keys of the windows put away. */
+function pausedTabWithholds(id: string, target: CommandTarget | undefined): boolean {
+  if (!tabPaused()) return false;
+  if (OPENS_MAP_OUT.has(id)) return true;
+  if (target !== 'map' || PAUSED_OPENS.has(id)) return false;
+  return !(PAUSED_ANSWERS.has(id) && store().repairSession?.phase === 'choose');
+}
+
+/** Whether a repair's plan is landing on the map on screen (`opening/landmark-repair.ts`). */
+const repairLanding = (): boolean => !!store().repairSession?.landing;
+
+/** The facts of a command that decide where it applies. */
+type ApplyFacts = Pick<Command, 'target' | 'discardsHistory'>;
+
+/** Whether a repair landing on the map withholds the command `id` of `facts`: until the plan has
+ *  landed nothing opens the map with a new history (`Command.discardsHistory`), which carries the map
+ *  or opens another in its place, or opens a window that writes it out. */
+export function landingWithholds(id: string, facts: ApplyFacts | undefined): boolean {
+  return repairLanding() && (facts?.discardsHistory === true || OPENS_MAP_OUT.has(id));
+}
+
+/** Whether window `id` opens now: while a repair lands on the map, none that writes the map out does. */
+export function landingOpens(id: ModalId): boolean {
+  return !repairLanding() || !WRITES_MAP_OUT.has(id);
+}
+
+/** Whether `id` does anything now, however it is run (a key, a control, a gesture, a caller by id):
+ *  a session that holds the map runs only what it offers, while the map is only looked at (a
+ *  stand-in in its place at the blueprint save step, a walking view of the 3D map) no command
+ *  edits the map, its history or its selection (`MAP_EDIT_COMMANDS`), while a repair lands on it
+ *  nothing opens it with a new history or opens a window that writes it out (`landingWithholds`),
+ *  and in a tab whose map another tab took over no command acts on the map on screen. `facts` are
+ *  the command's own, which a caller holding a command no key runs hands in. */
+export function commandApplies(id: string, facts: ApplyFacts | undefined = hasRunBody(id) ? FACTS[id] : undefined): boolean {
+  return !sessionWithholds(id) && (!MAP_EDIT_COMMANDS.has(id) || !mapLookOnly(store()))
+    && !landingWithholds(id, facts) && !pausedTabWithholds(id, facts?.target);
+}
+
+/** The keyboard command bodies, each run only where it applies (`commandApplies`), once a repair
+ *  landing on the map that would withhold it has landed. */
 export const RUN = Object.fromEntries((Object.keys(BODIES) as RunCommandId[]).map((id) => [id, (ctx: CommandContext, step: CycleStep = 1): void => {
-  if (commandApplies(id)) BODIES[id](ctx, step);
+  // A key is the player's own press: a repair landing on the map lands whole first.
+  const waited = landingWithholds(id, FACTS[id]) ? landRepairNow() : null;
+  const run = (): void => { if (commandApplies(id)) BODIES[id](ctx, step); };
+  if (waited) void waited.then(run);
+  else run();
 }])) as Record<RunCommandId, (ctx: CommandContext, step?: CycleStep) => void>;
 
 /** Whether `id` has a body; held commands have none. */

@@ -5,16 +5,17 @@
  * the surface, and a map is decoded to wait for the surface's confirmation, then installed once.
  * Several files given at once are taken as blueprints only: they land in their order with one report,
  * and every other file among them is left out. Every import surface takes its files through its own
- * `createImportFlow`, one drop or choice at a time, and taking a file declines the saved-session offer.
+ * `createImportFlow`, one drop or choice at a time.
  * While the map is held (`state/session/frame-pose.ts:mapHeld`) no file is taken and no decoded map installed.
  */
 import { createSignal } from '../../core/base/signal';
-import { inspectImportFile, type ImportInspection, type ReceivedBlueprints } from '../../io/import/file';
+import { inspectImportFile, type ImportChoices, type ImportInspection, type ReceivedBlueprints } from '../../io/import/file';
 import { readArchive, type ArchiveRead } from '../../io/import/archive';
 import { MAX_ARCHIVE_BYTES } from '../../io/save/admission/limits';
 import { openThroughRepair } from './landmark-repair';
 import { classifyImport, type ClassifiedImport } from '../../io/import/kind';
 import { translate } from '../../i18n/context';
+import { offerPicture } from '../../platform/channels/picture-offer';
 import { showToast } from '../../platform/channels/toast-bus';
 import { mapHeld } from '../../state/session/frame-pose';
 import type { HandedImport } from '../../state/slices/shell';
@@ -22,11 +23,37 @@ import { useEditorStore } from '../../state/store';
 import { reportImport } from '../editing/import-report';
 import { importBlueprintFile, importBlueprints, readBlueprintFile } from '../editing/blueprint';
 import { getImportFileDeps } from './import-deps';
+import { mapConversation } from '../live/map-conversation';
 import { declineRestoreOffer } from './restore';
+import { freeNewMapTitle } from './map-library';
 
-/** A decoded map waiting for the user's word, with the file it was read from; a map a link carried
- *  has none. */
-export interface PendingMap { inspection: Extract<ImportInspection, { status: 'ready' }>; name: string; file?: File | Blob }
+/** A decoded map waiting for the user's word, with the file it was read from (a map a link carried
+ *  has none) and what becomes of the assistant's conversation its file carries, where it carries one. */
+export interface PendingMap { inspection: Extract<ImportInspection, { status: 'ready' }>; name: string; file?: File | Blob; conversation?: 'bring' | 'unfit' }
+
+/** What becomes of the conversation a decoded file carries: brought in with the map where the
+ *  assistant reads it and the text check passes its words, else left in the file (`unfit`), which
+ *  the import reports as a section that was not restored. Read before the map waits for the
+ *  user's word, so the word installs the map and its conversation at once. */
+async function conversationOf(inspection: Extract<ImportInspection, { status: 'ready' }>): Promise<Pick<PendingMap, 'conversation'>> {
+  const carried = inspection.preview.conversation;
+  const seat = mapConversation();
+  if (carried === undefined || !seat) return {};
+  try {
+    if ('refused' in seat.read(carried)) return { conversation: 'unfit' };
+    return { conversation: await seat.check(carried) === 'allowed' ? 'bring' : 'unfit' };
+  } catch (err) {
+    console.error('[import] the conversation a file carries could not be read', err);
+    return { conversation: 'unfit' };
+  }
+}
+
+/** The decoded map waiting for the user's word: its title numbered where a stored map holds it
+ *  (`freeNewMapTitle`), since it opens as a map of its own, and its conversation read. */
+async function pendingOf(inspection: PendingMap['inspection'], name: string, file: File | Blob): Promise<PendingMap> {
+  await freeNewMapTitle(inspection.preview.state);
+  return { inspection, name, file, ...await conversationOf(inspection) };
+}
 
 /** What a surface does with a file of each kind: read it itself (`read`), show the card offering the
  *  window that reads it (`card`), hand it straight to that window (`hand`), or refuse it (`refuse`). */
@@ -35,6 +62,9 @@ export interface ImportRouting {
   planet: 'card' | 'hand';
   video: 'read' | 'card' | 'hand';
   unknown: 'read' | 'refuse';
+  /** A picture that holds no map is first offered to the surface that takes plain pictures
+   *  (`platform/channels/picture-offer.ts`), and is said to hold none only where nothing takes it. */
+  plain?: 'offer';
 }
 
 /** Where a file went: to a redirect card, on to its window, refused, back to the surface as a video
@@ -114,17 +144,18 @@ async function importArchive(file: File | Blob): Promise<void> {
 /** A share image whose code may hold blueprints: decoded here whatever the surface, since only the
  *  decode tells; blueprints land, and a map is taken the way `how` says, a surface that hands maps on
  *  handing the image to Import map, which decodes it again. */
-async function routeImage(file: File | Blob, name: string, classified: ClassifiedImport, how: ImportRouting['map']): Promise<ImportRoute> {
+async function routeImage(file: File | Blob, name: string, classified: ClassifiedImport, how: ImportRouting['map'], plain?: ImportRouting['plain']): Promise<ImportRoute> {
   const inspection = await inspectImportFile(file, name, classified);
   if (inspection.status === 'blueprints') {
     await landBlueprints([inspection.received]);
     return { to: 'done' };
   }
   if (inspection.status !== 'ready') {
-    reportImport(inspection);
+    const holdsNoMap = inspection.status === 'failed' && inspection.source === 'raster' && inspection.code === 'no-payload';
+    if (!(plain === 'offer' && holdsNoMap && file instanceof File && offerPicture(file))) reportImport(inspection);
     return { to: 'done' };
   }
-  if (how === 'read') return { to: 'pending', pending: { inspection, name, file } };
+  if (how === 'read') return { to: 'pending', pending: await pendingOf(inspection, name, file) };
   if (!(file instanceof File)) return { to: 'done' };
   if (how === 'card') return { to: 'card', redirect: { kind: 'map', file } };
   useEditorStore.getState().handImport({ kind: 'map', file });
@@ -132,8 +163,7 @@ async function routeImage(file: File | Blob, name: string, classified: Classifie
 }
 
 /** Classifies `file` and takes it the way `routing` says for its kind; a held map refuses every file
- *  unread. Handing a file over is choosing to work on something else, so the saved-session offer is
- *  declined before the file is read: its countdown would otherwise land over the import. */
+ *  unread. */
 export async function routeImport(file: File | Blob, name: string, routing: ImportRouting): Promise<ImportRoute> {
   if (mapHeld(useEditorStore.getState())) return { to: 'refused' };
   declineRestoreOffer();
@@ -147,7 +177,7 @@ export async function routeImport(file: File | Blob, name: string, routing: Impo
     await importArchive(file);
     return { to: 'done' };
   }
-  if (classified.source === 'map-image') return routeImage(file, name, classified, routing.map);
+  if (classified.source === 'map-image') return routeImage(file, name, classified, routing.map, routing.plain);
   const how = routing[kind];
   if (how === 'card' || how === 'hand') {
     if (kind === 'unknown' || !(file instanceof File)) return { to: 'done' };
@@ -158,7 +188,7 @@ export async function routeImport(file: File | Blob, name: string, routing: Impo
   if (how === 'refuse') return { to: 'refused' };
   if (kind === 'video') return file instanceof File ? { to: 'video', file } : { to: 'done' };
   const inspection = await inspectImportFile(file, name, classified);
-  if (inspection.status === 'ready') return { to: 'pending', pending: { inspection, name, file } };
+  if (inspection.status === 'ready') return { to: 'pending', pending: await pendingOf(inspection, name, file) };
   if (inspection.status === 'blueprints') await landBlueprints([inspection.received]);
   else reportImport(inspection);
   return { to: 'done' };
@@ -178,13 +208,15 @@ export async function routeImports(files: readonly File[], routing: ImportRoutin
 
 /** Installs a confirmed map and reports how the import went, through the repair's gate: a map whose
  *  load changes what stood under a landmark waits for the visitor's choice, the open map untouched.
+ *  What the file carries beside its map comes in as `pending` says, unless `choices` say otherwise.
  *  False, with nothing installed or asked, while the map is held. */
-export function commitImport(pending: PendingMap): boolean {
+export function commitImport(pending: PendingMap, choices?: ImportChoices): boolean {
   if (mapHeld(useEditorStore.getState())) return false;
+  const carried = choices ?? (pending.conversation ? { conversation: pending.conversation } : undefined);
   const { preview } = pending.inspection;
   // A terrain sheet, like a save, is a file of data rather than a picture.
   const format = preview.source === 'json' || preview.source === 'sheet' ? 'json' : 'image';
-  openThroughRepair(preview.report, preview.state, () => reportImport(pending.inspection.commit(getImportFileDeps())),
+  openThroughRepair(preview.report, preview.state, () => reportImport(pending.inspection.commit(getImportFileDeps(), carried)),
     pending.file ? { kind: 'file', file: pending.file, name: pending.name, format } : { kind: 'map', state: preview.state });
   return true;
 }

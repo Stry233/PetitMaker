@@ -62,8 +62,9 @@ const sameState = (a: TextReviewState, b: TextReviewState): boolean =>
   a.allowed === b.allowed && a.ready === b.ready && a.issue === b.issue && a.pending === b.pending
   && a.progress === b.progress && a.paused === b.paused;
 
-export function createTextReviewSession(): TextReviewSession {
-  const reviewer = new TextReviewer();
+/** `kept` is how many completed results the surface keeps (`TextReviewer`). */
+export function createTextReviewSession(kept = 1): TextReviewSession {
+  const reviewer = new TextReviewer(kept);
   const changed = createSignal();
   let watched: { input: TextReviewInput; key: string } | null = null;
   let heard: Heard | null = null;
@@ -95,12 +96,21 @@ export function createTextReviewSession(): TextReviewSession {
 
   const check = (parts: TextPart[]): Promise<ReviewResult> => {
     const key = textReviewKey(parts);
+    // A check of other words takes the place of the watched text's wait; the watched text is checked after it.
+    const displaced = reviewer.wouldStart(parts) && scheduled && scheduled.key !== key ? watched : null;
     if (reviewer.wouldStart(parts)) unschedule();
-    return reviewer.check(parts, {
+    const run = reviewer.check(parts, {
       progress: (progress) => say({ key, progress }),
       settled: (result) => say({ key, result, ...(result.allowed ? {} : { issue: result }) }),
       failed: (issue) => say({ key, issue }),
     });
+    if (displaced) {
+      const resume = (): void => {
+        if (watched === displaced && !scheduled && reviewer.wouldStart(displaced.input.parts)) void check([...displaced.input.parts]).catch(() => undefined);
+      };
+      void run.then(resume, resume);
+    }
+    return run;
   };
 
   const cancel = (): void => {

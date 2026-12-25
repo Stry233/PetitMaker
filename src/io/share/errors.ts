@@ -1,7 +1,8 @@
 /** Thrown when a map's payload or its notes do not fit the densest share-code profile. Reading a
  *  share code throws `save/admission/import-error.ts:ImportError`. */
 export class ShareTooLargeError extends Error {
-  constructor(message: string) {
+  /** `annotationsOnly`: the same map without its annotations fits a code. */
+  constructor(message: string, readonly annotationsOnly = false) {
     super(message);
     this.name = 'ShareTooLargeError';
   }

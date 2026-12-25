@@ -55,7 +55,10 @@ describe('a carried build arrives as it stood', () => {
     const executor = createExecutor(state, createDefaultRegistry());
     expect(executor.execute(paintTerrainCommand([hill], TerrainType.Mountain, 1)).success).toBe(true);
     expect(executor.execute(trimTerrainCommand(hill.x, hill.y, ['tri-SE', 'tri-SW', 'tri-NE', 'tri-NW'])).success).toBe(true);
+    state.designNotes = { jobs: [{ order: 'Build a pond', summary: 'The pond is dug.' }] };
     const { dest, offset } = buildTransfer(state, target);
+    // The design notes the map was opened with are the build's and come along, as its title does.
+    expect(dest.designNotes).toEqual(state.designNotes);
     expect(offset).toEqual({ x: 0, y: 0 });
     expect(dest.cells[hill.y]![hill.x]!.terrain).toEqual({ type: TerrainType.Mountain, elevation: 1, corners: ['square', 'tri-SW', 'square', 'tri-NW'] });
   });

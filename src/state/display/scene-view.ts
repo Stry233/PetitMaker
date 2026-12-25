@@ -22,14 +22,17 @@ export function walksMap(view: SceneView): boolean {
   return view === 'photo' || view === 'play';
 }
 
-/** Whether the map is only looked at now: a stand-in is drawn in its place, or a walking view of
- *  the 3D map is on. A press on it then moves the camera alone (`PressFacts.lookOnly`), and no
- *  command changes the map, its history or its selection (`keymap/registry.ts:MAP_EDIT_COMMANDS`). */
-export function mapLookOnly(s: { gridState: GridState | null; mapStandIn: MapStandIn | null; sceneView: SceneView }): boolean {
-  return standInShown(s) || walksMap(s.sceneView);
+/** Whether the map is only looked at now: a stand-in is drawn in its place, a walking view of the
+ *  3D map is on, or a repair's plan is landing on it a slice at a time (`RepairSession.landing`).
+ *  A press on it then moves the camera alone (`PressFacts.lookOnly`), and no command changes the
+ *  map, its history or its selection (`keymap/registry.ts:MAP_EDIT_COMMANDS`). */
+export function mapLookOnly(s: {
+  gridState: GridState | null; mapStandIn: MapStandIn | null; sceneView: SceneView; repairSession?: { readonly landing?: object } | null;
+}): boolean {
+  return standInShown(s) || walksMap(s.sceneView) || !!s.repairSession?.landing;
 }
 
-/** The photo view's lens: the zoom steps its buttons take, and the range between them a wheel or a pinch moves in. */
+/** The walking views' lens: the zoom steps its buttons take, and the range between them a wheel or a pinch moves in. */
 const LENS_STEPS = [0.5, 1, 2] as const;
 export const LENS_RANGE = { least: LENS_STEPS[0], most: LENS_STEPS[LENS_STEPS.length - 1]! } as const;
 

@@ -6,7 +6,7 @@
  */
 import { useCallback, useLayoutEffect, useRef, useState, type MutableRefObject, type RefObject } from 'react';
 import { useReducedMotionConfig } from 'framer-motion';
-import { viewportSize } from '../../../../platform/device/viewport-space';
+import { viewportSize } from '../../../../platform/device/viewport/viewport-space';
 import type { GridState, PlacedObject, Rotation } from '../../../../core/model/types';
 import { DIR_OFFSETS, ROTATION_FACING } from '../../../../core/grid/directions';
 import { type BlockRef, groupBounds, groupMembers, selectedObjectIds, singleSelection } from '../../../../state/selection/selection';

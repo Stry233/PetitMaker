@@ -21,8 +21,8 @@ import { inflateRect, rectsOverlap, type Rect, cellKey } from '../../../../core/
 import { fnv1a32 } from '../../../../core/base/hash';
 import { getRotatedSize } from '../../../../core/grid/footprint';
 import { buildingGate } from '../../../placement/object';
-import { doorGroundRect, hasGate } from '../../../../state/objects/object-geometry';
-import { DOOR } from '../../../../core/game/profile';
+import { hasGate } from '../../../../state/objects/object-geometry';
+import { FORECOURT, forecourtRect } from '../../../placement/forecourt';
 import { anchorCatalogItems } from './region-list';
 import { BRANCH_W, type DesignInput, type DesignPlan, type Direction, type RegionPlan } from '../types';
 import { DOOR_ROTATION } from '../../../../core/grid/directions';
@@ -170,11 +170,11 @@ interface PackOpts {
   flights: readonly Rect[];
 }
 
-/** Whether a door would face a flight within the rise depth V-PLACE-DOOR reads. */
+/** Whether a door would face a flight within its forecourt. */
 function doorMeetsFlight(p: AnchorPlacement, item: CatalogItem, flights: readonly Rect[]): boolean {
   if (flights.length === 0 || !hasGate(item)) return false;
   const size = getRotatedSize(item, p.rotation);
-  const strip = doorGroundRect({ ...p.position, w: size.w, h: size.h }, p.rotation, DOOR.riseDepth);
+  const strip = forecourtRect({ ...p.position, w: size.w, h: size.h }, p.rotation, FORECOURT.open);
   return flights.some((f) => rectsOverlap(inflateRect(strip, 0.5), f));
 }
 

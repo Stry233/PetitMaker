@@ -2,9 +2,9 @@ import type { ReviewProgress, ReviewResult, TextPart } from '../policy';
 import { createWorkerClient, WORKER_IDLE_MS } from '../../../../platform/async/worker-client';
 import { throwIfAborted } from '../../../../platform/async/abort';
 import type { TextReviewReply, TextReviewRequest } from './review.worker';
-import { ReviewTooLong, ReviewUnavailable, reviewOnThread, reviewTooLong } from './review-here';
+import { REVIEW_TIME_LIMIT_MS, ReviewTooLong, ReviewUnavailable, reviewOnThread, reviewTooLong } from './review-here';
 
-export { REVIEW_MAX_CHARS, ReviewTooLong, ReviewUnavailable } from './review-here';
+export { REVIEW_MAX_CHARS, REVIEW_TIME_LIMIT_MS, ReviewTooLong, ReviewUnavailable } from './review-here';
 
 const spawnReviewWorker = () => new Worker(new URL('./review.worker.ts', import.meta.url), { type: 'module' });
 
@@ -31,8 +31,7 @@ export async function reviewText(
   // Null is the worker reporting that its check failed.
   const result = await client.request<ReviewResult | null>({
     message: parts, signal,
-    // Includes worker bundle loading on slow connections; cancellation remains available.
-    timeoutMs: 30_000,
+    timeoutMs: REVIEW_TIME_LIMIT_MS,
     read: (reply) => {
       if ('progress' in reply) { progress(reply.progress); return undefined; }
       return 'result' in reply ? reply.result : null;

@@ -2,7 +2,8 @@ import { helpTargetAttr } from '../../../session/standings/help-targets';
 import { ActionButton } from '../../../primitives/controls/ActionButton';
 import { useNameReveal } from '../../../primitives/callout/use-name-reveal';
 import { showToast } from '../../../../platform/channels/toast-bus';
-import { SUPPORTS_DOWNLOADS } from '../../../../platform/build/edition';
+import { offersView3dStill } from '../../../../editor/export/files';
+import { placeCopiesPictures } from '../../../../editor/export/delivery/place-delivery';
 /**
  * Full-screen 3D preview overlay. Mounts a MapRenderer3D from the current GridState
  * snapshot, owns its entrance/exit motion (Quiet Toybox: scale-in via springs,
@@ -24,7 +25,7 @@ import { CheckIcon, CloseIcon, ExportFileIcon } from '../../../primitives/marks/
 import { exportView3d } from '../../../../editor/export/files';
 import { useExportNotice } from '../review/ExportNotice';
 import { MapRenderer3D } from '../../../../view/map3d/scene/map-renderer';
-import { keepShotView } from '../../../../editor/export/shots';
+import { keepShotView } from '../../../../editor/export/picture/shots';
 import { CARD_3D_CELL_ASPECT } from '../../../../io/export/facts';
 import { NO_MOTION, framerMotion } from '../../../design/motion';
 import { SurfaceOwner, useSurfaceScope } from '../../../primitives/surface/surface-scope';
@@ -46,7 +47,9 @@ export function Preview3D({ onClose }: { onClose: () => void }) {
   const { w: windowW, h: windowH } = useViewportSize();
   const t = useT();
   const closeName = useNameReveal(t('view3d.preview_close'));
-  const imageName = useNameReveal(t('menu.image'));
+  // Where the still goes onto the clipboard in a download's place, the control says so.
+  const stillName = t(placeCopiesPictures() ? 'delivery.copy_picture' : 'menu.image');
+  const imageName = useNameReveal(stillName);
   const reduced = useReducedMotionConfig();
   const [visible, setVisible] = useState(true);
   const hostRef = useRef<HTMLDivElement | null>(null);
@@ -173,10 +176,10 @@ export function Preview3D({ onClose }: { onClose: () => void }) {
           </ActionButton>
 
           {/* save a PNG of the current framing */}
-          {gridState && SUPPORTS_DOWNLOADS && (
+          {gridState && offersView3dStill() && (
             <ActionButton
               onClick={onCapture}
-              aria-label={t('menu.image')}
+              aria-label={stillName}
               {...imageName.bind}
               interaction="tile"
               style={{ ...floatBtn(74), zoom: chrome }}

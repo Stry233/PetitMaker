@@ -1,9 +1,9 @@
 /** One job's span of the log, accumulated while `deriveView` folds it and settled into a `JobView`. */
 import { onlyRead, resultStatus, retainedWrite } from '../tool-result';
 import { thoughtSize } from '../types';
-import type { ErrorClass, FailedOn, GateAnswer, JobOutcome, JobStopCause, OrderRegion, Part, PlanStage, SessionEvent, TextPart } from '../types';
+import type { ErrorClass, FailedOn, GateAnswer, JobOutcome, JobStopCause, OrderPicture, OrderRegion, Part, PlanStage, SessionEvent, TextPart } from '../types';
 import type {
-  AskRecord, GateVerdict, JobView, OpRow, ProjectionFacts, ThoughtTurn,
+  AskRecord, GateVerdict, GivenPicture, JobView, OpRow, ProjectionFacts, ThoughtTurn,
 } from './view-types';
 /** Exhaustive mapping from persisted gate answers to UI verdicts. */
 export const GATE_VERDICT: Record<GateAnswer, GateVerdict> = {
@@ -18,7 +18,13 @@ type ToolResultEvent = Extract<SessionEvent, { kind: 'toolResult' }>;
 
 /** Mutable accumulator for one order-to-settlement span during the log fold. */
 export interface JobBuilder {
-  orderSeq: number; orderText: string; orderAt: number; region?: OrderRegion; mapId?: string; outside?: string;
+  orderSeq: number; orderText: string; orderAt: number; region?: OrderRegion; mapId?: string; outside?: string; carried?: true;
+  /** The pictures the order still holds; none once the app's own reply refused the order. */
+  pictures?: readonly GivenPicture[];
+  /** How many pictures the order was given, which a stored record keeps as well. */
+  picturesGiven?: number;
+  /** Why the job no longer sends its order's pictures, once the loop noted so. */
+  picturesUnsent?: 'size' | 'check';
   plan?: JobView['plan'];
   callOrder: string[];
   names: Map<string, string>;
@@ -67,10 +73,14 @@ export interface JobBuilder {
 }
 
 export function newJob(
-  order: { seq: number; text: string; at: number; region?: OrderRegion; mapId?: string; outside?: string },
+  order: { seq: number; text: string; at: number; region?: OrderRegion; mapId?: string; outside?: string; pictures?: readonly OrderPicture[]; carried?: true },
 ): JobBuilder {
+  const pictures = (order.pictures ?? []).flatMap((picture) => (picture.image !== undefined ? [{ from: picture.from, src: picture.image }] : []));
   return {
     orderSeq: order.seq, orderText: order.text, orderAt: order.at, region: order.region, mapId: order.mapId, outside: order.outside,
+    ...(order.carried ? { carried: true as const } : {}),
+    ...(pictures.length > 0 ? { pictures } : {}),
+    ...(order.pictures !== undefined && order.pictures.length > 0 ? { picturesGiven: order.pictures.length } : {}),
     callOrder: [], names: new Map(), inputs: new Map(), checkpointByCall: new Map(), results: new Map(),
     gateIdToCallId: new Map(), asks: [], planStagesByCall: new Map(),
     stageByCall: new Map(), stageAt: 0,
@@ -289,6 +299,10 @@ export function settle(
   if (job.refusals.length > 0) view.refusals = job.refusals;
   if (job.mapId !== undefined) view.mapId = job.mapId;
   if (job.outside !== undefined) view.outside = job.outside;
+  if (job.carried) view.carried = true;
+  if (job.pictures) view.pictures = job.pictures;
+  if (job.picturesGiven) view.picturesGiven = job.picturesGiven;
+  if (job.picturesUnsent) view.picturesUnsent = job.picturesUnsent;
   const top = Math.min(end?.undoIndex ?? Infinity, job.rewoundTo ?? Infinity);
   if (top !== Infinity) view.endUndoIndex = top;
   if (end?.stoppedBy) view.stoppedBy = end.stoppedBy;

@@ -19,9 +19,11 @@ const turnQuirk = member<TurnQuirk>({ 'tool-call-as-prose': true });
 const gateScope = member<EventField<'gateAsked', 'scope'>>({ tool: true, plan: true, ask: true });
 const gateAnswer = member<GateAnswer>({ allow: true, 'allow-rest': true, 'allow-always': true, skip: true, words: true });
 const checkpointLabel = member<EventField<'checkpoint', 'label'>>({ job: true, stage: true, write: true });
-const noteTag = member<EventField<'systemNote', 'note'>>({ delivery: true, review: true, 'plan-close': true, 'plan-sketch': true });
+const noteTag = member<EventField<'systemNote', 'note'>>({
+  delivery: true, review: true, 'plan-close': true, 'plan-sketch': true, 'picture-shed': true, 'picture-blocked': true,
+});
 const jobOutcome = member<JobOutcome>({ done: true, capped: true, aborted: true, incident: true });
-const stopCause = member<JobStopCause>({ 'map-left': true, reload: true, 'key-removed': true, refused: true });
+const stopCause = member<JobStopCause>({ 'map-left': true, 'map-taken': true, reload: true, 'key-removed': true, refused: true });
 const failedOn = shape({ provider: string, model: string, endpoint: optional(string), region: optional(number), keyStamp: number, answered: optional(number) });
 const turnError = shape({ cls: errorClass, detail: string, retryAfterMs: optional(number), status: optional(number) });
 const rect = shape({ x1: number, y1: number, x2: number, y2: number });
@@ -65,7 +67,9 @@ const part: Check = (v) => {
 const EVENT_FIELDS: Record<SessionEvent['kind'], Fields> = {
   order: {
     text: string, mapContext: string, mapId: optional(string), forkedAt: optional(index), outside: optional(string),
+    carried: optional((v) => v === true),
     region: optional((v) => rect(v) && record(v) && index(v.count) && optional(list(index))(v.spans)),
+    pictures: optional(list(shape({ from: (v) => v === 'file' || v === 'view', image: optional(string) }))),
   },
   assistant: {
     parts: list(part), stop: stopReason,

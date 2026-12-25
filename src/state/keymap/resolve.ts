@@ -3,13 +3,12 @@
  *
  * Effective binding of a command = its user override (incl. an explicit null = "unbound") else its
  * shipped default (`defaultCombo`: the toolbar table for a toolbar command, the registry row for the
- * rest). Every command is rebindable. Rebinding steals the combo from any prior holder
- * (which becomes unbound) so a combo maps to exactly one command. The one combo a rebind is refused
- * is a shifted twin of a live UI-zoom binding (`uiZoomVariantCombos`). All resolution is pure.
+ * rest). Every command is rebindable, and a rebind keeps a combo on exactly one command
+ * (`rebind.ts:rebindPlan`). All resolution is pure.
  */
 import { eventKeyToken, shiftKeepsToken } from '../../platform/input/key-token';
 import { joinCombo, normalizeCombo, splitCombo } from '../../platform/input/combo';
-import { ALIASES, COMMAND_META, META_BY_ID, PRESETS, UI_ZOOM_IDS } from './registry';
+import { ALIASES, COMMAND_META, META_BY_ID, PRESETS, UI_ZOOM_IDS, type CommandMeta } from './registry';
 import { CONTEXT_FREE_TOOLBAR, TOOLBAR_CONTEXTS, toolbarDefault, type ToolbarContext } from './toolbar';
 import { foldedIncludes } from '../../core/base/fuzzy';
 
@@ -90,6 +89,22 @@ export function comboChanged(overrides: Overrides, id: string, context?: Toolbar
  *  width and accents. A blank query matches nothing. */
 export function commandNameMatches(name: string, query: string): boolean {
   return foldedIncludes(name, query);
+}
+
+/** The commands the Keyboard window offers for `combo`, a key no command holds in `context`, in the
+ *  registry's order: with nothing typed those without a key there, the ones that shipped with a key
+ *  first; with `query` typed, every command whose shown name (`nameOf`) answers it. A command the
+ *  toolbar has no place for is never offered, since a key given to it would not show there, and a
+ *  modifier pressed alone runs no command, so such a key is offered the held commands alone. */
+export function commandsForKey(
+  overrides: Overrides, combo: string, context: ToolbarContext, query: string, nameOf: (id: string) => string,
+): CommandMeta[] {
+  const held = splitCombo(combo).key === '';
+  const fits = COMMAND_META.filter((c) => toolbarDefault(context, c.id) !== null && (!held || c.continuous === true));
+  if (query.trim()) return fits.filter((c) => commandNameMatches(nameOf(c.id), query));
+  const unbound = fits.filter((c) => effectiveCombo(overrides, c.id, context) === null);
+  const shipped = (c: CommandMeta): boolean => effectiveCombo({}, c.id, context) !== null;
+  return [...unbound.filter(shipped), ...unbound.filter((c) => !shipped(c))];
 }
 
 /* ── UI-zoom twins ───────────────────────────────────────────────────────────

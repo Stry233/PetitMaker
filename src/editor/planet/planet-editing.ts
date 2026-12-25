@@ -8,6 +8,7 @@ import {
   listPlanets, onPlanetLibraryChange, planetLibraryVersion, savePlanet, type PlanetEntry,
 } from '../../io/storage/planet-library';
 import { translate } from '../../i18n/context';
+import { keptCopy } from '../../i18n/terms/host-copy';
 import { showToast } from '../../platform/channels/toast-bus';
 import { useEditorStore, type EditorStore } from '../../state/store';
 import {
@@ -165,7 +166,7 @@ export function finishPlanetEditing(name: string, asCopy: boolean): FinishPlanet
   if (!session) return { ok: false, reason: 'empty' };
   const result = savePlanetSession(session, name, asCopy);
   if (result.ok) endPlanetEditing(result.entry.entryId);
-  else showToast(translate(result.reason === 'quota' ? 'planet.save_failed' : 'planet.finish_failed'), 'error');
+  else showToast(translate(result.reason === 'quota' ? keptCopy('planet.save_failed') : 'planet.finish_failed'), 'error');
   return result;
 }
 

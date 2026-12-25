@@ -24,7 +24,7 @@ interface DescribeNames {
   catalog(id: string): string | undefined;
   object(id: string): string | undefined;
   /** The command an app action's id names, where the caller holds the commands. */
-  action?(id: string): Pick<CommandInfo, 'labelKey' | 'args' | 'discardsHistory'> | undefined;
+  action?(id: string): Pick<CommandInfo, 'labelKey' | 'args' | 'discardsHistory' | 'leftMapKept'> | undefined;
   /** How many cells of the map a call's shape covers, where the caller holds the map. */
   cells?(input: Record<string, unknown>, flatDefault: FlatDefault): number;
 }
@@ -122,9 +122,13 @@ const SIZES: { [N in ToolName]?: Describer<N> } = {
   remove_object: (i, t) => counted('units.objects', i.ids?.length ?? 0, t),
 };
 
-/** What a call costs that nothing brings back, per tool: the map's undo history, where an app action discards it. */
+/** What a call leaves behind, per tool, where an app action opens the map with a new history: the map
+ *  that was open, kept in Maps with its undo history, or that history, which nothing brings back. */
 const COSTS: { [N in ToolName]?: Describer<N> } = {
-  run_app_action: (i, t, names) => (names.action?.(String(i.id))?.discardsHistory ? t('agent.dc_history_discarded') : ''),
+  run_app_action: (i, t, names) => {
+    const action = names.action?.(String(i.id));
+    return action?.discardsHistory ? t(action.leftMapKept ? 'agent.dc_left_map_kept' : 'agent.dc_history_discarded') : '';
+  },
 };
 
 /** One table's words for a call; undefined where the tool has no row, says nothing or its arguments do not read. */

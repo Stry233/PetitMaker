@@ -7,7 +7,6 @@ import { computeLockedCorners } from '../../../../core/domain/edge-cut/trim-lock
 import { EdgeCutTool } from '../../../../tools/pointer/edge-cut/edge-cut-tool';
 import { TerrainType, type Command, type GridState } from '../../../../core/model/types';
 import type { ToolContext } from '../../../../tools/pointer/runtime/types';
-import { roadLookup } from '../../../../state/objects/object-index';
 import { cell, point } from '../../../_support/grid';
 
 function ctxFor(state: GridState, exec: CommandExecutor): ToolContext {
@@ -170,12 +169,12 @@ describe('EdgeCutTool — gamma over a hidden lower block', () => {
     setTerrain(state, 4, 3, TerrainType.Mountain, 2);
     setTerrain(state, 3, 4, TerrainType.Mountain, 1); // the layer-1 cell (bottom-left)
     setTerrain(state, 4, 4, TerrainType.Mountain, 2);
-    const locked = computeLockedCorners(state, roadLookup(state), 3, 4, 'terrain');
+    const locked = computeLockedCorners(state, 3, 4);
     expect(locked[2], 'BL (SW, both edges open ground) is the one convex corner → cuttable').toBe(false);
     expect(locked[0], 'TL toward the taller N neighbour is NOT a corner here → locked').toBe(true);
     expect(locked[3], 'BR toward the taller E neighbour is NOT a corner here → locked').toBe(true);
     // The taller cell rounds down toward the lower one, whose step does not reach its layer.
-    expect(computeLockedCorners(state, roadLookup(state), 4, 4, 'terrain')[2], 'layer-2 (4,4) BL toward the lower (3,4) is cuttable').toBe(false);
+    expect(computeLockedCorners(state, 4, 4)[2], 'layer-2 (4,4) BL toward the lower (3,4) is cuttable').toBe(false);
   });
 
   it('a low cell mid-edge has NO cuttable corner toward a taller neighbour; the taller cell beside it does', () => {
@@ -188,15 +187,15 @@ describe('EdgeCutTool — gamma over a hidden lower block', () => {
                              [2,4,1],[3,4,1],[4,4,2],[5,4,2],[2,5,1],[3,5,1],[4,5,2],[5,5,2]] as const) {
       setTerrain(state, x, y, M, e);
     }
-    expect(computeLockedCorners(state, roadLookup(state), 3, 5, 'terrain'), '1* (low, mid-edge) has no cuttable corner').toEqual([true, true, true, true]);
-    expect(computeLockedCorners(state, roadLookup(state), 4, 5, 'terrain')[2], '2* BL (convex toward the lower 1*) cuts').toBe(false);
+    expect(computeLockedCorners(state, 3, 5), '1* (low, mid-edge) has no cuttable corner').toEqual([true, true, true, true]);
+    expect(computeLockedCorners(state, 4, 5)[2], '2* BL (convex toward the lower 1*) cuts').toBe(false);
   });
 
   it('a corner toward a SAME-height neighbour stays locked (a flat interior seam is not cuttable)', () => {
     const state = makeState(12, 12);
     setTerrain(state, 3, 3, TerrainType.Mountain, 1);
     setTerrain(state, 4, 3, TerrainType.Mountain, 1); // equal-height east neighbour
-    const locked = computeLockedCorners(state, roadLookup(state), 3, 3, 'terrain');
+    const locked = computeLockedCorners(state, 3, 3);
     expect(locked[1], 'TR toward the equal E neighbour stays locked').toBe(true);
     expect(locked[3], 'BR toward the equal E neighbour stays locked').toBe(true);
     expect(locked[0], 'TL toward open ground stays cuttable').toBe(false);

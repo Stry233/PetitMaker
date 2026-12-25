@@ -186,11 +186,12 @@ export function widenRoads(ctx: MacroContext, roadId: string, width: number, fre
 /**
  * The beautifier, on the macro's own cells, inside the macro's stroke: `edgeCutGeneratedRoads` at
  * the live Auto Trim setting's kind, so a smart press cuts its corners as a brush stroke does.
- * `mode: 'off'` is a no-op, so the setting is honoured rather than overridden.
+ * `mode: 'off'` is a no-op, so the setting is honoured rather than overridden. `roadId` is the
+ * surface the macro paved.
  */
-export function beautifyRoads(ctx: MacroContext, cells: readonly MacroCoord[], mode: AutoEdgeCut): void {
+export function beautifyRoads(ctx: MacroContext, roadId: string, cells: readonly MacroCoord[], mode: AutoEdgeCut): void {
   if (mode === 'off' || cells.length === 0) return;
-  edgeCutGeneratedRoads(commandSink(ctx), [...cells], mode);
+  edgeCutGeneratedRoads(commandSink(ctx), [...cells], mode, roadId);
 }
 
 /** Whether any cell of a building's gate strip already carries a coating — "this door already

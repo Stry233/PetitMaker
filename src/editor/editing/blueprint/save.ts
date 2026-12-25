@@ -13,7 +13,7 @@ import { captureBlueprint, type CaptureRefusal } from '../../../tools/blueprint'
 import { adaptedFrom, authorAllowed, lastBlueprintAuthor, originFor, seedOf } from './authorship';
 import { holdsOwnBlueprints } from './folders';
 import { blueprintFolders, editorBlueprintLibrary, openBlueprintFolder, sayWriteFailed } from './library';
-import { newBlueprintPlaceholderName, shownBlueprints } from './names';
+import { blueprintNamesHeld, freeBlueprintName, newBlueprintPlaceholderName, shownBlueprints } from './names';
 import { framedView } from './pictures';
 
 const store = () => useEditorStore.getState();
@@ -71,7 +71,7 @@ export async function saveBlueprintTo(
   const out = captureBlueprint(state, draft.frame);
   if ('refusal' in out) return out.refusal;
   const record: BlueprintRecord = {
-    id: newBlueprintId(), name: draft.name, folder: draft.folder, author: draft.author,
+    id: newBlueprintId(), name: freeBlueprintName(draft.name, blueprintNamesHeld(library.records())), folder: draft.folder, author: draft.author,
     origin: adaptedFrom(origin, draft.author),
     savedAt: Date.now(), appVersion: APP_VERSION, body: out.body,
     thumbs: await blueprintThumbs(out.body, state.template, draft.framing),

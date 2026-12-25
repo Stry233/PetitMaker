@@ -66,6 +66,9 @@ export interface ToolContext extends ToolHost {
    *  Undefined in a headless context, where such readers fall back to the whole cell. */
   point?: MapPoint;
   cellPixels?: number;
+  /** The cell size the view draws a ruler for, written with `point`: a cell's size on screen, or
+   *  the size a view that sizes its rulers by the map names (`ViewProjection.rulerCellPixels`). */
+  rulerCellPixels?: number;
   /** The pointer's own screen point, as the view's projection takes it, written with `point`. */
   screen?: { x: number; y: number };
   /** Undefined uses planar caption tests; null is a rendered-label miss. */

@@ -5,6 +5,9 @@ export const GRID_COLS = 124;
 export const CURRENT_GRID_ROWS = 26;
 export const CURRENT_TOP_ROWS = 4;
 
+/** Base-cell rows a tall band adds below its data: a blank row, then its second finder pair. */
+export const TALL_BOTTOM_ROWS = 1 + 3;
+
 /** Finder size in base cells. */
 export const FINDER = 3;
 
@@ -32,7 +35,7 @@ export const HEADER_MODULES = (HEADER_ENC_BYTES * 8) / HEADER_SYMBOL_BITS;  // 6
 export const CALIB_CELLS = 2;
 
 /** Smallest base-cell size accepted by the export compositor. */
-const MIN_MODULE_BASE = 12;
+export const MIN_MODULE_BASE = 12;
 
 /** A v1/v2 decoder tier whose fields are fixed wire identities. */
 export interface Tier {
@@ -73,9 +76,14 @@ export function moduleBaseFor(availableWidth: number): number | null {
   return mb < MIN_MODULE_BASE ? null : mb;
 }
 
-/** The current transport keeps a fixed height regardless of payload length. */
+/** The ribbon keeps one height regardless of payload length. */
 export function currentBandSize(mb: number): { width: number; height: number } {
-  return { width: GRID_COLS * mb, height: CURRENT_GRID_ROWS * mb };
+  return bandSize(mb, CURRENT_GRID_ROWS);
+}
+
+/** A band `gridRows` base cells high: the ribbon's 26, or a tall band's own count. */
+export function bandSize(mb: number, gridRows: number): { width: number; height: number } {
+  return { width: GRID_COLS * mb, height: gridRows * mb };
 }
 
 /** Top-left base cell of calibration swatch `i`. */

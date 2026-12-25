@@ -91,7 +91,7 @@ describe('the v2 to v3 landmark migration', () => {
   it('opens a current save without taking anything off', () => {
     const { state } = load(parseSave(legacy));
     const again = JSON.parse(serialize(state));
-    expect(load(parseSave(again)).cleared).toEqual({ objects: 0, cells: 0, restored: 0 });
+    expect(load(parseSave(again)).cleared).toEqual({ objects: 0, cells: 0, restored: 0, cuts: 0 });
   });
 
 });

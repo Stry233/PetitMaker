@@ -3,8 +3,9 @@
  * and both its bounds together. Web Animations write no inline style, so the size and bounds React
  * gives the box stay its own, and cancelling a glide exposes the natural size again. It avoids Framer
  * layout projection because that projection does not account for the shell's CSS `zoom` and
- * temporarily scales children. Callers clip overflow while `gliding`; reduced motion applies the
- * target immediately.
+ * temporarily scales children. Callers clip overflow while `gliding`; every scroller inside keeps
+ * the bar it has at the size the box lands on (`holdScrollBars`); reduced motion applies the target
+ * immediately.
  */
 import { useLayoutEffect, useRef, useState } from 'react';
 import type { RefObject } from 'react';
@@ -12,6 +13,7 @@ import { useReducedMotionConfig } from 'framer-motion';
 import { easingCss, seconds } from '../../design/motion';
 import type { MotionId } from '../../design/motion/registry';
 import { pageMorphCarrying } from '../morph';
+import { holdScrollBars } from '../scroll/scroll-hold';
 
 /** How far the box's natural size may have moved under a glide before the difference is travelled
  *  rather than taken, in css px. Under a pixel there is nothing to see. */
@@ -80,6 +82,9 @@ export function useSizeGlide<T extends HTMLElement = HTMLDivElement>(options: Si
   const heard = useRef<readonly unknown[] | null>(null);
   const room = useRef(resetKey);
   const [gliding, setGliding] = useState(false);
+  /** Lets go of the scroll bars the travel holds. */
+  const release = useRef<(() => void) | null>(null);
+  const letGo = () => { release.current?.(); release.current = null; };
   const shown = useRef(false);
   // `null` is Framer's "nobody has said", which is not a request for less.
   const reduced = useReducedMotionConfig() === true;
@@ -94,6 +99,7 @@ export function useSizeGlide<T extends HTMLElement = HTMLDivElement>(options: Si
     if (box.current && (box.current.el !== el || box.current.axis !== axis)) {
       flight.current?.anim.cancel();
       flight.current = null;
+      letGo();
       box.current.observer?.disconnect();
       box.current = null;
       rest.current = 0;
@@ -117,6 +123,8 @@ export function useSizeGlide<T extends HTMLElement = HTMLDivElement>(options: Si
     room.current = resetKey;
 
     const fly = (from: number, to: number, legs: number) => {
+      // Read in the box's natural layout, which is the size it is heading for.
+      release.current = holdScrollBars(el);
       const anim = el.animate([frame(axis, from), frame(axis, to)], { duration: seconds(motionId) * 1000, easing: easingCss(motionId) });
       const leg: Leg = { anim, target: to, legs };
       flight.current = leg;
@@ -129,6 +137,7 @@ export function useSizeGlide<T extends HTMLElement = HTMLDivElement>(options: Si
       anim.onfinish = () => {
         if (flight.current !== leg) return;
         flight.current = null;
+        letGo();
         const settled = measure(el, axis);
         rest.current = settled;
         if (leg.legs < SETTLE_LEGS && Math.abs(settled - leg.target) >= SETTLE_PX) fly(leg.target, settled, leg.legs + 1);
@@ -144,9 +153,11 @@ export function useSizeGlide<T extends HTMLElement = HTMLDivElement>(options: Si
     const from = live ? (running ? measure(el, axis) : live.target) : rest.current;
     // Cancelling exposes the new natural size under the box's current bounds.
     live?.anim.cancel();
+    letGo();
     const to = measure(el, axis);
     const still = disabled || reduced || reset || typeof el.animate !== 'function';
     if (live && running && Math.abs(to - live.target) < SETTLE_PX && !still) {
+      release.current = holdScrollBars(el);
       live.anim.play();
       live.anim.currentTime = time;
       return;
@@ -160,6 +171,8 @@ export function useSizeGlide<T extends HTMLElement = HTMLDivElement>(options: Si
   useLayoutEffect(() => () => {
     flight.current?.anim.cancel();
     flight.current = null;
+    release.current?.();
+    release.current = null;
     box.current?.observer?.disconnect();
     box.current = null;
   }, []);

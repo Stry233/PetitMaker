@@ -30,6 +30,7 @@ export function resolvePointer<G extends GridId>(
   ctx.screen = { x: sx, y: sy };
   ctx.annotationLabelHit = projection.pickAnnotationLabel?.(sx, sy);
   ctx.cellPixels = projection.cellToScreen(Math.floor(point.x), Math.floor(point.y)).scale;
+  ctx.rulerCellPixels = projection.rulerCellPixels?.() ?? ctx.cellPixels;
   const grid = tool.grid(ctx);
   return { point, grid, cell: cellAtPoint(point, grid) };
 }

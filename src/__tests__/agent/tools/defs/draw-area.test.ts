@@ -282,12 +282,13 @@ describe('draw_area', () => {
     expect([...state.objects.values()].filter((o) => o.catalogId === 'other-medium-trading-rack').map((o) => o.rotation)).toEqual([90]);
   });
 
-  it('raises the level drawn under a building\'s own footprint, and says when the building cannot stand', async () => {
-    const { run, ground } = world();
-    // The platform is exactly the footprint, so the building has no level margin and is refused by name.
+  it('raises the level drawn under a building\'s own footprint, where the building then stands', async () => {
+    const { run, ground, at } = world();
+    // The platform reaches no further than the footprint: a house asks no level ground past it.
     const done = await run({ x: 10, y: 10, rows: ['h1111', '11111', '11111', '11111'], legend: ['h=building-forest-cabin'] });
     expect(ground(12, 12)).toEqual({ kind: 'mountain', elevation: 1 });
-    expect(done.content).toMatch(/h building-forest-cabin: 0\/1, 1 refused/);
+    expect(done.content).toMatch(/h building-forest-cabin: 1\/1/);
+    expect(at('building-forest-cabin')).toEqual(['10,10']);
   });
 
   it('names an undefined mark instead of guessing', async () => {

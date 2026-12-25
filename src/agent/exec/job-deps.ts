@@ -11,6 +11,7 @@ import type { Oversight } from '../core/types';
 import { SUBAGENT_MAX_TURNS } from '../core/loop/job/governor';
 import type { SessionLog } from '../core/log';
 import type { LoopDeps } from '../core/loop/loop';
+import { designNotesContext } from '../core/loop/request/nudges';
 import { rawIsAllFrom } from '../core/loop/request/project-messages';
 import { districtSystemPrompt, helperSystemPrompt } from '../prompts/index';
 import { wireSchemas, type AgentToolDeps } from '../tools';
@@ -29,6 +30,8 @@ interface JobWiring {
   adapter: Adapter;
   model: string;
   capabilities?: LoopDeps['capabilities'];
+  /** False where the model takes no pictures, so an order's pictures stay out of the job's requests. */
+  readsPictures?: false;
   thinking?: LoopDeps['thinking'];
   /** The lead's system prompt; a helper's and a district lead's are made from it (`prompts/index.ts`). */
   system: string;
@@ -68,6 +71,7 @@ export function jobLoopDeps(wiring: JobWiring): LoopDeps {
     adapter, model, capabilities, thinking, system,
     get oversight() { return wiring.oversight(); },
     signal, log,
+    ...(wiring.readsPictures === false ? { readsPictures: false as const } : {}),
     ...(wiring.onChildProgress ? { onChildProgress: wiring.onChildProgress } : {}),
     ...(wiring.onChildLog ? { onChildLog: wiring.onChildLog } : {}),
   };
@@ -92,9 +96,19 @@ export function jobLoopDeps(wiring: JobWiring): LoopDeps {
     contextWindow: wiring.outside ? Infinity : capabilities?.context,
     ...(maxTurns !== undefined ? { maxTurns } : {}),
     ...(wiring.outside ? { addressed: false as const } : {}),
+    ...(wiring.readsPictures === false ? { readsPictures: false as const } : {}),
     signal,
     undoStackSize: () => toolDeps.getExecutor().historyDepth(),
   };
+  // The design notes the job's map was opened with end the user's own order's map context in each request, read
+  // live so that none is stored and a removal reaches a job in hand; a helper's brief and an outside caller's job carry none.
+  if (role === 'lead' && wiring.outside === undefined && toolDeps.designNotes) {
+    loop.orderContextEnd = () => {
+      const notes = toolDeps.designNotes?.();
+      return notes ? designNotesContext(notes) : undefined;
+    };
+    delegate.orderContextEnd = loop.orderContextEnd;
+  }
   // A helper forked from this job opens its requests as the job does, so it reads the list the job is sending now.
   delegate.tools = () => loop.tools;
   if (maxTurns !== undefined) delegate.maxTurns = maxTurns;

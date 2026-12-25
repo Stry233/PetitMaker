@@ -116,6 +116,27 @@ export interface PanelRegionProps {
   onClearRegion?(): void;
 }
 
+/** Giving pictures with the next order: ones the user chooses, or the view on screen. */
+export interface PanelAttachProps {
+  /** Whether the connected model takes pictures; where it takes none the menu's rows say so, none is added, and the
+   *  ones chosen before stand dimmed under the same reason. */
+  reads: boolean;
+  /** Whether a chosen picture is still being read: a send asked meanwhile waits for it. */
+  reading: boolean;
+  /** The file types the chooser offers. */
+  accept: string;
+  /** The most pictures one order takes; at that many the menu's rows say so and no more is taken. */
+  max: number;
+  /** The pictures chosen for the next order, in the order they were chosen. */
+  chosen: readonly { from: 'file' | 'view'; src: string }[];
+  /** Reads chosen, pasted or dropped files as pictures of the order, as many as it still takes. */
+  onFiles(files: readonly File[]): void;
+  /** Takes the view on screen as a picture of the order. */
+  onView(): void;
+  /** Takes the chosen picture at `nth` off the order. */
+  onRemove(nth: number): void;
+}
+
 /** Where the panel stands: floating, or docked to a side or the foot. */
 export interface PanelDockProps {
   /** Whether the panel fills a dock region instead of floating over the map. */
@@ -181,6 +202,8 @@ export interface PanelShellProps {
   outside?: PanelOutsideProps;
   records?: PanelRecordProps;
   region?: PanelRegionProps;
+  /** Absent, the field offers no picture: a mount with no runner behind it. */
+  attach?: PanelAttachProps;
   dock?: PanelDockProps;
   verbs: PanelVerbProps;
   pictures?: PanelPictureProps;

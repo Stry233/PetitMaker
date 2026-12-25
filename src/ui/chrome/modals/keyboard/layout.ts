@@ -6,6 +6,7 @@
  * pure helpers, so the board's geometry and combo mapping are unit-testable without the DOM.
  */
 import { normalizeCombo } from '../../../../platform/input/combo';
+import { shiftKeepsToken } from '../../../../platform/input/key-token';
 import { UNBINDABLE_KEYS, type CommandCategory } from '../../../../state/keymap/registry';
 import { KEY_CATEGORY_COLORS } from '../../../design/tokens';
 
@@ -19,6 +20,13 @@ export interface KeyDef {
   base: string;
   /** Combo char when Shift is held, for keys whose glyph shifts (digits/punctuation). */
   shift?: string;
+  /** The key's physical code (`KeyQ`, `Semicolon`) on a writing-system key whose character follows
+   *  the system layout (`relabelKeys`); digits type their digit on every layout (`key-token.ts`). */
+  code?: string;
+  /** What Shift types on this key is unknown (the system layout reports only the unshifted character,
+   *  and Shift with anything but a Latin letter types what the layout says), so the Shift layer offers
+   *  nothing on it. */
+  shiftUnknown?: boolean;
   /** Glyph drawn on the keycap. */
   label: string;
   /** Width in key units (1 = a normal letter key). */
@@ -43,6 +51,17 @@ export interface KeyDef {
 }
 
 const K = (base: string, label = base.toUpperCase(), shift?: string): KeyDef => ({ base, label, shift });
+/** The US punctuation keys' physical codes. */
+const PUNCTUATION_CODE: Record<string, string> = {
+  '`': 'Backquote', '-': 'Minus', '=': 'Equal', '[': 'BracketLeft', ']': 'BracketRight', '\\': 'Backslash',
+  ';': 'Semicolon', "'": 'Quote', ',': 'Comma', '.': 'Period', '/': 'Slash',
+};
+/** A writing-system key's physical code, from the character it types on a US layout. */
+const codeOf = (key: KeyDef): KeyDef => {
+  if (/^[a-z]$/.test(key.base)) return { ...key, code: `Key${key.base.toUpperCase()}` };
+  const code = PUNCTUATION_CODE[key.base];
+  return code ? { ...key, code } : key;
+};
 /** The key as the board draws it: fixed where the keymap refuses a binding on it. */
 const drawn = (key: KeyDef): KeyDef => (UNBINDABLE_KEYS.has(key.base) ? { ...key, fixed: true } : key);
 
@@ -99,7 +118,29 @@ export const KEY_ROWS: KeyDef[][] = ([
     { base: 'alt', label: 'Alt', w: 1.5, layerOf: 'alt' },
     { base: 'ctrl', label: 'Ctrl', w: 1.5, layerOf: 'ctrl' },
   ],
-] satisfies KeyDef[][]).map((row) => row.map(drawn));
+] satisfies KeyDef[][]).map((row) => row.map((key) => drawn(codeOf(key))));
+
+/**
+ * The main block as the system layout labels it (`platform/input/keyboard-layout.ts`): each
+ * writing-system key shows the character that layout types on it and carries the command bound to
+ * that character, since a press is matched by what it types. A key the layout gives no single
+ * character keeps its US label; with no layout (a browser that does not report one) the US block.
+ */
+export function relabelKeys(rows: KeyDef[][], layout: ReadonlyMap<string, string> | null): KeyDef[][] {
+  if (!layout) return rows;
+  return rows.map((row) => row.map((key) => {
+    const char = key.code ? layout.get(key.code) : undefined;
+    if (!char || [...char].length !== 1) return key;
+    const base = char.toLowerCase();
+    if (base === key.base) return key;
+    // A letter with no single capital (ß capitalises to SS) is engraved as typed.
+    const upper = char.toUpperCase();
+    return drawn({
+      ...key, base, label: [...upper].length === 1 ? upper : char,
+      shift: undefined, shiftUnknown: !shiftKeepsToken(base), fixed: undefined,
+    });
+  }));
+}
 
 const NP = (base: string, label: string, col: number, row: number, span?: { colSpan?: number; rowSpan?: number }): KeyDef =>
   ({ base, label, col, row, ...span });
@@ -142,7 +183,7 @@ export const NAV: KeyDef[] = [
 
 /** The combo a key produces under the active layer, or null for a fixed key. */
 export function comboFor(key: KeyDef, layer: Layer): string | null {
-  if (key.fixed) return null;
+  if (key.fixed || (layer.shift && key.shiftUnknown)) return null;
   const char = layer.shift && key.shift ? key.shift : key.base;
   const parts: string[] = [];
   if (layer.ctrl) parts.push('ctrl');

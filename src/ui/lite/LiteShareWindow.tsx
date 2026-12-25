@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useWindow } from '../chrome/modals/use-window';
 import { useT } from '../../i18n/context';
-import { HOST_DELIVERIES, HOST_FOOTER_MARK, HOST_MAP_LINK } from '../../editor/export/host-deliveries';
+import { HOST_DELIVERIES, HOST_FOOTER_MARK, HOST_MAP_LINK } from '../../editor/export/delivery/host-deliveries';
 import { ModalShell, useModalEntered } from '../primitives/window/ModalShell';
 import { WindowHeader, windowFrame } from '../primitives/window/Window';
 import { ExportPanel } from '../chrome/modals/export/ExportModal';

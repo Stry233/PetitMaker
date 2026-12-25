@@ -261,7 +261,7 @@ export function layRoadNetwork(ctx: MacroContext, input: RoadNetworkInput): Road
   const allFresh = [...state.objects.values()]
     .filter((o) => !before.has(o.id) && isCoatingItem(getCatalogItem(o.catalogId)))
     .map((o) => o.position);
-  beautifyRoads(ctx, allFresh, input.trim ?? 'off');
+  if (materialId) beautifyRoads(ctx, materialId, allFresh, input.trim ?? 'off');
 
   // A door the run could not finish is named, whether or not the rest of the network landed: it is
   // the most specific thing this run has to say, and the only one that is about one place.

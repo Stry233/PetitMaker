@@ -825,9 +825,8 @@ const INLAND: readonly [string, number, number][] = [
 
 /**
  * A lagoon down the west edge, flat shore, and an upland step from x = 22 east. Three cabins stand
- * on the shore with their doors to the water and two on the flat with their doors to the step, as a
- * map saved before V-PLACE-DOOR holds them: the rule refuses both doorsteps, so they are laid
- * straight onto the map.
+ * on the shore with their doors to the water and two on the flat with their doors to the step, laid
+ * straight onto the map where the rules accept them.
  */
 function shoreBench(): { kit: Kit; seaward: PlacedObject[]; inland: PlacedObject[] } {
   const state = makeState(SIZE, SIZE);
@@ -841,7 +840,7 @@ function shoreBench(): { kit: Kit; seaward: PlacedObject[]; inland: PlacedObject
   const put = (spec: readonly [string, number, number], rotation: 90 | 270): PlacedObject => {
     const [catalogId, x, y] = spec;
     const obj: PlacedObject = { id: generateObjectId(), catalogId, position: { x, y }, rotation, elevation: 0 };
-    const errors = kit.registry.validatePreCommand(placeObjectCommand(obj), state).filter((e) => e.ruleId !== 'V-PLACE-DOOR');
+    const errors = kit.registry.validatePreCommand(placeObjectCommand(obj), state);
     expect(errors, `${catalogId}@${x},${y}`).toEqual([]);
     state.objects.set(obj.id, obj);
     bumpObjectsVersion(state, { added: [obj] });

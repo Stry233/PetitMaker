@@ -8,8 +8,15 @@ import { AUTOSAVE_DEBOUNCE_MS, AUTOSAVE_LONGEST_WAIT_MS } from '../../../io/stor
 import { COMPRESS_RECORD_AT } from '../../../io/storage/record-codec';
 import { serialize } from '../../../io/save/json-codec';
 import { DEFAULT_MAP } from '../../../config/maps';
+import type { GridState } from '../../../core/model/types';
 import { PREFS } from '../../../platform/storage/prefs';
 import { builtMap, seen } from './_files';
+import { slotSink } from '../../_support/slot-sink';
+import { createMapLibrary } from '../../../io/storage/maps/map-library';
+import { memoryMapBackend } from '../../../io/storage/maps/map-backend';
+import { createTabMap } from '../../../io/storage/maps/tab-map';
+import { readStoredSave } from '../../../io/storage/stored-save';
+import { tabWorld } from '../../_support/tab-world';
 
 const stored = (): string | null => localStorage.getItem(PREFS.autosave.key);
 
@@ -18,6 +25,24 @@ class SilentWorker {
   static input: Uint8Array | null = null;
   postMessage(input: Uint8Array) { SilentWorker.input = input; }
   terminate() {}
+}
+
+/** A tab whose autosave stores through its record, as the app's does where the browser keeps several
+ *  maps, with the large map stored once so the tab has a record of its own. */
+async function recordPage(large: GridState) {
+  const backend = memoryMapBackend();
+  const world = tabWorld();
+  const tab = createTabMap(createMapLibrary(backend), world.open().ports);
+  const autosave = createAutosave({
+    sink: { write: (save, facts, how) => tab.write(save, facts, how), made: () => tab.made(), starved: () => tab.starved() },
+    camera: () => undefined, history: () => undefined,
+  });
+  autosave.schedule(large);
+  autosave.flush();
+  await autosave.settled();
+  const id = tab.state().id!;
+  const storedTitle = async (): Promise<string | undefined> => readStoredSave((await backend.save(id))!)?.state.notes?.title;
+  return { autosave, tab, world, id, storedTitle };
 }
 
 beforeEach(() => {
@@ -33,7 +58,7 @@ afterEach(() => {
 describe('the autosaved session', () => {
   spec('FILE-16', 'is stored within the longest wait while edits follow one another with no pause', () => {
     const w = builtMap();
-    const autosave = createAutosave({ camera: () => undefined, history: () => undefined });
+    const autosave = createAutosave({ sink: slotSink, camera: () => undefined, history: () => undefined });
     const at = w.openGround(12, 2);
     const gap = AUTOSAVE_DEBOUNCE_MS - 500;
     const edits = Math.ceil((2 * AUTOSAVE_LONGEST_WAIT_MS) / gap);
@@ -56,12 +81,12 @@ describe('the autosaved session', () => {
     vi.stubGlobal('Worker', SilentWorker);
     const large = latticeMap(DEFAULT_MAP, 1);
     expect(serialize(large).length).toBeGreaterThan(COMPRESS_RECORD_AT);
-    const autosave = createAutosave({ camera: () => undefined, history: () => undefined });
+    const autosave = createAutosave({ sink: slotSink, camera: () => undefined, history: () => undefined });
     // The map as a save written whole on the page restores it.
     autosave.schedule(large);
     autosave.flush();
     const whole = seen(readRestorableAutosave()!.state);
-    autosave.clear();
+    localStorage.removeItem(PREFS.autosave.key);
     SilentWorker.input = null;
 
     autosave.schedule(large);
@@ -70,5 +95,40 @@ describe('the autosaved session', () => {
     expect(stored()).toBeNull();
     window.dispatchEvent(new Event('pagehide'));
     expect(readRestorableAutosave() && seen(readRestorableAutosave()!.state)).toBe(whole);
+  });
+
+  spec('FILE-16', 'is kept for the map at once when the page is hidden while a large save of a map kept as a record is still being compressed', async () => {
+    vi.stubGlobal('Worker', SilentWorker);
+    const large = latticeMap(DEFAULT_MAP, 1);
+    const page = await recordPage(large);
+    expect(page.world.journal()).toEqual([]);
+    SilentWorker.input = null;
+
+    large.notes = { title: 'Edited before the page hid' };
+    page.autosave.schedule(large);
+    vi.advanceTimersByTime(AUTOSAVE_DEBOUNCE_MS);
+    expect(SilentWorker.input, 'the save went to the worker').not.toBeNull();
+    window.dispatchEvent(new Event('pagehide'));
+    // The page runs nothing further: what the journal holds by now is what the next start takes in.
+    expect(page.world.journal().map(([key]) => key.split('@')[0])).toEqual([page.id]);
+    await page.autosave.settled();
+    expect(await page.storedTitle()).toBe('Edited before the page hid');
+  });
+
+  spec('FILE-51', 'a large save still being compressed as the tab leaves its map is stored as that map', async () => {
+    vi.stubGlobal('Worker', SilentWorker);
+    const large = latticeMap(DEFAULT_MAP, 1);
+    const page = await recordPage(large);
+    SilentWorker.input = null;
+
+    large.notes = { title: 'Edited before the tab left' };
+    page.autosave.schedule(large);
+    vi.advanceTimersByTime(AUTOSAVE_DEBOUNCE_MS);
+    expect(SilentWorker.input, 'the save went to the worker').not.toBeNull();
+    // What every way of opening another map does first: hand over what is owed, then let the map go.
+    page.autosave.flush();
+    page.tab.release();
+    await page.autosave.settled();
+    expect(await page.storedTitle()).toBe('Edited before the tab left');
   });
 });

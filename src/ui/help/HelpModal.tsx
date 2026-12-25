@@ -21,11 +21,9 @@ import { useHelpTables, useLocale, useT } from '../../i18n/context';
 import { ModalShell, useModalEntered } from '../primitives/window/ModalShell';
 import { FloatMenu } from '../primitives/surface/FloatMenu';
 import { ActionButton } from '../primitives/controls/ActionButton';
-import { useNameReveal } from '../primitives/callout/use-name-reveal';
 import { TextField } from '../primitives/controls/TextField';
 import { QuestionIcon, SearchIcon } from '../primitives/marks/line-glyphs';
-import { WindowBack, WindowClose } from '../primitives/window/Window';
-import { windowIconButton } from '../design/window-skin';
+import { WindowBack, WindowClose, WindowIconButton } from '../primitives/window/Window';
 import { roleFont } from '../design/text-weight';
 import { ACTIVE, INK, LINE, MUTED, PLATE, PLATE_INK, TRACK, WASH, rgbaOf } from '../design/tokens';
 import { cursors, radii, z } from '../design/styles';
@@ -60,9 +58,6 @@ export function HelpModal(props: WindowProps) {
   const overrides = useKeybinds(s => s.overrides);
   const helpCombo = effectiveCombo(overrides, 'app.whats_this');
   const rt = useReadingT();
-  // The held name reads by the finger that holds it; the hover title is a mouse's.
-  const whatsThisName = useNameReveal(rt('help.whats_this_tip'), 'below',
-    helpCombo ? t('shortcut.with_combo', { label: t('help.whats_this_tip'), combo: prettyCombo(helpCombo) }) : t('help.whats_this_tip'));
   const locale = useLocale();
   const reading = useReading();
   const helpTarget = useEditorStore((s) => s.helpTarget);
@@ -282,16 +277,13 @@ export function HelpModal(props: WindowProps) {
                   aria-label={t('help.search_placeholder')}
                 />
               </div>
-              <ActionButton
-                interaction="tile"
-                {...whatsThisName.bind}
-                aria-label={t('help.whats_this')}
-                onClick={() => { pressCommand('app.whats_this', { on: true }); onClose(); }}
-                style={windowIconButton}
-             >
-                <QuestionIcon size={18} />
-                {whatsThisName.bubble}
-              </ActionButton>
+              <WindowIconButton
+                label={t('help.whats_this')}
+                name={rt('help.whats_this_tip')}
+                title={helpCombo ? t('shortcut.with_combo', { label: t('help.whats_this_tip'), combo: prettyCombo(helpCombo) }) : t('help.whats_this_tip')}
+                glyph={<QuestionIcon size={18} />}
+                onPress={() => { pressCommand('app.whats_this', { on: true }); onClose(); }}
+              />
               <WindowClose label={t('hint.close')} onPress={onClose} />
 
             </div>

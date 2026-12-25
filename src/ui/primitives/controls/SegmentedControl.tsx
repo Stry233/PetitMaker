@@ -5,10 +5,11 @@
  * plate inherits its modal's exit opacity. */
 import { font, cursors, radii, UNAVAILABLE } from '../../design/styles';
 import { useLayoutEffect, useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
-import { motion, type Transition, type Variants } from 'framer-motion';
+import { motion, useReducedMotionConfig, type Transition, type Variants } from 'framer-motion';
 import { skin } from '../../design/window-skin';
 import { roleFont } from '../../design/text-weight';
 import { useTransition } from '../../design/motion/use-motion';
+import { cssMotion } from '../../design/motion';
 import { visualRect } from '../../design/visual-rect';
 import { FRAME_INK, PLATE, plateShapeEdge } from '../../design/tokens';
 import { useInteractionProfiles } from '../../design/input-mode';
@@ -158,6 +159,9 @@ function Segment({ name, active, refused, onPress, buttonRef, pressed, tap, wrap
   children: ReactNode;
 }) {
   const reveal = useNameReveal(name ?? '');
+  // Becoming available or unavailable is a change of the slot's state: it fades, as a switch does.
+  const reduced = useReducedMotionConfig();
+  const fade = cssMotion('control.fade', ['opacity'], reduced);
   return (
     <motion.button
       ref={buttonRef}
@@ -167,7 +171,7 @@ function Segment({ name, active, refused, onPress, buttonRef, pressed, tap, wrap
       aria-disabled={refused || undefined}
       aria-label={name}
       {...withBind(name ? reveal.bind : {}, { onClick: refused ? () => {} : onPress })}
-      style={refused ? { ...style, opacity: UNAVAILABLE, cursor: cursors.blocked } : style}
+      style={{ ...style, transition: fade, ...(refused ? { opacity: UNAVAILABLE, cursor: cursors.blocked } : null) }}
     >
       <motion.span
         variants={pressed}

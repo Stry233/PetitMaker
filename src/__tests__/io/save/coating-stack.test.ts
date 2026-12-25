@@ -34,9 +34,9 @@ describe('loading preserves coating layers', () => {
     expect(new Set(objects.map(o => o.catalogId))).toEqual(new Set(['path-overgrown-dirt', 'print-field-corner']));
   });
 
-  it('preserves overlapping objects instead of repairing gameplay state while decoding', () => {
-    const objects = loaded(stackedSave());
-    expect(objects).toHaveLength(27);
-    expect(objects.filter(o => o.position.x === 29)).toHaveLength(10);
+  it('reads an object written again at the same standing once, and repairs nothing else while decoding', () => {
+    const objects = loaded(stackedSave([{ ...road(29, 108, 99), rotation: 90 }]));
+    expect(objects).toHaveLength(4);
+    expect(objects.filter(o => o.position.x === 29).map(o => o.rotation).sort()).toEqual([0, 90]);
   });
 });

@@ -1,11 +1,12 @@
 import { describe, it, expect } from 'vitest';
-import { applyAutoEdgeCut, edgeCutGeneratedTerrain, edgeCutTerrainWith } from '../../../tools/trim/auto-edge-cut';
+import { applyAutoEdgeCut, edgeCutGeneratedRoads, edgeCutGeneratedTerrain, edgeCutTerrainWith } from '../../../tools/trim/auto-edge-cut';
 import { EdgeCutTool } from '../../../tools/pointer/edge-cut/edge-cut-tool';
 import { cutBackingByCorner } from '../../../view/shared/terrain/cut-backing';
 import { CommandExecutor } from '../../../core/commands/command-executor';
 import { TerrainType, type PlacedObject } from '../../../core/model/types';
-import { classifyRoadKind } from '../../../core/domain/edge-cut/road-cut-states';
+import { roadCellShape, roadCutOnMap } from '../../../core/domain/edge-cut/road-cut-states';
 import { getCell } from '../../../core/model/grid-model';
+import { roadLookup } from '../../../state/objects/object-index';
 import { makeState, setTerrain, makeExecutor } from '../../_support/map-state';
 import { makeToolCtx } from '../../_support/tool-ctx';
 import { cell, point } from '../../_support/grid';
@@ -272,27 +273,48 @@ describe('applyAutoEdgeCut — terrain', () => {
 });
 
 describe('applyAutoEdgeCut — road/tile', () => {
-  function addRoad(state: any, x: number, y: number): PlacedObject {
+  function addRoad(state: any, x: number, y: number, catalogId = 'path-overgrown-dirt'): PlacedObject {
     const road: PlacedObject = {
-      id: `r-${x}-${y}`, catalogId: 'path-overgrown-dirt',
+      id: `r-${x}-${y}`, catalogId,
       position: { x, y }, rotation: 0, elevation: 0,
     };
     state.objects.set(road.id, road);
     return road;
   }
 
-  it('applies a fan-based (round) canonical state to an isolated tile', () => {
+  /** How the road is cut where it stands: round, direct, or null for a whole tile. */
+  const cutKind = (state: any, road: PlacedObject): string | null => {
+    const shape = roadCellShape(roadLookup(state), road);
+    return roadCutOnMap(shape.state, shape.conn)?.kind ?? null;
+  };
+
+  it('a generated road trims its own bend and leaves standing pavement of another surface on its way as it was', () => {
     const state = makeState(10, 10);
-    const road = addRoad(state, 5, 5);
-    applyAutoEdgeCut(makeToolCtx(state, exec(state)), 'round', [], [{ x: 5, y: 5 }]);
-    expect(classifyRoadKind(road.corners)).toBe('round');
+    const standing = addRoad(state, 4, 5, 'path-cobblestone');
+    const laid = [addRoad(state, 5, 5), addRoad(state, 6, 5), addRoad(state, 6, 6)];
+    edgeCutGeneratedRoads(makeToolCtx(state, exec(state)), [{ x: 4, y: 5 }, { x: 5, y: 5 }, { x: 6, y: 5 }, { x: 6, y: 6 }], 'round', 'path-overgrown-dirt');
+    expect(cutKind(state, standing), 'the other surface').toBeNull();
+    expect(laid.map((road) => cutKind(state, road)), 'an end, the bend, an end').toEqual([null, 'round', null]);
   });
 
-  it('applies a triangle-based (direct) canonical state in rect mode', () => {
-    const state = makeState(10, 10);
-    const road = addRoad(state, 5, 5);
-    applyAutoEdgeCut(makeToolCtx(state, exec(state)), 'rect', [], [{ x: 5, y: 5 }]);
-    expect(classifyRoadKind(road.corners)).toBe('direct');
+  it('leaves a tile standing alone whole in either mode', () => {
+    for (const mode of ['round', 'rect'] as const) {
+      const state = makeState(10, 10);
+      const road = addRoad(state, 5, 5);
+      applyAutoEdgeCut(makeToolCtx(state, exec(state)), mode, [], [{ x: 5, y: 5 }]);
+      expect(road.corners, mode).toBeUndefined();
+    }
+  });
+
+  it('cuts a corner tile round in round mode and straight in rect mode', () => {
+    for (const [mode, kind] of [['round', 'round'], ['rect', 'direct']] as const) {
+      const state = makeState(10, 10);
+      const cells = [{ x: 5, y: 5 }, { x: 6, y: 5 }, { x: 5, y: 6 }];
+      const [bend, ...ends] = cells.map((c) => addRoad(state, c.x, c.y));
+      applyAutoEdgeCut(makeToolCtx(state, exec(state)), mode, [], cells);
+      expect(cutKind(state, bend!), mode).toBe(kind);
+      expect(ends.map((road) => road.corners), `${mode}: the two ends`).toEqual([undefined, undefined]);
+    }
   });
 
   it('leaves a straight-through interior tile uncut (forced square)', () => {
@@ -301,6 +323,6 @@ describe('applyAutoEdgeCut — road/tile', () => {
     const mid = addRoad(state, 5, 5);
     addRoad(state, 6, 5); // mid has left+right neighbours → opposite → must stay square
     applyAutoEdgeCut(makeToolCtx(state, exec(state)), 'round', [], [{ x: 5, y: 5 }]);
-    expect(classifyRoadKind(mid.corners)).toBeNull();
+    expect(mid.corners).toBeUndefined();
   });
 });

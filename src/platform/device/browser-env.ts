@@ -8,8 +8,10 @@
  * be told to open the page properly before they hit a feature that silently does nothing.
  *
  * Detection is by user agent, which is a guess and nothing more — agents are freely spoofed, and
- * new WebViews appear constantly. So the only thing built on this is a dismissible notice. Nothing
- * is blocked, nothing is disabled, and a false positive costs the user one dismissal.
+ * new WebViews appear constantly. So what is built on this takes nothing away: a dismissible notice,
+ * and, where an app or a browser names itself, what the app says of a download it started
+ * (`host/web-host-place.ts`). Nothing is blocked, nothing is disabled, and a false positive costs the
+ * user one dismissal and a weaker claim.
  */
 
 /** Tokens that identify a known in-app WebView. Lowercase; matched as substrings. */
@@ -91,6 +93,46 @@ function isInAppBrowserEnv(env: BrowserEnv): boolean {
 export function isInAppBrowser(): boolean {
   const env = browserEnv();
   return env !== null && isInAppBrowserEnv(env);
+}
+
+/** Whether the page runs as an installed app (a home-screen or desktop install) rather than in a tab. */
+export function isInstalledApp(): boolean {
+  if (typeof window === 'undefined') return false;
+  const shown = (mode: string) => typeof window.matchMedia === 'function' && window.matchMedia(`(display-mode: ${mode})`).matches;
+  // iOS reports a home-screen app through `navigator.standalone` alone before 16.4.
+  return shown('standalone') || shown('fullscreen') || (navigator as Navigator & { standalone?: boolean }).standalone === true;
+}
+
+/** The token QQ Browser on a phone names itself by, which its desktop form, `QQBrowser/`, does not
+ *  carry. An app that embeds Tencent's kernel sends the same token with the kernel's own, `TBS/`. */
+const QQ_BROWSER_PHONE_TOKEN = 'mqqbrowser/';
+const EMBEDDED_KERNEL_TOKEN = ' tbs/';
+
+/**
+ * Where what becomes of a download the page starts is unknown, as far as the agent names it: `app`,
+ * another app's built-in browser, told by that app's own token or by Tencent's kernel as an app embeds
+ * it; `browser`, a browser of the player's own in which a file the page handed out was measured not to
+ * be saved, which is QQ Browser on a phone; null everywhere else. Only a name tells: an Android
+ * WebView or an iPhone page that names no app may be a browser the player installed or the app's own
+ * home-screen form, so both read null, as does the installed app in any engine.
+ */
+export function unknownDownloadPlace(env: BrowserEnv): 'app' | 'browser' | null {
+  if (isInstalledApp()) return null;
+  const ua = env.userAgent.toLowerCase();
+  if (IN_APP_TOKENS.some((token) => ua.includes(token))) return 'app';
+  if (!ua.includes(QQ_BROWSER_PHONE_TOKEN)) return null;
+  return ua.includes(EMBEDDED_KERNEL_TOKEN) ? 'app' : 'browser';
+}
+
+/** Whether the engine takes a clipboard write only when it starts inside a press, as WebKit documents
+ *  (webkit.org/blog/10855/async-clipboard-api): every browser on iOS and iPadOS, and on a Mac whatever
+ *  names AppleWebKit and no Chromium, which is Safari and an app's WebKit view, whether or not the
+ *  view names Safari. False where there is no navigator. */
+export function clipboardWriteNeedsPress(): boolean {
+  const env = browserEnv();
+  if (env === null) return false;
+  const ua = env.userAgent.toLowerCase();
+  return isAppleTouchOs(env) || (ua.includes('applewebkit') && !/chrome|chromium|android/.test(ua));
 }
 
 /** HarmonyOS 5 and later name OpenHarmony and not Android; its browsers are ArkWeb, a Chromium that

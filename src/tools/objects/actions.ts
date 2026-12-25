@@ -9,15 +9,15 @@
  */
 import { quartersBetween } from '../../core/base/coords';
 import { removeObjectCommand } from '../../core/model/command-build';
-import { turnRotation, type MacroCell, type PlacedObject, type GridState, type Refusal, type Rotation } from '../../core/model/types';
+import type { MacroCell, PlacedObject, GridState, Refusal, Rotation } from '../../core/model/types';
 import type { CommandExecutor } from '../../core/commands/command-executor';
-import { snapHalf, type Rect } from '../../core/grid/rect';
+import type { Rect } from '../../core/grid/rect';
 import { peelCommand } from '../placement/terrain-peel';
 import { planObjectMove, planObjectRotation, shiftedObject } from '../placement/probe';
 import { stripCoatingsFor } from '../placement/coatings';
 import { getCatalogItem } from '../../state/catalog/catalog';
-import { hasHalfStep, objectRect } from '../../state/objects/object-geometry';
-import { ridersOn } from '../../state/objects/table-top';
+import { objectRect } from '../../state/objects/object-geometry';
+import { carriedOnTop, ridersOn } from '../../state/objects/table-top';
 import { applyGroupTransform } from './carry';
 
 interface ActionResult {
@@ -99,17 +99,7 @@ export function rotateObject(
  * turns with it where its item turns.
  */
 function turnedOnTop(state: GridState, rider: PlacedObject, before: Rect, after: Rect, quarters: number): PlacedObject {
-  const r = objectRect(rider);
-  // The rider's centre in the top's own frame, turned a quarter at a time: (u, v) on a W by H top
-  // lands at (H - v, u) on the H by W top.
-  let u = r.x + r.w / 2 - before.x, v = r.y + r.h / 2 - before.y, w = before.w, h = before.h;
-  for (let i = 0; i < quarters; i++) [u, v, w, h] = [h - v, u, h, w];
-  const item = getCatalogItem(rider.catalogId);
-  const rotation = item?.rotatable ? turnRotation(rider.rotation, quarters) : rider.rotation;
-  const size = objectRect({ ...rider, rotation });
-  const snap = (c: number): number => (item && hasHalfStep(item) ? snapHalf(c) : Math.round(c));
-  const position = { x: snap(after.x + u - size.w / 2), y: snap(after.y + v - size.h / 2) };
-  return shiftedObject(state, { ...rider, rotation, position }, 0, 0);
+  return shiftedObject(state, { ...rider, ...carriedOnTop(rider, before, after, quarters) }, 0, 0);
 }
 
 /**

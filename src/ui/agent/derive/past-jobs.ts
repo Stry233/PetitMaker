@@ -3,18 +3,19 @@ import { rewindBlock, settledAs, type JobView } from '../../../agent/panel';
 import type { I18nKey } from '../../../i18n/keys';
 import { DAY_KEY, dayOf, type Day } from './days';
 
-/** A group of the list: a day of this map's jobs, the jobs of another map, or those that record none. */
-export type PastGroupId = Day | 'other-map' | 'unknown-map';
+/** A group of the list: a day of this map's jobs, the jobs a map file brought, the jobs of another map, or those that record none. */
+export type PastGroupId = Day | 'from-file' | 'other-map' | 'unknown-map';
 
 interface PastGroup { id: PastGroupId; label: I18nKey; jobs: JobView[] }
 
 const GROUP_LABEL: Record<PastGroupId, I18nKey> = {
   ...DAY_KEY,
+  'from-file': 'agent.history_from_file',
   'other-map': 'agent.history_other_map',
   'unknown-map': 'agent.history_unknown_map',
 };
 
-const ORDER: readonly PastGroupId[] = ['today', 'yesterday', 'earlier', 'other-map', 'unknown-map'];
+const ORDER: readonly PastGroupId[] = ['today', 'yesterday', 'earlier', 'from-file', 'other-map', 'unknown-map'];
 
 /** `jobs` (oldest first) as the list's groups, newest first in each; an empty group is left out. */
 export function pastGroups(jobs: readonly JobView[], now: number, otherMap?: ReadonlySet<number>, unknownMap?: ReadonlySet<number>): PastGroup[] {

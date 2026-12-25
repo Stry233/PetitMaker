@@ -14,7 +14,7 @@ import type { Carry, CarrySample } from '../../../../view/interaction/pointer/ca
 import { resolveListPress } from '../../../../view/interaction/press/list-press';
 import { modalityOf, timingFor, travelledPast } from '../../../../platform/input/gesture-timing';
 import { clearHoldPress, showHoldPress } from '../../../../view/interaction/pointer/gesture-channel';
-import { clientPoint } from '../../../../platform/device/viewport-space';
+import { clientPoint } from '../../../../platform/device/viewport/viewport-space';
 import { PRIMARY_BUTTON } from '../../../../view/interaction/press/pointer-buttons';
 import { heldClickCapture } from '../../../primitives/callout/use-reveal';
 

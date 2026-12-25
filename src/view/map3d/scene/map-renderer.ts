@@ -6,7 +6,7 @@
  */
 import { addProximityFade, createProximityFade } from '../draw/proximity-fade';
 import { LiteFrameBudget } from './lite-frame-budget';
-import { viewportRect } from '../../../platform/device/viewport-space';
+import { viewportRect } from '../../../platform/device/viewport/viewport-space';
 import { IS_LITE } from '../../../platform/build/edition';
 import * as THREE from 'three';
 import type { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
@@ -385,6 +385,7 @@ export class MapRenderer3D implements ViewSettingsTarget {
     this.notes.flush();
     this.overlayLayer?.flush();
     this.cam.fitNear(this.ceiling());
+    this.notes.fitLabels(this.camera, this.container.clientHeight);
     this.overlayLayer?.renderPasses(this.renderer, this.presenter.frameSize());
     this.presenter.present(this.scene, this.camera);
     loupeFramePainted(this.loupeSource);
@@ -452,7 +453,7 @@ export class MapRenderer3D implements ViewSettingsTarget {
     this.sceneViews?.setView(view);
   }
 
-  /** The photo view's lens, from half to double. */
+  /** The walking views' lens, from half to double. */
   setSceneLens(lens: number): void {
     this.sceneLens = lens;
     this.sceneViews?.setLens(lens);
@@ -731,6 +732,7 @@ export class MapRenderer3D implements ViewSettingsTarget {
           objectBoundingBox: (id) => this.objectBoundingBox(id),
           pickAnnotationLabel: (sx, sy) => this.notes.pickLabel(sx, sy, this.camera, viewportRect(this.renderer.domElement)),
           annotationLabelBox: (id) => this.notes.labelBox(id, this.camera, viewportRect(this.renderer.domElement)),
+          rulerCellPixels: () => this.notes.rulerCellPixels(),
         }),
         overlay,
         // Under reduced motion neither decorative tween is registered: the instance already carries

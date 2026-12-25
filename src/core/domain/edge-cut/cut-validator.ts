@@ -4,11 +4,9 @@ import { getCell } from '../../model/grid-model';
 import { type Side, OPPOSITE_SIDE, SIDES, SIDE_DELTA } from '../../grid/directions';
 import { cornerWrappedAt, enclosedGap } from './silhouette';
 import { surfaceElevation } from '../terrain/terrain-surface';
-import { CORNERS, cornerTri, cornersOnSide, isSquareCorners } from '../../model/corners';
+import { CORNERS, cornerTri, cornersOnSide } from '../../model/corners';
 import type { RoadLookup } from './road-lookup';
-import {
-  detectRoadConn, isRoadNeighbor, matchActualRoadState, matchCanonicalRoadState, roadSideKept,
-} from './road-cut-states';
+import { roadShapeAllowed } from './road-cut-states';
 
 type EdgeInterval = [number, number];
 
@@ -93,9 +91,10 @@ function hasPositiveEdgeContact(
 }
 
 /**
- * Whether the cell at `cell` may take `candidateCorners` on `layer`: every side it shares with a
- * connected neighbour keeps positive contact across the seam, and a road's connections leave room
- * for its cut.
+ * Whether the cell at `cell` may take `candidateCorners` on `layer`. Terrain: every side it shares
+ * with a connected neighbour keeps positive contact across the seam. A road, whose corners are
+ * given as it stores them: the tile stands whole or holds a cut its neighbours allow
+ * (`road-cut-states.ts:roadCuts`).
  */
 export function validateCut(
   state: GridState,
@@ -104,7 +103,9 @@ export function validateCut(
   layer: 'terrain' | 'road',
   candidateCorners: Corners,
 ): boolean {
-  return layer === 'terrain' ? validateTerrainCut(state, cell, candidateCorners) : validateRoadCut(roads, cell, candidateCorners);
+  if (layer === 'terrain') return validateTerrainCut(state, cell, candidateCorners);
+  const road = roads(cell.x, cell.y);
+  return !road || roadShapeAllowed(roads, road, candidateCorners);
 }
 
 /** A terrain cut: a neighbour of the same type and elevation, and no patch, is connected. */
@@ -118,38 +119,6 @@ function validateTerrainCut(state: GridState, { x, y }: MacroCoord, candidateCor
     if (!hasPositiveEdgeContact(candidateCorners, side, n.corners, OPPOSITE_SIDE[side])) return false;
   }
   return true;
-}
-
-/** A road cut: a neighbour of the same material is connected, and the seam is judged from the
- *  drawn geometry. Road corner arrays are canonical-state tokens validated in the actual frame
- *  (`canonicalToActual`), not quadrant geometry, so token coverage would misread both sides of the
- *  seam; corner arrays that match no canonical state fall back to it. A road joined on opposite
- *  sides or on three stays square, and one joined on two adjacent sides cuts only triangles next to
- *  them, never fans. */
-function validateRoadCut(roads: RoadLookup, { x, y }: MacroCoord, candidateCorners: Corners): boolean {
-  const cand = roads(x, y);
-  if (!cand) return true;
-  const connected = new Set<Side>();
-  for (const side of SIDES) {
-    const [dx, dy] = SIDE_DELTA[side];
-    const nx = x + dx, ny = y + dy;
-    if (!isRoadNeighbor(roads, cand, nx, ny)) continue;
-    connected.add(side);
-    const nbr = roads(nx, ny);
-    const cConn = detectRoadConn(roads, cand);
-    const nConn = nbr ? detectRoadConn(roads, nbr) : 'W';
-    const cState = matchActualRoadState(candidateCorners, cConn);
-    const nState = matchCanonicalRoadState(nbr?.corners);
-    if (cState !== null && nState !== null) {
-      if (!roadSideKept(cState, cConn, side) || !roadSideKept(nState, nConn, OPPOSITE_SIDE[side])) return false;
-    } else if (!hasPositiveEdgeContact(candidateCorners, side, nbr?.corners, OPPOSITE_SIDE[side])) {
-      return false;
-    }
-  }
-  if (connected.size < 2) return true;
-  const opposite = (connected.has('N') && connected.has('S')) || (connected.has('W') && connected.has('E'));
-  if (opposite || connected.size >= 3) return isSquareCorners(candidateCorners);
-  return candidateCorners.every((shape, i) => shape !== 'fan' || !CORNERS[i]!.sides.some((side) => connected.has(side)));
 }
 
 /**

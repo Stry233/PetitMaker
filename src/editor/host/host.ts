@@ -13,7 +13,7 @@ import { getActiveView, onProjectionChange } from '../../view/active-view';
 import { placeInSight } from '../../view/shared/viewport/place-sight';
 import { getMapRenderer } from '../../view/map2d/scene/renderer-registry';
 import { cameraOfPose, poseOfCamera } from '../../view/map2d/camera/viewport';
-import { get3DCamera, set3DCamera } from '../../view/map3d/scene/renderer-registry';
+import { get3DCamera, image3D, set3DCamera } from '../../view/map3d/scene/renderer-registry';
 import type { CameraAngle, View2dCamera, ViewCameras } from '../../state/display/view-camera';
 import { spinMarks } from '../../view/shared/overlay/turn-marks';
 import { singleSelection } from '../../state/selection/selection';
@@ -25,7 +25,7 @@ import type { Rect } from '../../core/grid/rect';
 import type { PlanetFrame } from '../../core/model/planet/planet';
 import { cellSet, type CellSet } from '../../core/grid/grids';
 import { TERRAIN_GRID } from '../../core/game/profile';
-import { viewportSize } from '../../platform/device/viewport-space';
+import { viewportSize } from '../../platform/device/viewport/viewport-space';
 import type { RegionGuides, ScreenBox, WorkZone } from '../../tools/pointer/runtime';
 import type { MapCaptureOptions } from '../../view/map-capture';
 import { parkCameras, takeParkedCameras } from '../../view/shared/viewport/parked-camera';
@@ -195,6 +195,24 @@ export const host = {
   },
   capture3dStills(state: GridState, angles: CameraAngle[] | undefined, opts: { maxPx?: number; aspect?: number }): Promise<string[]> {
     return captureMapStills(state, angles, opts);
+  },
+  /** The map as the view on screen frames it: the live 3D scene's own frame as a PNG data URL, or in
+   *  2D a capture of the cells the window shows, at most `maxPx` on its long side. Null with no view
+   *  to read. It moves no camera and lays nothing on the map. */
+  captureView(maxPx: number): HTMLCanvasElement | string | null {
+    const s = useEditorStore.getState();
+    if (s.viewMode === '3d') return image3D();
+    const renderer = getMapRenderer();
+    const template = s.gridState?.template;
+    if (!renderer || !template) return null;
+    const { width, height } = viewportSize();
+    const corners = [[0, 0], [width, 0], [0, height], [width, height]].map(([x, y]) => renderer.viewport.screenToPoint(x!, y!));
+    const within = (v: number, max: number): number => Math.max(0, Math.min(max - 1, v));
+    const x1 = within(Math.floor(Math.min(...corners.map((c) => c.x))), template.width);
+    const x2 = within(Math.ceil(Math.max(...corners.map((c) => c.x))) - 1, template.width);
+    const y1 = within(Math.floor(Math.min(...corners.map((c) => c.y))), template.height);
+    const y2 = within(Math.ceil(Math.max(...corners.map((c) => c.y))) - 1, template.height);
+    return renderer.capture({ maxPx, rect: { x1, y1, x2: Math.max(x1, x2), y2: Math.max(y1, y2) } });
   },
   /** See `ViewportLike` — a caller outside the view seam only; React chrome uses the active view's
    *  own projection instead. */

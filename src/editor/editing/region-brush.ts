@@ -2,7 +2,6 @@
  *  pointer channel), and owns the region overlay, which shows the region of the surface in front
  *  (`state/editing/region.ts:frontRegion`). */
 import { getActiveView } from '../../view/active-view';
-import { annotationInkScale } from '../../core/model/annotation/text-metrics';
 import { regionEdges } from '../../core/model/annotation/dimensions';
 import { TERRAIN_GRID } from '../../core/game/profile';
 import { cellSet } from '../../core/grid/grids';
@@ -22,7 +21,7 @@ function showRegion(cells: readonly MacroCoord[], dimensions?: boolean): void {
   if (cells.length === 0) { host.buildableRegion.clear(); return; }
   const edges = (dimensions ?? (s.selectingRegion && s.regionDimensions)) && s.gridState
     ? regionEdges(cells, regionRequestOf(s).wholeCells === true) : null;
-  host.buildableRegion.show([...cells], edges && s.gridState ? { edges, scale: annotationInkScale(s.gridState.template) } : undefined);
+  host.buildableRegion.show([...cells], edges && s.gridState ? { edges } : undefined);
 }
 
 /** Keeps the map's region overlay on the region of the surface in front (`frontRegion`), with the

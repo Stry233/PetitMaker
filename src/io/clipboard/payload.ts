@@ -29,13 +29,14 @@ import { recordFootprints, standAtWrittenFootprint, writtenFootprints, type Writ
 import { SPAN_MAX_LENGTH } from '../save/admission/limits';
 import { isValidElevation } from '../../core/model/terrain-text';
 import { BLUEPRINT_NAME_MAX } from '../blueprint/facts';
+import { PLANET_MAX_CELLS } from '../../core/model/planet/planet';
 
 const MARK = 'objects';
 /** The newest version this release reads; version 2 adds `group`. */
 const VERSION = 2;
-/** The most members a pasted copy may hold: more than any planet can stand, so a real copy always
- *  fits and a hostile one cannot make the editor plan without end. */
-const MAX_MEMBERS = 4096;
+/** The most members a pasted copy may hold: one for every cell of the largest planet, more than any
+ *  map people build stands, so a copy of a whole map always fits and a hostile one is bounded. */
+const MAX_MEMBERS = PLANET_MAX_CELLS * PLANET_MAX_CELLS;
 /** The widest offset a member may sit at, in placement cells. */
 const MAX_OFFSET = 1024;
 
@@ -58,11 +59,12 @@ export function encodeArrangement(a: Arrangement): string {
 }
 
 /** What reading clipboard text came to. `not-a-copy`: the text is not from the editor and a paste
- *  ignores it. `future`: a newer release wrote it. `ok`: the arrangement, with the members naming
- *  an item this release does not know left out and counted. */
+ *  ignores it. `future`: a newer release wrote it. `too-large`: it holds more members than a copy may.
+ *  `ok`: the arrangement, with the members naming an item this release does not know left out and counted. */
 type DecodedCopy =
   | { kind: 'not-a-copy' }
   | { kind: 'future' }
+  | { kind: 'too-large' }
   | { kind: 'malformed' }
   | { kind: 'ok'; arrangement: Arrangement | null; unknown: number };
 
@@ -113,7 +115,8 @@ export function decodeArrangement(text: string): DecodedCopy {
   try { raw = JSON.parse(text); } catch { return { kind: 'not-a-copy' }; }
   if (!isRecord(raw) || raw.petitmaker !== MARK) return { kind: 'not-a-copy' };
   if (typeof raw.v === 'number' && Number.isInteger(raw.v) && raw.v > VERSION) return { kind: 'future' };
-  if ((raw.v !== 1 && raw.v !== 2) || !Array.isArray(raw.members) || raw.members.length > MAX_MEMBERS) return { kind: 'malformed' };
+  if ((raw.v !== 1 && raw.v !== 2) || !Array.isArray(raw.members)) return { kind: 'malformed' };
+  if (raw.members.length > MAX_MEMBERS) return { kind: 'too-large' };
   const members: CopiedMember[] = [];
   const written = writtenFootprints(raw.footprints);
   for (const entry of raw.members) {

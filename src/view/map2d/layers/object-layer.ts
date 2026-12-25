@@ -195,6 +195,12 @@ export class ObjectLayer {
     this.roads.schedule();
   }
 
+  /** Destroys every object's drawing and every road surface; the next `sync` draws the map whole. */
+  clear(): void {
+    this.sync(new Map());
+    this.roads.clear();
+  }
+
   /** The cells object `id` covered when it was drawn, or null when it is not drawn. */
   drawnCells(id: string): MacroCoord[] | null {
     const r = this.drawnRects.get(id);

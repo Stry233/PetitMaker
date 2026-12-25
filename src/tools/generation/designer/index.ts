@@ -16,5 +16,5 @@
  * for a caller that reads the plans themselves.
  */
 export {
-  generateDesigned, planDesign, type DesignedContext, type DesignedOutcome,
+  generateDesigned, planDesign, type DesignedOutcome,
 } from './pipeline';

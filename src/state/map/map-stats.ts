@@ -11,6 +11,7 @@
  *
  * Anything the cache cannot trust falls back to a rebuild, so it can be slow but never stale.
  */
+import { OverlayMap } from '../../core/base/overlay-map';
 import { roundLoad } from '../../core/model/load';
 import { chunkKey } from '../../core/grid/rect';
 import { isBuildableZone } from '../../core/game/zones';
@@ -64,9 +65,13 @@ interface MapStats {
 interface FoldedObject { obj: PlacedObject; layer: number }
 type Folded = Map<string, FoldedObject>;
 
-/** `derived`: the stats were copied from another map's (`statsWithout`) and share its folded
- *  snapshots, so they are never patched; a change rebuilds them. */
-interface Cached { stats: MapStats; folded: Folded; objectsVersion: number; cellsVersion: number; derived?: true }
+/** `derived`: the stats were copied from another map's (`statsWithout`) and their folded snapshots
+ *  read through to its, so they are never patched (a change rebuilds them) and serve a further
+ *  derivation only while that map stands at the versions in `from`. */
+interface Cached {
+  stats: MapStats; folded: Folded; objectsVersion: number; cellsVersion: number;
+  derived?: true; from?: { state: GridState; objectsVersion: number; cellsVersion: number };
+}
 
 const cache = new WeakMap<GridState, Cached>();
 
@@ -254,7 +259,10 @@ function statsWithout(state: GridState, d: Derivation): Cached | null {
   if (state.objectsVersion !== d.version || state.cellsVersion !== d.cellsVersion) return null;
   if (d.base.objectsVersion !== d.objectsVersion || d.base.cellsVersion !== d.cellsVersion) return null;
   const base = getMapStats(d.base);
-  const folded = new Map(cache.get(d.base)!.folded);
+  const source = cache.get(d.base)!;
+  const { from } = source;
+  if (from && (from.state.objectsVersion !== from.objectsVersion || from.state.cellsVersion !== from.cellsVersion)) return null;
+  const folded = new OverlayMap(source.folded);
   const stats: MapStats = {
     ...base,
     cellsByLayer: [...base.cellsByLayer], waterByLayer: [...base.waterByLayer], cellsAtElevation: [...base.cellsAtElevation],
@@ -268,7 +276,10 @@ function statsWithout(state: GridState, d: Derivation): Cached | null {
     folded.delete(o.id);
   }
   stats.maxElevation = deriveMaxElevation(stats);
-  return { stats, folded, objectsVersion: state.objectsVersion, cellsVersion: state.cellsVersion, derived: true };
+  return {
+    stats, folded, objectsVersion: state.objectsVersion, cellsVersion: state.cellsVersion, derived: true,
+    from: { state: d.base, objectsVersion: d.base.objectsVersion, cellsVersion: d.base.cellsVersion },
+  };
 }
 
 /**

@@ -194,6 +194,8 @@ export const MOTIONS = {
    *  part of the way while held, never growing along the track it travels. */
   'press.scroll-thumb-x': { ...PRESS, hover: { scaleY: 1.3 }, press: { scaleY: 1.15 } },
   'press.scroll-thumb-y': { ...PRESS, hover: { scaleX: 1.3 }, press: { scaleX: 1.15 } },
+  /** The mark of the page's own cover (`index.html`) breathing on, in the cover the start keeps over the editor. */
+  'boot.cover.pulse': { tier: 'inform', curve: 'swing', duration: 1.1, lengthFrom: "one breath of the mark, as the entry page's own cover times it", loop: true, says: 'the editor is starting' },
   'loading.spinner': { tier: 'inform', curve: 'linear', duration: 0.85, lengthFrom: 'one turn of the ring at a calm working pace', loop: true, says: 'work is in progress' },
   'meter.fill': { tier: 'inform', curve: 'punchy', duration: DURATIONS.base, says: 'the map capacity changed' },
   'modal.dim': { tier: 'inform', curve: 'punchy', duration: DURATIONS.long, says: 'the window is at work and the page waits' },
@@ -686,6 +688,16 @@ export const MOTIONS = {
     tier: 'inform', curve: 'punchy', duration: DURATIONS.quick,
     says: 'this tag has left the row',
   },
+  /** A map's card grows into the Maps window's grid as its map joins the maps kept (saved in another tab, copied). */
+  'maps.card.arrive': {
+    tier: 'inform', curve: 'punchy', duration: DURATIONS.short, amplitude: 0.1, amplitudeUnit: 'scale',
+    says: 'this map has joined the maps kept here',
+  },
+  /** The card of a map no longer kept (deleted) shrinks out of the grid. */
+  'maps.card.leave': {
+    tier: 'inform', curve: 'punchy', duration: DURATIONS.quick,
+    says: 'this map is no longer kept here',
+  },
   /** Each custom tag wears a removal badge while the row is removing tags. */
   'tag.remove.badge': {
     tier: 'inform', curve: 'punchy', duration: DURATIONS.short, amplitude: 0.5, amplitudeUnit: 'scale',
@@ -811,8 +823,9 @@ export const MOTIONS = {
     tier: 'inform', curve: 'linear', duration: DURATIONS.short, stagger: STAGGERS.glyph,
     says: 'new thoughts are arriving',
   },
-  /** A step's token or a helper joins a list already in view by growing from a point into its seat. */
-  /** What one step did in several calls lands one call's kind after another, `stagger` apart. */
+  /** A step's token, a helper or a picture given with an order joins a group already in view by growing from a point
+   *  into its seat, and leaves it the way it came; what one step did in several calls lands one call's kind after
+   *  another, `stagger` apart. */
   'panel.step.pop': {
     tier: 'inform', curve: 'punchy', duration: DURATIONS.short, amplitude: 0.6, amplitudeUnit: 'scale', stagger: STAGGERS.row,
     says: 'this step or helper has just joined the job',
@@ -825,7 +838,13 @@ export const MOTIONS = {
   },
   /** The window on the model's words follows the line being written. */
   'panel.thought.follow': { tier: 'inform', follow: READING_FOLLOW_S, says: 'the line being written stays in view' },
-  /** Shared unfold timing for operation details, full prose and management verdicts. */
+  /** A picture in the assistant's panel travels from its thumbnail in the field or a job's record to the
+   *  window's middle as it grows, over a dim that fades in with it, and back the way it came. */
+  'panel.picture.enlarge': {
+    tier: 'inform', curve: 'punchy', duration: DURATIONS.base,
+    says: 'this picture is shown large, or back in its place',
+  },
+  /** Shared unfold timing for operation details, full prose and management verdicts, and for a cell that joins or leaves a body in view. */
   'panel.detail.unfold': {
     tier: 'inform', curve: 'punchy', duration: DURATIONS.base,
     says: 'here is the rest of what this element holds',
@@ -916,9 +935,9 @@ export const MOTIONS = {
     tier: 'inform', curve: 'punchy', duration: DURATIONS.short,
     says: 'the plate shows the one image pressed, or every image again',
   },
-  /** The ring on a busy button follows how far its run stands: the steps done, and the step running
-   *  against the time it was measured to take. */
-  'button.progress.ring': {
+  /** A progress ring (a busy button's, a waiting picture's) follows how far its wait stands: the
+   *  steps done, and the step running against the time it was measured to take. */
+  'progress.ring': {
     tier: 'inform', follow: FOLLOW_S,
     says: 'the run is this far along',
   },

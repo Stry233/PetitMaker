@@ -32,7 +32,11 @@
       "type": "groundZones",
       "onGrass": true,
       "onSand": true,
-      "acrossBoundary": false
+      "acrossBoundary": true
+    },
+    {
+      "type": "tableTop",
+      "height": 1.5
     }
   ],
   "furnishing": {

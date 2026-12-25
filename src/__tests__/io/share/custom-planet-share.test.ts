@@ -1,9 +1,9 @@
-import { describe, it, expect, beforeEach, vi } from 'vitest';
+import { afterEach, describe, it, expect, beforeEach, vi } from 'vitest';
 
 const raster = vi.hoisted(() => ({ current: null as { pixels: Uint8Array; width: number; height: number } | null }));
 // jsdom has no createImageBitmap; the raster reader hands over the rendered code's pixels.
 vi.mock('../../../io/import/raster', () => ({ readRasterImage: async () => ({ ...raster.current!, pixels: new Uint8Array(raster.current!.pixels) }) }));
-import { encodeMapPayload, decodeMapPayload, type ShareCodeMeta } from '../../../io/share/codec/payload';
+import { encodeMapPayload, decodeMapPayload, __setMixFrame, type ShareCodeMeta } from '../../../io/share/codec/payload';
 import { encodeTemplateRecord, decodeTemplateRecord } from '../../../io/share/codec/template-record';
 import { MODEL_VARIANTS, modelCanRepresent } from '../../../io/share/codec/map-coder';
 import { tokensOf, parseToken } from '../../../io/share/codec/grid-io';
@@ -24,6 +24,13 @@ import { templateAnchor } from '../../../core/model/planet/landmarks';
 import { ELEVATION_MAX } from '../../../core/game/profile';
 import { exportable } from '../../_support/exportable';
 import { encodePlanetTerrain } from '../../../core/model/terrain-text';
+import { TALLEST_PAGE } from './composed-png';
+
+// These tests hold frames 3 to 9: how each is laid out, read and refused. The writer still writes them
+// for a map frame 10 refuses, which this switch stands in for; frame 10 has its own tests (`mix-frame.test.ts`).
+beforeEach(() => __setMixFrame(false));
+afterEach(() => __setMixFrame(true));
+
 
 const META: ShareCodeMeta = { appVersion: '1.0-test', saveVersion: 3 };
 
@@ -176,7 +183,7 @@ describe('share codes on custom planets', () => {
     const t = { id: planetTemplateId(body), name: { en: 'Noise' }, ...body };
     const state = createGridState(t, 'original');
     state.notes = { title: 'Noise' };
-    await expect(buildShareCode(exportable(state), null, META, 1600)).rejects.toBeInstanceOf(ShareTooLargeError);
+    await expect(buildShareCode(exportable(state), null, META, 1600, TALLEST_PAGE)).rejects.toBeInstanceOf(ShareTooLargeError);
   });
 });
 

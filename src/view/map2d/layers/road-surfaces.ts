@@ -17,7 +17,7 @@ import type { RoadRegion } from '../../shared/road/region';
 import { RoadRegionCache, roadSurfaceTiles } from '../../shared/road/region-cache';
 import { roadBandLayout, roadMaterialReady, type RoadBandWindow } from '../../shared/road/material';
 import { RoadBuildCache } from '../../shared/road/build-cache';
-import { carriedRoadSurfaces, standingRoadSurfaces } from '../../shared/road/flight';
+import { carriedRoadSurface, standingRoadSurfaces } from '../../shared/road/flight';
 import { FALLBACK_TINT } from '../../shared/icon/item-tint';
 import { bandWindowGraphics, drawBandWindow, drawMounds, drawRegion, fadeQuadsByWindow, phaseBandWindow, roadFillTexture } from '../draw/road-surface';
 
@@ -76,6 +76,15 @@ export class RoadSurfaces {
     if (this.refreshQueued) return;
     this.refreshQueued = true;
     this.host.requestRender();
+  }
+
+  /** Destroys every drawn surface and band window and forgets a queued rebuild; the next `flush`
+   *  builds the surfaces whole. */
+  clear(): void {
+    this.refreshQueued = false;
+    for (const key of [...this.regionGfx.keys()]) this.dropRegion(key);
+    this.windowGfx.clear();
+    this.regions = new RoadRegionCache();
   }
 
   /** The queued rebuild, if any: a view hidden under 3D paints nothing, so it rebuilds once shown. */
@@ -225,15 +234,14 @@ export class RoadSurfaces {
   /** A carried road tile's flight body for a group sweep, in world px. */
   carriedBody(obj: PlacedObject, roads: RoadLookup): PIXI.Graphics {
     const g = new PIXI.Graphics();
-    for (const surface of carriedRoadSurfaces(obj, roads)) {
-      const spec = getCatalogItem(surface.material)?.roadMaterial;
-      if (spec?.mound) this.drawMoundRegion(surface, g);
-      else if (spec && roadMaterialReady()) {
-        const layout = roadBandLayout(surface, spec);
-        const fade = fadeQuadsByWindow(surface, spec, layout);
-        for (const window of layout.windows) drawBandWindow(g, spec, { fade: fade.get(window), patches: window.patches() }, 1, this.repaint);
-      } else this.drawUnbandedRegion(surface, g);
-    }
+    const surface = carriedRoadSurface(obj, roads);
+    const spec = getCatalogItem(surface.material)?.roadMaterial;
+    if (spec?.mound) this.drawMoundRegion(surface, g);
+    else if (spec && roadMaterialReady()) {
+      const layout = roadBandLayout(surface, spec);
+      const fade = fadeQuadsByWindow(surface, spec, layout);
+      for (const window of layout.windows) drawBandWindow(g, spec, { fade: fade.get(window), patches: window.patches() }, 1, this.repaint);
+    } else this.drawUnbandedRegion(surface, g);
     return g;
   }
 }

@@ -176,7 +176,7 @@ function forEachFadeQuad(levels: RoadPt[][], i: number, draw: (quad: number[], k
 export function fadeQuadsByWindow(
   region: RoadRegion, spec: RoadMaterialSpec, layout: RoadBandLayout, only?: readonly RoadBandWindow[],
 ): Map<RoadBandWindow, number[][][]> {
-  const cells = new Set(region.cells.map((c) => cellKey(c.x, c.y)));
+  const cells = new Set(region.members.map((m) => cellKey(m.position.x, m.position.y)));
   const out = new Map<RoadBandWindow, number[][][]>();
   // A ring's strips stay within one cell of its outline, so rings away from every wanted window are skipped.
   const near = (ring: RoadRegion['rings'][number]): boolean => {

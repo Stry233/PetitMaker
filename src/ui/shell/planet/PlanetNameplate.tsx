@@ -297,7 +297,7 @@ function SavePanel({ style, zoom, anchor, trigger, editing, ground, name, known,
         </div>
         <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'flex-end', gap: 8 }}>
           {editing && (
-            <ActionButton appearance="tertiary" hoverFill={skin.inset} disabled={!saveable} style={{ ...choice, marginInlineEnd: 'auto' }} onClick={() => submit(true)}>
+            <ActionButton appearance="tertiary" disabled={!saveable} style={{ ...choice, marginInlineEnd: 'auto' }} onClick={() => submit(true)}>
               {t('planet.save_copy')}
             </ActionButton>
           )}

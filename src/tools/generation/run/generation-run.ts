@@ -14,6 +14,7 @@ import { readRegionBase, regionUnbuilt, repairRegionSeam } from '../terrain-plan
 import { commandSink, type EditContext } from '../../../core/commands/edit-context';
 import { detachedContext } from '../../macros/runtime/scratch';
 import { mapFingerprint } from '../../../core/model/fingerprint';
+import { keepingForecourts } from '../../placement/forecourt';
 import type { Outcome, OutcomeDetail } from './outcome';
 import { nextMacrotask } from '../../../platform/async/abort';
 
@@ -94,7 +95,7 @@ export async function runGeneration(
     // `apply`, so a candidate replays the settled seam rather than re-deriving it.
     const seam = seamBase
       ? executor.transaction({ silent: true }, () =>
-        repairRegionSeam({ state, execute: apply, reg: executor.getRegistry() }, seamBase))
+        repairRegionSeam({ state, execute: keepingForecourts(state, apply), reg: executor.getRegistry() }, seamBase))
       : null;
 
     // The commit's own auto-reverts and edge-cut repairs are not in `commands` and do not need to

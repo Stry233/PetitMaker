@@ -23,12 +23,14 @@ import type { GridState } from '../../../core/model/types';
 import { planetFixture } from '../../_support/planet';
 import { TerrainType, rect, type SpecWorld } from '../_world';
 import { builtMap, houseInGems, repaired, saplingsByHouse, saplingsStandClear, seen, setAside } from './_files';
+import { slotSink } from '../../_support/slot-sink';
 
 const CAMERA = { view2d: { x: 40, y: -12, zoom: 1.5 }, view3d: { az: 30, el: 25, dist: 0.6, tx: 2, tz: -3 } };
 const stored = (): string | null => localStorage.getItem(PREFS.autosave.key);
 
 /** The page's autosave over `w`: both views opened at `CAMERA`, the undo steps of `w`'s editor. */
 const autosaveOf = (w: SpecWorld) => createAutosave({
+  sink: slotSink,
   camera: () => CAMERA,
   history: (state) => (state === w.state ? w.sandbox.executor.getUndoEntries() : undefined),
 });
@@ -96,7 +98,7 @@ describe('the autosaved session', () => {
     expect(seen(readRestorableAutosave()!.state)).toBe(seen(w.state));
   });
 
-  spec('FILE-17', 'is offered at start and resumes with its map, cameras and undo, never overwritten by the empty starting map', () => {
+  spec('FILE-17', 'is read back at start with its map, cameras and undo, never overwritten by the empty starting map', () => {
     expect(readRestorableAutosave()).toBeNull();
     const w = builtMap();
     autosaveOf(w).schedule(w.state);
@@ -105,7 +107,7 @@ describe('the autosaved session', () => {
 
     // The next start opens on an empty map, which the editor's autosave sees first.
     const fresh = createGridState(w.state.template);
-    const startup = createAutosave({ camera: () => undefined, history: () => undefined });
+    const startup = createAutosave({ sink: slotSink, camera: () => undefined, history: () => undefined });
     startup.schedule(fresh, 'initialize');
     vi.advanceTimersByTime(AUTOSAVE_DEBOUNCE_MS);
     expect(stored()).toBe(session);
@@ -266,7 +268,7 @@ describe('the autosaved session', () => {
       expect([...state.objects.values()].find((o) => o.catalogId === 'building-myhouse')!.position).toEqual(stood);
       executor.redo();
       // The save the next edit of the resumed session leaves.
-      createAutosave({ camera: () => CAMERA, history: () => executor.getUndoEntries() }).schedule(state);
+      createAutosave({ sink: slotSink, camera: () => CAMERA, history: () => executor.getUndoEntries() }).schedule(state);
       vi.advanceTimersByTime(AUTOSAVE_DEBOUNCE_MS);
     }
   });
@@ -306,7 +308,7 @@ describe('the autosaved session', () => {
     const executor = createExecutor(state, createDefaultRegistry());
     const tree = candidateObject(getCatalogItem('tree-apple')!, { x: 38, y: 26 }, 0, state, { id: 'tree' });
     expect(executor.execute(placeObjectCommand(tree)).success).toBe(true);
-    createAutosave({ camera: () => undefined, history: () => executor.getUndoEntries() }).schedule(state);
+    createAutosave({ sink: slotSink, camera: () => undefined, history: () => executor.getUndoEntries() }).schedule(state);
     vi.advanceTimersByTime(AUTOSAVE_DEBOUNCE_MS);
 
     expect(listPlanets()).toEqual([]);

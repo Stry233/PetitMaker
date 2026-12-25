@@ -14,6 +14,7 @@ import {
 import { duplicatePlanetEntry, removePlanetEntry, renamePlanetEntry, shownPlanetEntries } from '../planet/planet-library';
 import { shownPlanetName } from '../planet/planet-names';
 import { changePlanet, defaultStart, planetPick, startsOffered, type PlanetChoice } from '../opening/planet-switch';
+import { keepsEachMap } from '../opening/map-library';
 import { answerStartChoice } from '../greetings/start-choice';
 import { NEW_MAP_STARTS } from '../../platform/storage/setting-values';
 import type { PlanetStart } from '../../core/model/planet/template';
@@ -30,16 +31,16 @@ function planetInputs(): Omit<Parameters<typeof planetPick>[0], 'chosenKey'> {
   return { entries: shownPlanetEntries(locale), locale, here: template ? { template, name: shownPlanetName(template, locale) } : null };
 }
 
-/** The planets Change planet lists, with `chosenKey` picked among them, else the planet the map stands on. */
+/** The planets the planet window lists, with `chosenKey` picked among them, else the planet the map stands on. */
 const planets = (chosenKey: string | null = null) => planetPick({ ...planetInputs(), chosenKey });
 
 const PLANETS_LIST = 'A planet id from planets.list';
-/** The name Change planet shows for the planet `id` names. */
+/** The name the planet window shows for the planet `id` names. */
 const planetShown = (id: string): string | undefined => {
   const { builtin, mine } = planets();
   return [...builtin, ...mine].find((choice) => choice.key === id)?.name;
 };
-/** The saved planet `id` names, which Change planet lists among the player's own. */
+/** The saved planet `id` names, which the planet window lists among the player's own. */
 const savedPlanet = (id: CommandValue | undefined) => planets().mine.find((choice) => choice.key === id)?.entry;
 const NO_SAVED_PLANET = (id: CommandValue | undefined): string => `No saved planet has the id ${String(id)}; planets.list gives the ids.`;
 const shownChoice = ({ key, name }: PlanetChoice): { id: string; name: string } => ({ id: key, name });
@@ -79,7 +80,7 @@ export const PLANET_COMMANDS: readonly Command[] = [
   },
   {
     id: 'planets.duplicate', effect: 'change', target: 'app', labelKey: 'planet.duplicate',
-    description: 'Saves a copy of one saved planet under the copy name, as Duplicate in Change planet does.',
+    description: 'Saves a copy of one saved planet under the copy name, as Duplicate in the planet window does.',
     args: [{ name: 'planet', kind: 'string', shown: planetShown, description: `${PLANETS_LIST}, among the saved ones.` }],
     invoke({ planet }) {
       const entry = savedPlanet(planet);
@@ -90,7 +91,7 @@ export const PLANET_COMMANDS: readonly Command[] = [
   },
   {
     id: 'planets.remove', effect: 'destroy', target: 'app', labelKey: 'planet.delete',
-    description: 'Deletes one saved planet from the library, as Delete in Change planet does once confirmed. A built-in planet stays.',
+    description: 'Deletes one saved planet from the library, as Delete in the planet window does once confirmed. A built-in planet stays.',
     args: [{ name: 'planet', kind: 'string', shown: planetShown, description: `${PLANETS_LIST}, among the saved ones.` }],
     invoke({ planet }) {
       const entry = savedPlanet(planet);
@@ -99,8 +100,8 @@ export const PLANET_COMMANDS: readonly Command[] = [
     },
   },
   {
-    id: 'planets.switch', effect: 'outward', target: 'app', discardsHistory: true, labelKey: 'modal.new_title',
-    description: 'Moves the map to another planet as Change planet\'s default does: a map holding a build carries it along, so what fits the new planet comes over and the rest is left behind; a map with nothing built opens the planet from its original terrain where it has one. The Change planet window closes and the arrival notice says what came along. The undo history is discarded and cannot be brought back. Opening a planet from flat ground, or leaving the build behind, is the user\'s own to do in the Change planet window.',
+    id: 'planets.switch', effect: 'outward', target: 'app', discardsHistory: true, leftMapKept: keepsEachMap, labelKey: 'modal.new_title',
+    description: 'Makes a new map on another planet as the planet window\'s default does: a map holding a build has it brought along, so what fits the new planet comes over and the rest is left behind; a map with nothing built opens the planet from its original terrain where it has one. The planet window closes and the arrival notice says what came along. The new map starts with no undo history, so nothing done before the switch can be undone after it. Where the browser keeps each map (maps.list says so), the map that was open stays in Maps as it was, with its own undo history; where it keeps one map, the new map replaces it and that history is gone for good. Opening a planet from flat ground, or leaving the build behind, is the user\'s own to do in the planet window.',
     args: [
       { name: 'planet', kind: 'string', shown: planetShown, description: `${PLANETS_LIST}: a built-in or a saved one, other than the planet the map stands on.` },
     ],
@@ -126,10 +127,10 @@ export const PLANET_COMMANDS: readonly Command[] = [
               ? `The build was carried towards ${quoted(choice.name)}, and it changes what stands under a landmark there, so the planet opens once the user has chosen in the repair window.`
               : `${quoted(choice.name)}'s original terrain needs the repair, so the planet opens once the user has chosen in the repair window.`);
           } else if (end?.carried) {
-            resolve(`The map now stands on ${quoted(choice.name)}. Carried over: ${tally(end.moved)}; left behind: ${tally(end.dropped)}. The undo history was discarded.`);
+            resolve(`A new map stands on ${quoted(choice.name)}. Brought along: ${tally(end.moved)}; left behind: ${tally(end.dropped)}. ${leftBehind()}`);
           } else {
             const from = start === 'original' ? ', opened from its original terrain,' : '';
-            resolve(`The map now stands on ${quoted(choice.name)}${from} with nothing to carry over. The undo history was discarded.`);
+            resolve(`A new map stands on ${quoted(choice.name)}${from} with nothing brought along. ${leftBehind()}`);
           }
         });
         if (!started) resolve(refuse('A planet switch is already under way.'));
@@ -147,6 +148,13 @@ export const PLANET_COMMANDS: readonly Command[] = [
   },
 ];
 
+/** What a finished switch says of the map that was open and of the history, as this browser keeps maps. */
+function leftBehind(): string {
+  return keepsEachMap()
+    ? 'The map that was open stays in Maps as it was, with its undo history; the new map starts with none.'
+    : 'It replaced the map that was open, whose undo history is gone.';
+}
+
 const NO_PLANET_SESSION = 'No planet is being edited; planet.edit opens the planet editor.';
 
 const EDIT_REFUSALS: Readonly<Record<NonNullable<ReturnType<typeof planetEditingRefusal>>, string>> = {
@@ -157,12 +165,12 @@ const EDIT_REFUSALS: Readonly<Record<NonNullable<ReturnType<typeof planetEditing
   job: 'The assistant is working on the map; the planet editor opens once its job ends.',
 };
 
-/** The planet editor's session over the map: the start Change planet's Edit shape and New planet
+/** The planet editor's session over the map: the start the planet window's Edit shape and New planet
  *  press, and the nameplate's Back and Done. They act on the map, which the session sets aside. */
 export const PLANET_SESSION_COMMANDS: readonly Command[] = [
   {
     id: 'planet.edit', effect: 'change', target: 'map', labelKey: 'planet.edit',
-    description: 'Opens the planet editor, as Edit shape and New planet do in Change planet: on a saved planet, or on an empty sea for a new one. The map that was open is set aside and comes back unchanged when the session ends.',
+    description: 'Opens the planet editor, as Edit shape and New planet do in the planet window: on a saved planet, or on an empty sea for a new one. The map that was open is set aside and comes back unchanged when the session ends.',
     args: [{ name: 'planet', kind: 'string', optional: true, shown: planetShown, description: `${PLANETS_LIST}, among the saved ones. Left out, a new planet is started.` }],
     invoke({ planet }) {
       const { builtin, mine } = planets();

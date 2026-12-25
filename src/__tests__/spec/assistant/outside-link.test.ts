@@ -19,11 +19,51 @@ import { useEditorStore } from '../../../state/store';
 import { PROGRAM_PORT, liveProgram, scriptedPage, type LiveSession } from '../../_support/agent/live-program';
 import { makeTemplate } from '../../_support/map-state';
 import { spec } from '../../_support/spec';
+import { tabWorld } from '../../_support/tab-world';
+import { mountShellCommands } from '../../../editor/commands/run';
+import { editorPort } from '../../../editor/live/context';
+import { newMap } from '../../../editor/operations';
+import { __setLiveMaps } from '../../../editor/live/tab-map';
+import { createMapLibrary } from '../../../io/storage/maps/map-library';
+import { memoryMapBackend } from '../../../io/storage/maps/map-backend';
+import { downloadJSON } from '../../../io/export/download';
+import { exportJson, initialSections, mapHasNotes, sectionAvailability } from '../../../editor/export/json-export';
+import { pictureRange } from '../../../editor/export/picture/picture-range';
+import { inspectImportFile } from '../../../io/import/file';
+import { mapFacts } from '../../../io/storage/maps/map-facts';
+import { wholeMapLabels } from '../../../io/export/run/excel-map';
+import { buildShareCode } from '../../../io/share';
+import { decodePng, encodePng } from '../../_support/png-raster';
+import { exportable } from '../../_support/exportable';
 
+const words = vi.hoisted(() => ({ refused: '' }));
 vi.mock('../../../pipelines/moderation/text/run/reviewer', async (importOriginal) => ({
   ...await importOriginal<object>(),
   ReviewWorkerLease: class { dispose() {} },
-  reviewText: async () => ({ allowed: true }),
+  reviewText: async (parts: { field: 'title' | 'description'; text: string }[]) => (
+    words.refused && parts.some((part) => part.text === words.refused) ? { allowed: false, reason: 'content', fields: parts.map((part) => part.field) } : { allowed: true }
+  ),
+}));
+vi.mock('../../../io/export/download', async (importOriginal) => ({
+  ...await importOriginal<typeof import('../../../io/export/download')>(), downloadJSON: vi.fn(),
+}));
+
+/** The share picture's composition, which needs a canvas: here the code band alone of the map it was asked for, so
+ *  what Import map reads back is the map the export drew. */
+const pictures = vi.hoisted(() => ({ drawn: 0 }));
+vi.mock('../../../io/export/run/run-image-export', () => ({
+  runImageExport: async (_host: unknown, request: { state: Parameters<typeof exportable>[0] }) => {
+    pictures.drawn += 1;
+    const code = await buildShareCode(exportable(request.state), null, { appVersion: 'test', saveVersion: 2 }, 1600);
+    const bytes = await encodePng({ width: code!.width, height: code!.height, data: code!.rgba });
+    return { status: 'done', blob: new Blob([new Uint8Array(bytes)], { type: 'image/png' }), carriesCode: true, codeTooSmall: false, codeNotice: null };
+  },
+}));
+vi.mock('../../../io/import/raster', () => ({
+  readRasterImage: async (file: Blob) => {
+    const img = await decodePng(new Uint8Array(await file.arrayBuffer()));
+    return { pixels: img.data, width: img.width, height: img.height };
+  },
 }));
 
 const TREE = 'tree-ginkgo';
@@ -32,6 +72,18 @@ const editor = () => useEditorStore.getState();
 const trees = () => [...editor().gridState!.objects.values()].filter((o) => o.catalogId === TREE).length;
 const settle = async (ms = 200): Promise<void> => { for (let at = 0; at < ms; at += 5) await vi.advanceTimersByTimeAsync(5); };
 const program = () => liveProgram({ dev: true, offer: pageOffer() });
+
+/** A turn of the machine's event loop, kept from before the test's clock stands in for the timers. */
+const machineTurn = setImmediate;
+
+/** Begins a connection with `code` and waits for the outcome of the pairing: the page's proof is signed off the
+ *  thread and arrives on a later turn of the machine's event loop, however many a busy machine takes, and the
+ *  test's clock counts none of them. */
+async function begin(code: string): Promise<void> {
+  outsideLink.begin(code);
+  while (outsideLink.get().phase === 'connecting') await new Promise<void>((turn) => { machineTurn(turn); });
+  await settle();
+}
 
 /** The requests the page made, by path, in order, and the listeners it put on the window. */
 let requests: string[] = [];
@@ -92,8 +144,7 @@ describe('the page\'s link to the local program', () => {
     outsideLink.awaitCode();
     expect(outsideLink.get()).toEqual({ phase: 'waiting' });
     expect(outsideLink.whole('1234')).toBe(false);
-    outsideLink.begin('not a code');
-    await settle();
+    await begin('not a code');
     expect(outsideLink.get()).toEqual({ phase: 'failed', why: 'wrong-code' });
     expect(requests).toEqual([]);
     outsideLink.end();
@@ -107,8 +158,7 @@ describe('the page\'s link to the local program', () => {
       const code = pairingCode(port, secret);
       expect(readPairingCode(code), String(port)).toBeUndefined();
       expect(outsideLink.whole(code), String(port)).toBe(false);
-      outsideLink.begin(code);
-      await settle();
+      await begin(code);
       expect(outsideLink.get(), String(port)).toEqual({ phase: 'failed', why: 'wrong-code' });
       outsideLink.end();
     }
@@ -119,16 +169,14 @@ describe('the page\'s link to the local program', () => {
   spec('ASST-111', 'says why a code did not connect: no program there, or a program that does not hold the code', async () => {
     const { session } = await program();
     wire(session);
-    outsideLink.begin(pairingCode(PROGRAM_PORT, secretFrom(Uint8Array.from([9, 9, 9, 9, 9, 9, 9, 9]))));
-    await settle();
+    await begin(pairingCode(PROGRAM_PORT, secretFrom(Uint8Array.from([9, 9, 9, 9, 9, 9, 9, 9]))));
     expect(outsideLink.get()).toEqual({ phase: 'failed', why: 'wrong-code' });
     expect(requests, 'the page said nothing more to a program that could not prove the code').toEqual([LIVE_PATHS.pair]);
     expect(session.handle.current()).toBeUndefined();
     outsideLink.end();
 
     vi.stubGlobal('fetch', async () => { throw new TypeError('Failed to fetch'); });
-    outsideLink.begin(session.code());
-    await settle();
+    await begin(session.code());
     expect(outsideLink.get()).toEqual({ phase: 'failed', why: 'absent' });
   });
 
@@ -136,8 +184,7 @@ describe('the page\'s link to the local program', () => {
     const { session } = await program();
     // A page that speaks another version of the wire is told so by the program, before any proof.
     wire(session, { body: (path, body) => (path === LIVE_PATHS.pair ? { ...body, wire: LIVE_WIRE + 1 } : body) });
-    outsideLink.begin(session.code());
-    await settle();
+    await begin(session.code());
     expect(outsideLink.get()).toEqual({ phase: 'failed', why: 'mismatch' });
     expect(requests).toEqual([LIVE_PATHS.pair]);
     outsideLink.end();
@@ -148,8 +195,7 @@ describe('the page\'s link to the local program', () => {
       if (name !== 'loopback-network') throw new TypeError('no such permission');
       return { state: 'denied' };
     } } });
-    outsideLink.begin(session.code());
-    await settle();
+    await begin(session.code());
     expect(outsideLink.get()).toEqual({ phase: 'failed', why: 'blocked' });
   });
 
@@ -157,8 +203,7 @@ describe('the page\'s link to the local program', () => {
     const { session } = await program();
     wire(session);
     vi.stubGlobal('crypto', { getRandomValues: (bytes: Uint8Array) => bytes.fill(7) });
-    outsideLink.begin(session.code());
-    await settle();
+    await begin(session.code());
     expect(outsideLink.get()).toEqual({ phase: 'failed', why: 'absent' });
     expect(session.handle.current()).toBeUndefined();
   });
@@ -170,8 +215,7 @@ describe('the page\'s link to the local program', () => {
     const once = await listed();
     expect(once).toContain('place_object');
     expect(outsideLink.whole(session.code())).toBe(true);
-    outsideLink.begin(session.code());
-    await settle();
+    await begin(session.code());
     expect(outsideLink.get()).toEqual({ phase: 'connected', agent: 'Test Host' });
 
     // It calls a tool by the name it read then, with no second reading.
@@ -199,8 +243,7 @@ describe('the page\'s link to the local program', () => {
   spec('ASST-113', 'ends the page\'s connection when the program goes, and stops the job', async () => {
     const { session, called } = await program();
     wire(session);
-    outsideLink.begin(session.code());
-    await settle();
+    await begin(session.code());
     const placing = called('place_object', { catalogId: TREE, x: 3, y: 5 });
     await settle();
     await placing;
@@ -214,8 +257,7 @@ describe('the page\'s link to the local program', () => {
   spec('ASST-111', 'is told so when another page pairs with the program and takes the connection', async () => {
     const { session, secret } = await program();
     wire(session);
-    outsideLink.begin(session.code());
-    await settle();
+    await begin(session.code());
     expect(outsideLink.get()).toMatchObject({ phase: 'connected' });
     const second = await scriptedPage(session, secret, DEV_ORIGIN);
     expect(second.opened.status).toBe(200);
@@ -226,8 +268,7 @@ describe('the page\'s link to the local program', () => {
   spec('ASST-113', 'tells the program when the page is leaving, so the calls it holds are answered at once', async () => {
     const { session, called } = await program();
     wire(session);
-    outsideLink.begin(session.code());
-    await settle();
+    await begin(session.code());
     expect([...listeners.keys()], 'the page listens for its own leaving while connected').toEqual(['pagehide']);
     // A call the user is not there to answer: the page goes with it in hand.
     const placing = called('place_object', { catalogId: TREE, x: 3, y: 5 });
@@ -242,8 +283,7 @@ describe('the page\'s link to the local program', () => {
     const { session, called } = await program();
     // The program's call reaches the page as an operation this page does not know.
     wire(session, { answer: (path, answered) => (path === LIVE_PATHS.poll ? { ...answered, body: answered.body.replace('"op":"call"', '"op":"dance"') } : undefined) });
-    outsideLink.begin(session.code());
-    await settle();
+    await begin(session.code());
     const before = requests.length;
     const asked = called('place_object', { catalogId: TREE, x: 3, y: 5 });
     await settle();
@@ -257,8 +297,7 @@ describe('the page\'s link to the local program', () => {
     const { session } = await program();
     let garbled = false;
     wire(session, { answer: (path, answered) => (garbled && path === LIVE_PATHS.poll ? { status: 200, body: '{"unexpected":true}' } : (void answered, undefined)) });
-    outsideLink.begin(session.code());
-    await settle();
+    await begin(session.code());
     garbled = true;
     // The poll in hand is released by a call, and every answer from then on is not a poll's reply.
     void session.host().tools();
@@ -271,12 +310,212 @@ describe('the page\'s link to the local program', () => {
     expect(outsideLink.get()).toEqual({ phase: 'ended', why: 'gone' });
   });
 
+  spec('ASST-138', 'hands the open map out behind the export notice and stores a map file as a new map beside it, keeping neither file in the job\'s record', async () => {
+    const backend = memoryMapBackend();
+    __setLiveMaps(createMapLibrary(backend), tabWorld().open().ports);
+    let accept = false;
+    let asked = 0;
+    const unmount = mountShellCommands({ toggleMenu: () => {}, exportNotice: async () => { asked += 1; return accept; } });
+    // A planet the import knows, so the file the export writes opens again.
+    newMap(editorPort, 'hexia');
+    try {
+      const { session, called } = await program();
+      wire(session);
+      await begin(session.code());
+      accept = true;
+      const exporting = called('export_map');
+      await settle();
+      const exported = await exporting;
+      expect(exported).toMatchObject({ isError: false });
+      expect(asked, 'the notice was shown').toBe(1);
+      expect((JSON.parse(exported.text) as { templateId: string }).templateId, 'the map file holds the open map').toBe('hexia');
+
+      const before = editor().gridState;
+      const importing = called('import_map', { text: exported.text });
+      await settle();
+      const stored = await importing;
+      expect(stored).toMatchObject({ isError: false });
+      const id = /map (\S+) in the browser/.exec(stored.text)?.[1];
+      expect(id).toBeDefined();
+      expect(editor().gridState, 'the open map stays on screen').toBe(before);
+      const entries = await createMapLibrary(backend).list();
+      expect(entries.map((entry) => entry.id)).toContain(id);
+
+      const refused = called('import_map', { text: '{"not":"a map"}' });
+      await settle();
+      expect(await refused).toMatchObject({ isError: true });
+
+      accept = false;
+      const declined = called('export_blueprints', { folder: 'none' });
+      await settle();
+      expect(await declined).toMatchObject({ isError: true });
+
+      const record = JSON.stringify(useAgentSession.getState().log);
+      expect(record.includes(exported.text), 'the file crossed beside the calls').toBe(false);
+      expect(record).toContain('files.import_map');
+    } finally {
+      unmount();
+      __setLiveMaps();
+    }
+  });
+
+  spec('ASST-138', 'hands out the same map file, title and description included, that the player\'s own Export writes, once the text check passed them', async () => {
+    const unmount = mountShellCommands({ toggleMenu: () => {}, exportNotice: async () => true });
+    newMap(editorPort, 'hexia');
+    editor().setMapNotes({ title: 'Harbour', description: 'A quiet bay by the hills' });
+    try {
+      const { session, called } = await program();
+      wire(session);
+      await begin(session.code());
+      const exporting = called('export_map');
+      await settle();
+      const exported = await exporting;
+      expect(exported).toMatchObject({ isError: false });
+      expect((JSON.parse(exported.text) as { notes?: object }).notes).toEqual({ title: 'Harbour', description: 'A quiet bay by the hills' });
+
+      const state = editor().gridState!;
+      vi.mocked(downloadJSON).mockClear();
+      const outcome = await exportJson({ sections: initialSections(sectionAvailability(state), mapHasNotes(state)), notes: { ...state.notes } }, {
+        signal: new AbortController().signal, checkMap: async () => ({ status: 'clear' as const }), cancelMapCheck: () => {},
+        checkText: async () => ({ allowed: true }), confirmNotice: async () => true, begin: async () => {},
+      });
+      expect(outcome).toEqual({ status: 'done' });
+      // The two were written at different moments, so their times and the checksum over them differ.
+      const timeless = (text: string) => text.replace(/"(savedAt|exportedAt|integrity)":"[^"]*"/g, '"$1":""');
+      expect(timeless(exported.text), 'the file equals the one menu Export writes').toBe(timeless(vi.mocked(downloadJSON).mock.calls[0]![0]));
+
+      words.refused = 'Refused words';
+      editor().setMapNotes({ title: 'Refused words' });
+      const held = called('export_map');
+      await settle();
+      const answer = await held;
+      expect(answer).toMatchObject({ isError: true });
+      expect(answer.text).toContain('text check');
+    } finally {
+      words.refused = '';
+      unmount();
+    }
+  });
+
+  spec('ASST-139', 'hands out a range of load regions as the map a Share Image of that range carries, and refuses labels that name none before asking anything', async () => {
+    let asked = 0;
+    const unmount = mountShellCommands({ toggleMenu: () => {}, exportNotice: async () => { asked += 1; return true; } });
+    newMap(editorPort, 'hexia');
+    try {
+      const { session, called } = await program();
+      wire(session);
+      await begin(session.code());
+      const state = editor().gridState!;
+      const labels = wholeMapLabels(state.template);
+      // Two load regions in the middle of the planet, which the map's cells cover.
+      const range = { from: 'F6', to: 'G7' };
+      const exporting = called('export_map', { range });
+      await settle();
+      const exported = await exporting;
+      expect(exported, exported.text).toMatchObject({ isError: false });
+      const shown = pictureRange(state, { part: true, ...range });
+      if (shown.kind !== 'range') throw new Error('the first load region names a range');
+      const inspection = await inspectImportFile(new Blob([exported.text], { type: 'application/json' }), 'map.json');
+      if (inspection.status !== 'ready') throw new Error(`the range's file opens: ${inspection.status}`);
+      expect(inspection.preview.state.cells, 'the file holds the map a Share Image of the range carries').toEqual(shown.range.map.cells);
+      expect([...inspection.preview.state.objects.keys()].sort()).toEqual([...shown.range.map.objects.keys()].sort());
+
+      const before = asked;
+      for (const wrong of [{ from: 'Z99', to: labels.to }, { from: labels.from, to: '' }]) {
+        const refusing = called('export_map', { range: wrong });
+        await settle();
+        const answer = await refusing;
+        expect(answer).toMatchObject({ isError: true });
+        expect(answer.text).toMatch(/^[A-Z].*\.$/);
+      }
+      expect(asked, 'no notice for a range that names none').toBe(before);
+    } finally {
+      unmount();
+    }
+  });
+
+  spec('ASST-140', 'hands the open map or a range out as a Share Image behind the export notice, and stores the map a Share Image carries as a new map beside the open one', async () => {
+    const backend = memoryMapBackend();
+    __setLiveMaps(createMapLibrary(backend), tabWorld().open().ports);
+    let accept = true;
+    let asked = 0;
+    const unmount = mountShellCommands({ toggleMenu: () => {}, exportNotice: async () => { asked += 1; return accept; } });
+    newMap(editorPort, 'hexia');
+    try {
+      const { session, called } = await program();
+      wire(session);
+      await begin(session.code());
+      const range = { from: 'F6', to: 'G7' };
+      const exporting = called('export_share_image', { range });
+      await settle();
+      const exported = await exporting;
+      expect(exported, exported.text).toMatchObject({ isError: false });
+      expect(asked, 'the notice was shown').toBe(1);
+      expect(exported.image, 'the picture comes back as an image').toMatch(/^data:image\/png;base64,/);
+      const picture = exported.image!.replace(/^data:image\/png;base64,/, '');
+
+      const before = editor().gridState;
+      const importing = called('import_share_image', { image: picture });
+      await settle();
+      const stored = await importing;
+      expect(stored, stored.text).toMatchObject({ isError: false });
+      const id = /map (\S+) in the browser/.exec(stored.text)?.[1];
+      expect(editor().gridState, 'the open map stays on screen').toBe(before);
+      const entries = await createMapLibrary(backend).list();
+      expect(entries.map((entry) => entry.id)).toContain(id);
+      const shown = pictureRange(before!, { part: true, ...range });
+      if (shown.kind !== 'range') throw new Error('the labels name a range');
+      expect(entries.find((entry) => entry.id === id)?.objects, 'the stored map is the range the picture shows').toBe(mapFacts(shown.range.map).objects);
+
+      const notPicture = called('import_share_image', { image: btoa('{"not":"a picture"}') });
+      await settle();
+      expect(await notPicture).toMatchObject({ isError: true });
+
+      accept = false;
+      const drawn = pictures.drawn;
+      const declined = called('export_share_image', {});
+      await settle();
+      const answer = await declined;
+      expect(answer).toMatchObject({ isError: true });
+      expect(answer.image).toBeUndefined();
+      expect(pictures.drawn).toBe(drawn + 1);
+
+      const record = JSON.stringify(useAgentSession.getState().log);
+      expect(record.includes(picture), 'the picture crossed beside the calls').toBe(false);
+    } finally {
+      unmount();
+      __setLiveMaps();
+    }
+  });
+
+  spec('ASST-138', 'offers the file commands to an outside agent alone', () => {
+    const files = (deps: ReturnType<typeof makeToolDeps>) => deps.listAppActions!().filter((command) => command.id.startsWith('files.')).map((command) => command.id);
+    expect(files(makeToolDeps({ vision: false, session: agentSessionPort }))).toEqual([]);
+    expect(files(makeToolDeps({ vision: true, session: agentSessionPort, outside: 'Test Host' }))).toEqual(['files.export_map', 'files.import_map', 'files.export_share_image', 'files.import_share_image', 'files.export_blueprints', 'files.import_blueprints']);
+  });
+
+  spec('ASST-111', 'keeps its connection through minutes in which the page ran no code, as a frozen tab or a sleeping computer', async () => {
+    const { session, called } = await program();
+    let asleep = false;
+    wire(session, { answer: (path, answered) => (asleep && path === LIVE_PATHS.poll ? (asleep = false, { status: 0, body: '' }) : (void answered, undefined)) });
+    await begin(session.code());
+    // Ten minutes pass with the page frozen: its clock moves on and the poll in hand comes back broken.
+    asleep = true;
+    vi.setSystemTime(Date.now() + 10 * 60_000);
+    void session.host().tools();
+    await settle(3_000);
+    expect(outsideLink.get(), 'the connection stands').toMatchObject({ phase: 'connected' });
+    const placing = called('place_object', { catalogId: TREE, x: 3, y: 5 });
+    await settle();
+    expect(await placing).toMatchObject({ isError: false });
+    expect(trees()).toBe(1);
+  });
+
   spec('ASST-113', 'sends an answer again where the program did not take it', async () => {
     const { session, called } = await program();
     let refusals = 2;
     wire(session, { answer: (path) => (path === LIVE_PATHS.answer && refusals-- > 0 ? { status: 500, body: '' } : undefined) });
-    outsideLink.begin(session.code());
-    await settle();
+    await begin(session.code());
     const placing = called('place_object', { catalogId: TREE, x: 3, y: 5 });
     await settle(3_000);
     expect(await placing).toMatchObject({ isError: false });

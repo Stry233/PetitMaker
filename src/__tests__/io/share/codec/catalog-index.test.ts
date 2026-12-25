@@ -1,9 +1,9 @@
 // A share code names an item by its catalog index; past 254 the index escapes to a wider field.
-import { describe, it, expect, vi } from 'vitest';
+import { afterEach, beforeEach, describe, it, expect, vi } from 'vitest';
 import { SHARE_CATALOG_LIMIT, writeCatalogIndex, readCatalogIndex } from '../../../../io/share/codec/catalog-order';
 import { RangeEncoder, RangeDecoder, TreeModel, encodeTree, decodeTree } from '../../../../io/share/codec/bitio';
 import { ByteWriter, ByteReader } from '../../../../io/share/codec/bytes';
-import { encodeMapPayload, decodeMapPayload } from '../../../../io/share/codec/payload';
+import { encodeMapPayload, decodeMapPayload, __setMixFrame } from '../../../../io/share/codec/payload';
 import { canonicalize, canonicalBytes } from '../../../../io/save/canonical';
 import { recordFootprints } from '../../../../io/save/admission/footprints';
 import { __setCatalogItem, getCatalogItem } from '../../../../state/catalog/catalog';
@@ -11,6 +11,12 @@ import { sha256 } from '../../../../platform/device/sha256';
 import { MAP_TEMPLATES } from '../../../../config/maps';
 import { makeState } from '../../../_support/map-state';
 import type { GridState } from '../../../../core/model/types';
+
+// These tests hold frames 3 to 9: how each is laid out, read and refused. The writer still writes them
+// for a map frame 10 refuses, which this switch stands in for; frame 10 has its own tests (`mix-frame.test.ts`).
+beforeEach(() => __setMixFrame(false));
+afterEach(() => __setMixFrame(true));
+
 
 // No real item sits past index 254 yet, so this file's order pads the list to its full capacity and
 // moves a few real items to the indices under test. `ids` stays mutable so a test can shorten it.

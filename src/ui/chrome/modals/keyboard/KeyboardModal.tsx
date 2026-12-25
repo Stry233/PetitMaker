@@ -1,7 +1,9 @@
 /*
  * The keyboard window: the board tinted by command category at the engaged modifier layer, a search
- * over every command, and Record (taking the chord from its holder), Clear and Reset for the chosen one,
- * all read from the command registry and the override store.
+ * over every command, Record, Clear and Reset for the command a key or the search selects, and a
+ * search for the key itself where a pressed key carries no command, all read from the command
+ * registry and the override store. What a rebind does to the command that held the key is
+ * `state/keymap/rebind.ts`'s rule, which the row asks before it says it.
  */
 import { framerMotion } from '../../../design/motion';
 import { font, radii } from '../../../design/styles';
@@ -30,7 +32,8 @@ import { useWheelToHorizontal } from '../../../primitives/scroll/wheel-horizonta
 import { downloadKeymap, readKeymapText } from '../../../../editor/export/files';
 import { COMMANDS, COMMAND_BY_ID, type EditorCommand } from '../../../../editor/commands/commands';
 import { pressCommand, runCommand } from '../../../../editor/commands/run';
-import { aliasIndex, bindingIndex, comboChanged, commandNameMatches, effectiveCombo, detectPreset, reverseCombos } from '../../../../state/keymap/resolve';
+import { aliasIndex, bindingIndex, comboChanged, commandNameMatches, commandsForKey, effectiveCombo, detectPreset, reverseCombos } from '../../../../state/keymap/resolve';
+import { rebindPlan, restorePlan, type RebindPlan } from '../../../../state/keymap/rebind';
 import { useKeybinds } from '../../../../state/keymap/store';
 import { comboFromEvent, prettyCombo } from '../../../../platform/input/combo';
 import { PRESETS } from '../../../../state/keymap/registry';
@@ -38,6 +41,7 @@ import { CATEGORY_COLOR, CATEGORY_ORDER, type Layer } from './layout';
 import { useObservedSize } from '../../../primitives/render/use-observed-size';
 import { useFilePick } from '../../../primitives/controls/use-file-pick';
 import { boardZoomFor, BoardHBar } from './BoardHBar';
+import { useLayoutRows } from './use-layout-rows';
 
 const BASE_LAYER: Layer = { ctrl: false, alt: false, shift: false };
 
@@ -68,6 +72,9 @@ const comboChip: CSSProperties = {
   background: skin.ink, padding: '4px 12px', borderRadius: radii.chip, whiteSpace: 'nowrap',
 };
 
+/** The most commands a typed search lists, the window's own and a key's alike. */
+const SEARCH_ROWS = 7;
+
 /** The preset menu's width, in css px: the longest preset name with its check. */
 const PRESET_MENU_W = 196;
 
@@ -92,13 +99,17 @@ function KeyboardBody({ onClose }: { onClose: () => void }) {
   const t = useT();
   const toolbar = useToolbarContext();
   const overrides = useKeybinds((s) => s.overrides);
-  const rebind = useKeybinds((s) => s.rebind);
 
   const [layer, setLayer] = useState<Layer>(BASE_LAYER);
+  const rows = useLayoutRows();
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [search, setSearch] = useState('');
   const [recording, setRecording] = useState(false);
   const [note, setNote] = useState<string | null>(null);
+  // The key a press chose for itself, as its combo at the layer it was pressed in, and what is typed for it.
+  const [keyTarget, setKeyTarget] = useState<string | null>(null);
+  const [keyQuery, setKeyQuery] = useState('');
+  const keySearchRef = useRef<HTMLDivElement>(null);
   const reduced = useReducedMotionConfig();
   const [presetOpen, setPresetOpen] = useState(false);
   const presetRef = useRef<HTMLButtonElement>(null);
@@ -134,7 +145,7 @@ function KeyboardBody({ onClose }: { onClose: () => void }) {
   const onExport = (): void => downloadKeymap(overrides);
   const onImportFile = async (file: File): Promise<void> => {
     const text = await readKeymapText(file);
-    if ((await runCommand('keymap.import', { text: text ?? '' })).ok) setSelectedId(null);
+    if ((await runCommand('keymap.import', { text: text ?? '' })).ok) { setSelectedId(null); setKeyTarget(null); }
   };
   const keymapFile = useFilePick({ accept: JSON_ACCEPT, onFile: (f) => { void onImportFile(f); } });
 
@@ -146,6 +157,24 @@ function KeyboardBody({ onClose }: { onClose: () => void }) {
     const c = COMMAND_BY_ID.get(id);
     return c ? t(toolbarLabel(toolbar, id) ?? c.labelKey) : id;
   }, [t, toolbar]);
+
+  // What the row says of a rebind: why it was refused, the command the keys were exchanged with, or
+  // the holder left without a key.
+  const told = useCallback((plan: RebindPlan): string | null => {
+    if (!plan.ok) return plan.reason ? t(plan.reason === 'unbindable-key' ? 'kbd.key_taken' : 'kbd.reserved') : null;
+    if (plan.exchanged) return t('kbd.exchanged_with', { action: label(plan.exchanged) });
+    return plan.unbound[0] ? t('kbd.reassigned_from', { action: label(plan.unbound[0]) }) : null;
+  }, [t, label]);
+  const give = useCallback((id: string, combo: string): void => {
+    const plan = rebindPlan(overrides, id, combo, toolbar);
+    pressCommand('keymap.bind', { command: id, key: combo, toolbar });
+    setNote(told(plan));
+  }, [overrides, toolbar, told]);
+  const restore = (id: string): void => {
+    const plan = restorePlan(overrides, id, toolbar);
+    pressCommand('keymap.restore', { command: id, toolbar });
+    setNote(told(plan));
+  };
 
   // Chord capture while recording. Capture phase + preventDefault so the chord never fires a command.
   const setRecordingFlag = useKeybinds((s) => s.setRecording);
@@ -161,27 +190,78 @@ function KeyboardBody({ onClose }: { onClose: () => void }) {
       if (e.key === 'Escape') { setRecording(false); return; }
       const combo = comboFromEvent(e);
       if (!combo) return; // bare modifier / space — keep listening
-      const r = rebind(selectedId, combo, toolbar);
       // A recorded chord is refused on a key the browser or the system takes, and on a shifted twin
       // of a live UI-scale binding, which the UI-scale listener answers on the same keycap.
-      if (!r.ok) setNote(t(r.reason === 'unbindable-key' ? 'kbd.key_taken' : 'kbd.reserved'));
-      else setNote(r.displaced ? t('kbd.reassigned_from', { action: label(r.displaced) }) : null);
+      give(selectedId, combo);
       setRecording(false);
     };
+    // A window that lost the focus hears no chord meant for it: the next key is another surface's.
+    const onBlur = (): void => setRecording(false);
     window.addEventListener('keydown', onKey, true);
-    return () => window.removeEventListener('keydown', onKey, true);
-  }, [recording, selectedId, rebind, t, toolbar, label]);
+    window.addEventListener('blur', onBlur);
+    return () => {
+      window.removeEventListener('keydown', onKey, true);
+      window.removeEventListener('blur', onBlur);
+    };
+  }, [recording, selectedId, give]);
 
-  const pick = (id: string): void => { setSelectedId(id); setRecording(false); setNote(null); };
+  const pick = (id: string): void => { setSelectedId(id); setRecording(false); setNote(null); setKeyTarget(null); };
+  const pickKey = (combo: string): void => { setSelectedId(null); setRecording(false); setNote(null); setKeyTarget(combo); setKeyQuery(''); };
+  const chooseForKey = (id: string): void => {
+    if (!keyTarget) return;
+    give(id, keyTarget);
+    setSelectedId(id); setKeyTarget(null);
+  };
   const toggleMod = (mod: 'ctrl' | 'alt' | 'shift'): void => setLayer((l) => ({ ...l, [mod]: !l[mod] }));
 
   const searchHits: EditorCommand[] = useMemo(() => {
-    return COMMANDS.filter((c) => commandNameMatches(t(toolbarLabel(toolbar, c.id) ?? c.labelKey), search)).slice(0, 7);
+    return COMMANDS.filter((c) => commandNameMatches(t(toolbarLabel(toolbar, c.id) ?? c.labelKey), search)).slice(0, SEARCH_ROWS);
   }, [search, t, toolbar]);
+  // Every command without a key is listed for a key; a typed search is as short as the window's own.
+  const keyHits: EditorCommand[] = useMemo(() => {
+    if (!keyTarget) return [];
+    const found = commandsForKey(overrides, keyTarget, toolbar, keyQuery, label).flatMap((c) => COMMAND_BY_ID.get(c.id) ?? []);
+    return keyQuery.trim() ? found.slice(0, SEARCH_ROWS) : found;
+  }, [keyTarget, keyQuery, overrides, toolbar, label]);
+  const commandRows = (commands: readonly EditorCommand[]) => commands.map((c) => {
+    const combo = effectiveCombo(overrides, c.id, toolbar);
+    return {
+      id: c.id,
+      label: <span style={{ display: 'inline-flex', alignItems: 'center', gap: 10 }}><span style={{ width: 11, height: 11, borderRadius: radii.sm, background: CATEGORY_COLOR[c.category], flex: '0 0 auto' }} />{label(c.id)}</span>,
+      sub: combo ? prettyCombo(combo) : t('kbd.unbound'),
+    };
+  });
 
   /* ── detail strip ───────────────────────────────────────────────────────── */
   const selCombo = selectedId ? effectiveCombo(overrides, selectedId, toolbar) : null;
   const detail = (() => {
+    if (keyTarget) {
+      const forKey = t('kbd.choose_for', { key: prettyCombo(keyTarget) });
+      return (
+        <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+          <span style={comboChip}>{prettyCombo(keyTarget)}</span>
+          <div style={{ flex: '0 1 460px', minWidth: 0 }}>
+            {/* The list opens with the row, and reads its zoom off its anchor as it does: the anchor
+                stands before it, never around it, so its ref is set by then. */}
+            <div ref={keySearchRef}>
+              <TextField shape="pill" type="search" autoFocus leading={<SearchIcon size={16} />} value={keyQuery} onChange={setKeyQuery}
+                placeholder={forKey} label={forKey} />
+            </div>
+            <FloatMenu
+              row={null}
+              anchor={keySearchRef}
+              keepFocus
+              open={keyHits.length > 0}
+              onOpen={() => {}}
+              onClose={() => setKeyTarget(null)}
+              onPick={chooseForKey}
+              items={commandRows(keyHits)}
+              aria-label={forKey}
+            />
+          </div>
+        </div>
+      );
+    }
     if (!selected) return <span style={{ ...roleFont('note'), color: skin.muted, fontFamily: font.family }}><InfoLine>{t('kbd.hint')}</InfoLine></span>;
     const clearOff = !selCombo;
     const resetOff = !comboChanged(overrides, selected.id, toolbar);
@@ -195,9 +275,7 @@ function KeyboardBody({ onClose }: { onClose: () => void }) {
         </span>
         <Pill variant="active" style={pillPad} onClick={() => { setNote(null); setRecording(true); }}>{t('kbd.record')}</Pill>
         <Pill on="inset" style={pillPad} disabled={clearOff} onClick={() => { pressCommand('keymap.clear', { command: selected.id }); setNote(null); }}>{t('kbd.clear')}</Pill>
-        <Pill on="inset" style={pillPad} disabled={resetOff}
-          onClick={() => { pressCommand('keymap.restore', { command: selected.id, toolbar }); setNote(null); }}
-        >{t('kbd.reset')}</Pill>
+        <Pill on="inset" style={pillPad} disabled={resetOff} onClick={() => restore(selected.id)}>{t('kbd.reset')}</Pill>
         {aside && <span style={{ ...roleFont('note'), color: skin.muted, fontFamily: font.family }}>{aside}</span>}
       </div>
     );
@@ -222,14 +300,7 @@ function KeyboardBody({ onClose }: { onClose: () => void }) {
             onOpen={() => {}}
             onClose={() => setSearch('')}
             onPick={(id) => { pick(id); setSearch(''); }}
-            items={searchHits.map((c) => {
-              const combo = effectiveCombo(overrides, c.id, toolbar);
-              return {
-                id: c.id,
-                label: <span style={{ display: 'inline-flex', alignItems: 'center', gap: 10 }}><span style={{ width: 11, height: 11, borderRadius: radii.sm, background: CATEGORY_COLOR[c.category], flex: '0 0 auto' }} />{label(c.id)}</span>,
-                sub: combo ? prettyCombo(combo) : t('kbd.unbound'),
-              };
-            })}
+            items={commandRows(searchHits)}
             aria-label={t('kbd.search')}
           />
         </div>
@@ -259,7 +330,7 @@ function KeyboardBody({ onClose }: { onClose: () => void }) {
           onOpen={() => setPresetOpen(true)}
           onClose={() => setPresetOpen(false)}
           activeId={activePreset}
-          onPick={(id) => { if (PRESETS.some((p) => p.id === id)) { pressCommand('keymap.preset', { value: id }); setSelectedId(null); } }}
+          onPick={(id) => { if (PRESETS.some((p) => p.id === id)) { pressCommand('keymap.preset', { value: id }); setSelectedId(null); setKeyTarget(null); } }}
           items={PRESETS.map((p) => ({ id: p.id, label: t(p.labelKey) }))}
           aria-label={t('kbd.preset')}
         />
@@ -279,8 +350,8 @@ function KeyboardBody({ onClose }: { onClose: () => void }) {
             Ctrl/Shift/Alt press, which replays the entrance instead of switching layer. The container
             stays stable and each key cross-fades its own label + eases its own tint. `initial/animate`
             are fixed labels, so the entrance cascade runs once per open, never on a layer switch. */}
-        <KeyboardBoard layer={layer} index={index} aliases={aliases} selectedId={selectedId} label={label} zoom={boardZoom}
-          onPick={pick} onToggleMod={toggleMod} />
+        <KeyboardBoard rows={rows} layer={layer} index={index} aliases={aliases} selectedId={selectedId} chosenKey={keyTarget} label={label} zoom={boardZoom}
+          onPick={pick} onPickKey={pickKey} onToggleMod={toggleMod} />
       </div>
 
       {hbar.cw > hbar.vw + 1 && (
@@ -293,10 +364,11 @@ function KeyboardBody({ onClose }: { onClose: () => void }) {
         />
       )}
 
-      {/* detail strip — the hint when nothing is selected, else the selected command's
-          record / clear / reset controls. Pinned (always visible) below the scrolling board. */}
+      {/* detail strip — the hint when nothing is selected, the search for a key pressed while it
+          carried no command, else the selected command's record / clear / reset controls. Pinned
+          (always visible) below the scrolling board. */}
       <div style={{ ...windowInset, marginTop: 16, flexShrink: 0, minHeight: 44, display: 'flex', alignItems: 'center', padding: '10px 16px' }}>
-        <motion.div key={selectedId ?? 'hint'} initial={{ opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }} transition={framerMotion('control.detail')} style={{ width: '100%' }}>
+        <motion.div key={keyTarget ? `key ${keyTarget}` : selectedId ?? 'hint'} initial={{ opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }} transition={framerMotion('control.detail')} style={{ width: '100%' }}>
           {detail}
         </motion.div>
       </div>

@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { cloneGridState } from '../../../../core/model/grid-model';
 import { surfaceElevation } from '../../../../core/domain/terrain/terrain-surface';
-import { classifyRoadKind } from '../../../../core/domain/edge-cut/road-cut-states';
+import { roadCellShape, roadCutOnMap } from '../../../../core/domain/edge-cut/road-cut-states';
 import { TerrainType, type GridState } from '../../../../core/model/types';
 import { type AutoEdgeCut, type EraserShape } from '../../../../state/editing/vocabulary';
 import { createDefaultRegistry } from '../../../../rules';
@@ -70,17 +70,20 @@ describe.each(shapes)('%s eraser auto trim', shape => {
     executor.undo(); expect(state.cells).toEqual(baseline.cells);
   });
 
-  it.each(modes)('trims a remaining road endpoint with %s and preserves road identities on undo', mode => {
+  it.each(modes)('trims the road corner tile it leaves with %s and preserves road identities on undo', mode => {
     const state = makeState(12, 12);
     const { ctx, drag, executor, registry, whole } = setup(state, shape, mode);
     arm(ctx, { contentType: 'road' });
     for (let x = 3; x <= 6; x++) expect(placeTileCell({ x, y: 4 }, ctx, new Set())).toBe(true);
+    // A stem under (4,4), so lifting the tiles east of it leaves it joined on two adjacent sides.
+    expect(placeTileCell({ x: 4, y: 5 }, ctx, new Set())).toBe(true);
     whole.commit();
     const baseline = cloneGridState(state);
     if (shape === 'circle') drag(6, 4, 6, 5); else drag(5, 4, 6, 4);
     const road = roadLookup(state)(4, 4)!;
     expect(road).toBeTruthy();
-    expect(classifyRoadKind(road.corners)).toBe(mode === 'off' ? null : mode === 'round' ? 'round' : 'direct');
+    const held = roadCellShape(roadLookup(state), road);
+    expect(roadCutOnMap(held.state, held.conn)?.kind ?? null).toBe(mode === 'off' ? null : mode === 'round' ? 'round' : 'direct');
     expect(registry.validatePostStroke(state)).toEqual([]);
     const result = cloneGridState(state);
     expect(executor.historyDepth()).toBe(2);

@@ -11,11 +11,10 @@ import { createGridState } from '../../../core/model/planet/template';
 import { newMap } from '../../../editor/operations';
 import { __resetArrivals, subscribeArrival } from '../../../editor/opening/arrival';
 import { editorPort } from '../../../editor/live/context';
-import {
-  RESTORE_AFTER_MS, __setRestoreOffer, acceptRestoreOffer, onSessionRestored, publishChosenSurfaces,
-  restoreDeadline, restoreOffer, showRestoreDeadline, whenRestoreBegins, whenRestoreDeclined,
-} from '../../../editor/opening/restore';
-import type { RestoredAutosave } from '../../../io/storage/autosave';
+import { RESTORE_AFTER_MS } from '../../../editor/opening/restore-clock';
+import { __setRestoreOffer, acceptRestoreOffer, onSessionRestored, restoreDeadline, restoreOffer, showRestoreDeadline, whenRestoreBegins, whenRestoreDeclined } from '../../../editor/opening/restore';
+import { publishChosenSurfaces } from '../../../editor/opening/visitor-engaged';
+import type { RestoredAutosave } from '../../../io/storage/stored-save';
 import { useEditorStore } from '../../../state/store';
 
 const s = () => useEditorStore.getState();

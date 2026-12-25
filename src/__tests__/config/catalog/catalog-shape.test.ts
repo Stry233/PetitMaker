@@ -24,11 +24,11 @@ const TRAIT_FIELDS: Record<PlacementTrait['type'], readonly string[]> = {
   joinsAtEnds: ['item:string'], crop: ['lays:string'], farmland: [],
   waterSpan: ['min', 'max'],
   heightDrop: ['layers'],
-  surfaceCoating: ['layer?'],
+  surfaceCoating: ['layer?', 'uncut:boolean?'],
   exclusionRadius: ['radius', 'from:object?'],
   groundZones: ['onGrass:boolean', 'onSand:boolean', 'acrossBoundary:boolean'],
   surfaces: ['on:object'],
-  tableTop: ['height'],
+  tableTop: ['height', 'over:object?'],
   rug: [],
 };
 
@@ -93,6 +93,11 @@ describe('catalog data', () => {
         const value = (trait as unknown as Record<string, unknown>)[name];
         if (optional && value === undefined) continue;
         expect(typeof value, `${trait.type}.${name}`).toBe(type);
+      }
+      if (trait.type === 'tableTop' && trait.over) {
+        const { x, y, w, h } = trait.over;
+        expect(strayKeys(trait.over, ['x', 'y', 'w', 'h']), 'tableTop.over keys').toEqual([]);
+        expect(w > 0 && h > 0 && x >= 0 && y >= 0 && x + w <= item.width && y + h <= item.height, 'tableTop.over lies within the footprint').toBe(true);
       }
       if (trait.type === 'surfaces') {
         expect(trait.on.length, 'surfaces.on names a surface').toBeGreaterThan(0);

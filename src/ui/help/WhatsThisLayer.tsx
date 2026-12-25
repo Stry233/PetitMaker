@@ -1,6 +1,6 @@
 import { framerMotion } from '../design/motion';
 import { ActionButton } from '../primitives/controls/ActionButton';
-import { clientPoint, toClientPoint, viewportSize } from '../../platform/device/viewport-space';
+import { clientPoint, toClientPoint, viewportSize } from '../../platform/device/viewport/viewport-space';
 /** The full-window picker consumes control clicks and resolves the foreground help target.
  * Hit testing uses physical pixels; outlines use logical editor coordinates for zoom and rotation.
  */

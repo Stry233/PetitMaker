@@ -5,7 +5,7 @@ import { LOCALES, isLocale, type Locale } from '../src/core/model/locale.ts';
 import type { LiteHost, LiteHostId } from '../src/platform/build/lite-hosts.ts';
 
 /** Build-time adapters keep unavailable dependencies out of the offline graph. */
-export const liteAliases = [
+const liteAliases = [
   { find: /^.*\/providers-list$/, replacement: resolve('src/ui/lite/providers-list.ts') },
   { find: /^pixi\.js-legacy$/, replacement: resolve('src/view/map2d/pixi-lite.ts') },
   { find: /^.*\/edition-surfaces$/, replacement: resolve('src/ui/lite/edition-surfaces.tsx') },
@@ -19,17 +19,27 @@ export const liteAliases = [
   { find: /^.*\/record-compress$/, replacement: resolve('src/io/storage/record-compress-lite.ts') },
   { find: /^.*\/candidate-pool$/, replacement: resolve('src/tools/generation/run/candidate-pool-lite.ts') },
   { find: /^.*\/scene-world-builder$/, replacement: resolve('src/editor/sandbox/scene-world-builder-lite.ts') },
+  { find: /^.*\/plan-in-worker$/, replacement: resolve('src/tools/repair/plan-in-worker-lite.ts') },
   { find: /^.*\/planet\/PlanetImportWindow$/, replacement: resolve('src/ui/lite/planet-import-window.tsx') },
   { find: /^.*\/clipper-loader$/, replacement: resolve('src/view/shared/road/clipper-loader-lite.ts') },
+  // The Web Locks API, which a Lite host's package may not name; Lite keeps one map and locks none.
+  { find: /^.*\/tab-locks$/, replacement: resolve('src/platform/async/tab-locks-lite.ts') },
+  // A tab opened for a stored map: Lite keeps one map, and a Lite host's package may not open a window.
+  { find: /^.*\/page-address$/, replacement: resolve('src/platform/device/tab/page-address-lite.ts') },
+  // Where the page runs, read from the agent by names of other platforms' apps, which a host refuses in its package.
+  { find: /^.*\/web-host-place$/, replacement: resolve('src/platform/host/web-host-place-lite.ts') },
+  // The preset maps' files and pictures: Lite keeps one map and offers no preset.
+  { find: /^.*\/map-preset-files$/, replacement: resolve('src/assets/map-preset-files-lite.ts') },
+  { find: /^.*\/map-preset-pictures$/, replacement: resolve('src/assets/map-preset-pictures-lite.ts') },
 ];
 
 /** Each Lite host's own adapters, ahead of the shared ones; a host without an entry uses the modules as written. */
-export const LITE_HOST_ALIASES: Readonly<Record<LiteHostId, readonly { find: RegExp; replacement: string }[]>> = {
+const LITE_HOST_ALIASES: Readonly<Record<LiteHostId, readonly { find: RegExp; replacement: string }[]>> = {
   xhs: [
     { find: /^.*\/host-bridge$/, replacement: resolve('src/platform/host/host-bridge-xhs.ts') },
   ],
   bilibili: [
-    { find: /^.*\/host-deliveries$/, replacement: resolve('src/editor/export/host-deliveries-bilibili.ts') },
+    { find: /^.*\/host-deliveries$/, replacement: resolve('src/editor/export/delivery/host-deliveries-bilibili.ts') },
     { find: /^.*\/host-bridge$/, replacement: resolve('src/platform/host/host-bridge-bilibili.ts') },
     // Typed text is checked once committed, which keeps to the Toy SDK check's rate limit.
     { find: /^.*\/edition-review$/, replacement: resolve('src/editor/review/edition-review-bilibili.ts') },
@@ -39,6 +49,21 @@ export const LITE_HOST_ALIASES: Readonly<Record<LiteHostId, readonly { find: Reg
     { find: /^.*\/shipped-fonts$/, replacement: resolve('src/lite/shipped-fonts-faces.ts') },
   ],
 };
+
+/** The adapters a Lite host's facts select (`LiteHost`), for whichever host states them. */
+const LITE_FACT_ALIASES: readonly { when: (host: LiteHost) => boolean; find: RegExp; replacement: string }[] = [
+  // The browser's storage persistence, which a package may not call where its container turns it off.
+  { when: (host) => !host.storageKeeping, find: /^.*\/storage\/keep$/, replacement: resolve('src/platform/storage/keep-off-lite.ts') },
+];
+
+/** Every alias the build of `host`'s package applies: its own, the ones its facts select, then the shared ones. */
+export function liteHostAliases(host: LiteHost): { find: RegExp; replacement: string }[] {
+  return [
+    ...LITE_HOST_ALIASES[host.id],
+    ...LITE_FACT_ALIASES.filter((alias) => alias.when(host)).map(({ find, replacement }) => ({ find, replacement })),
+    ...liteAliases,
+  ];
+}
 
 /** What a locale table the package leaves out loads as: a module without its table, from which the i18n
  *  registry registers nothing (`src/i18n/translations.ts`). */
@@ -80,7 +105,7 @@ export function liteLocalePlugin(host: LiteHost): Plugin {
 }
 
 /** Modules only a Lite build loads: the Lite folders, the `-lite` adapters, and a container's deliveries and picture recovery. */
-const LITE_ONLY = /\/src\/(?:ui\/lite\/|lite\/|editor\/export\/host-deliveries|platform\/async\/art-recovery\.|.*-lite\.tsx?$)/;
+const LITE_ONLY = /\/src\/(?:ui\/lite\/|lite\/|editor\/export\/delivery\/host-deliveries|platform\/async\/art-recovery\.|.*-lite\.tsx?$)/;
 
 /** An ordinary web build must never inherit container shims or offline adapters. */
 export function webEditionBoundary(): Plugin {

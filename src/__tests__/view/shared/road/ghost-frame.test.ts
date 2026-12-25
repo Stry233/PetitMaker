@@ -3,7 +3,7 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import type { GridState, PlacedObject } from '../../../../core/model/types';
 import { makeExecutor, makeState, placeCmd } from '../../../_support/map-state';
-import { CANONICAL_ROAD_STATES } from '../../../../core/domain/edge-cut/road-cut-states';
+import { roadStateCorners } from '../../../../core/domain/edge-cut/road-cut-states';
 import { getCatalogItem } from '../../../../state/catalog/catalog';
 import { buildRoadRegions, type RoadRegion } from '../../../../view/shared/road/region';
 import { RoadGhostFrame, RoadRegionCache, roadSurfaceTiles } from '../../../../view/shared/road/region-cache';
@@ -20,7 +20,7 @@ function body(): { catalogId: string; x: number; y: number; corners?: PlacedObje
     for (let x = 0; x < 20; x++) {
       const patch = x >= 6 && x <= 8 && y >= 3 && y <= 5;
       const corner = patch && (x === 6 || x === 8) && (y === 3 || y === 5);
-      out.push({ catalogId: patch ? COBBLE : BRICK, x, y, ...(corner ? { corners: CANONICAL_ROAD_STATES[1] } : null) });
+      out.push({ catalogId: patch ? COBBLE : BRICK, x, y, ...(corner ? { corners: roadStateCorners(1) } : null) });
     }
   }
   for (let x = 20; x < 24; x++) out.push({ catalogId: COBBLE, x, y: 4 });
@@ -38,7 +38,7 @@ function ghostTiles(at: { x: number; y: number }, skip: (i: number) => boolean =
 /** Each surface on the map's cells: its material and cells, and the points of its outline. */
 function surfaces(regions: readonly RoadRegion[], origin: { x: number; y: number }): { name: string; outline: [number, number][] }[] {
   return regions.map((r) => ({
-    name: `${r.material}@${r.elevation}: ${r.cells.map((c) => `${c.x + origin.x},${c.y + origin.y}`).sort().join(' ')}`,
+    name: `${r.material}@${r.elevation}: ${r.members.map((m) => `${m.position.x + origin.x},${m.position.y + origin.y}`).sort().join(' ')}`,
     outline: r.rings.flatMap((ring) => ring.points(0).map(([x, y]): [number, number] => [x + origin.x, y + origin.y])),
   })).sort((p, q) => (p.name < q.name ? -1 : 1));
 }
@@ -136,5 +136,48 @@ describe('a road ghost carried across the map', () => {
     expect(frame.ghost(live, ghostTiles({ x: 9, y: 6 }), -2).origin).toEqual({ x: 5, y: 2 });
     const turned = ghostTiles({ x: 9, y: 6 }).map((t, i, all) => ({ ...t, position: all[all.length - 1 - i]!.position }));
     expect(frame.ghost(live, turned, -3).origin).toEqual({ x: 0, y: 0 });
+  });
+});
+
+describe('a road ghost held over the map\'s roads', () => {
+  beforeAll(() => roadMaterialSettled());
+
+  /** A brick yard of five cells by five at (4, 4), without the cells `gaps` names. */
+  function yard(gaps: readonly (readonly [number, number])[] = []): GridState {
+    const state = makeState(16, 16);
+    const executor = makeExecutor(state);
+    for (let y = 4; y < 9; y++) {
+      for (let x = 4; x < 9; x++) {
+        if (gaps.some(([gx, gy]) => gx === x && gy === y)) continue;
+        const tile: PlacedObject = { id: `${BRICK}-${x}-${y}`, catalogId: BRICK, position: { x, y }, rotation: 0, elevation: 0 };
+        if (!executor.execute(placeCmd(tile)).success) throw new Error(`${tile.id} refused`);
+      }
+    }
+    return state;
+  }
+
+  /** The surface a one-tile ghost of `catalogId` at (6, 6) is drawn from: its cells, and how near
+   *  its outline comes to the ghost's own cell, in cells. */
+  function held(live: GridState, catalogId: string): { cells: number; outlineAway: number } {
+    const tile: PlacedObject = { id: 'ghost-0', catalogId, position: { x: 6, y: 6 }, rotation: 0, elevation: 0 };
+    const ghost = new RoadGhostFrame().ghost(live, [tile], -1);
+    const own = buildRoadRegions(roadSurfaceTiles(ghost.state), ghost.roads).find((r) => r.members.some((m) => m.id === tile.id))!;
+    const away = ([px, py]: readonly [number, number]): number => {
+      const x = px + ghost.origin.x, y = py + ghost.origin.y;
+      return Math.hypot(Math.max(6 - x, 0, x - 7), Math.max(6 - y, 0, y - 7));
+    };
+    return { cells: own.members.length, outlineAway: Math.min(...own.rings.flatMap((ring) => ring.points(0).map(away))) };
+  }
+
+  it('builds a tile held inside its own surface as an inner tile, with no edge of the surface in its cell', () => {
+    expect(held(yard(), BRICK).outlineAway).toBeGreaterThan(0.9);
+  });
+
+  it('gives a tile held beside a gap in its surface the corner the gap leaves', () => {
+    expect(held(yard([[7, 7]]), BRICK).outlineAway).toBeLessThan(1e-6);
+  });
+
+  it('builds a tile of another surface held over the yard as the lone tile a press lays', () => {
+    expect(held(yard(), COBBLE).cells).toBe(1);
   });
 });

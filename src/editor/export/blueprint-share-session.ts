@@ -5,10 +5,11 @@
 // reads `snapshot` and presses `press`.
 import { createSignal } from '../../core/base/signal';
 import type { Locale } from '../../core/model/locale';
+import { PictureFaultError } from '../../io/export/run/encode-picture';
 import type { BlueprintImageOptions } from '../../io/export/types';
 import type { ReviewIssue, ReviewResult, TextPart } from '../review/text-review';
 import {
-  beginBlueprintPictureCheck, composeBlueprintShare, exportBlueprintImages, pressShare,
+  beginBlueprintPictureCheck, composeBlueprintShare, exportBlueprintImages, pressShare, splitBlueprintShare,
   type BlueprintScope, type BlueprintShareSet, type PressProgress,
 } from './blueprint-image-export';
 
@@ -37,6 +38,13 @@ interface BlueprintShareState {
   composed: BlueprintShareSet | null;
   /** A set for what the window holds is on its way. */
   composing: boolean;
+  /** The last composition made no picture that passed its check, so no set stands: the window says
+   *  so over its buttons, since nothing else in it tells a failed check from any other failure. */
+  unusable: boolean;
+  /** The numbers to an image the blueprints shared may be shared at under the window's choices, and
+   *  the one their set is shared at: the answer the composed images are made from, told as soon as
+   *  it stands. Null before the first answer and where there is nothing to share. */
+  counts: { readonly active: readonly number[]; readonly perImage: number } | null;
   /** What the last press was held for. */
   issue: ReviewIssue | 'blocked' | null;
   exporting: boolean;
@@ -64,7 +72,7 @@ interface BlueprintShareSession {
 }
 
 export function createBlueprintShare(): BlueprintShareSession {
-  const store = createSignal<BlueprintShareState>({ composed: null, composing: true, issue: null, exporting: false });
+  const store = createSignal<BlueprintShareState>({ composed: null, composing: true, unusable: false, counts: null, issue: null, exporting: false });
   const set = (change: Partial<BlueprintShareState>): void => {
     const now = store.get();
     const keys = Object.keys(change) as (keyof BlueprintShareState)[];
@@ -86,9 +94,9 @@ export function createBlueprintShare(): BlueprintShareSession {
     beginBlueprintPictureCheck(watched.which, controller.signal);
   };
 
-  const landed = (composed: BlueprintShareSet | null): void => {
+  const landed = (composed: BlueprintShareSet | null, unusable = false): void => {
     const previewed = store.get().composed !== null;
-    set({ composed, composing: false });
+    set({ composed, composing: false, unusable });
     if (previewed !== (composed !== null)) startCheck();
   };
 
@@ -98,20 +106,33 @@ export function createBlueprintShare(): BlueprintShareSession {
       watched = input;
       const moved = (...keys: (keyof BlueprintShareInput)[]): boolean => !before || keys.some((key) => before[key] !== input[key]);
 
-      if (moved('ready', 'which', 'options', 'locale', 'template', 'version')) {
+      if (moved('open', 'ready', 'which', 'options', 'locale', 'template', 'version')) {
         stopCompose();
         stopCompose = () => {};
-        if (input.ready) {
+        if (input.open) {
           const controller = new AbortController();
-          set({ composing: true });
-          const timer = setTimeout(() => {
-            void composeBlueprintShare({ which: input.which, options: input.options, site: input.site }, controller.signal).then((made) => {
-              if (!controller.signal.aborted) landed(made);
-            }, (e: unknown) => {
-              console.error('[export] blueprint preview failed', e);
-              if (!controller.signal.aborted) landed(null);
-            });
-          }, COMPOSE_AFTER_MS);
+          const request = { which: input.which, options: input.options, site: input.site };
+          // The split is light and is told at once, so the control answers a choice without waiting
+          // for the images, which are then made from that very answer.
+          const split = splitBlueprintShare(request);
+          void split.then((told) => {
+            if (!controller.signal.aborted) set({ counts: told && { active: told.active, perImage: told.perImage } });
+          }, (e: unknown) => {
+            console.error('[export] blueprint split failed', e);
+            if (!controller.signal.aborted) set({ counts: null });
+          });
+          let timer: ReturnType<typeof setTimeout> | undefined;
+          if (input.ready) {
+            set({ composing: true, unusable: false });
+            timer = setTimeout(() => {
+              void split.then((told) => composeBlueprintShare(request, controller.signal, told)).then((made) => {
+                if (!controller.signal.aborted) landed(made);
+              }, (e: unknown) => {
+                console.error('[export] blueprint preview failed', e);
+                if (!controller.signal.aborted) landed(null, e instanceof PictureFaultError);
+              });
+            }, COMPOSE_AFTER_MS);
+          }
           stopCompose = () => { controller.abort(); clearTimeout(timer); };
         }
       }

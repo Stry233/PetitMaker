@@ -23,7 +23,7 @@ export const AGENT_PAGES: readonly HelpPage[] = [
       { kind: 'prose', anchor: 'agintro-app', titleKey: 'help.agentintro.app_t', bodyKeys: ['help.agentintro.app_b1'] },
       { kind: 'prose', anchor: 'agintro-cannot', titleKey: 'help.agentintro.cannot_t', bodyKeys: ['help.agentintro.cannot_b1'] },
       { kind: 'prose', anchor: 'agintro-what', titleKey: 'help.agentintro.what_t', bodyKeys: ['help.agentintro.what_b1', 'help.agentintro.what_b2'] },
-      { kind: 'prose', anchor: 'agintro-privacy', titleKey: 'help.agentintro.privacy_t', bodyKeys: ['help.agentintro.privacy_b1', 'help.agentintro.privacy_b2', 'help.agentintro.privacy_b3'] },
+      { kind: 'prose', anchor: 'agintro-privacy', titleKey: 'help.agentintro.privacy_t', bodyKeys: ['help.agentintro.privacy_b1', 'help.agentintro.privacy_designnotes', 'help.agentintro.privacy_b2', 'help.agentintro.privacy_b3'] },
       { kind: 'prose', anchor: 'agintro-record', titleKey: 'help.agentintro.record_t', bodyKeys: ['help.agentintro.record_b1'] },
     ],
     qa: [
@@ -65,7 +65,11 @@ export const AGENT_PAGES: readonly HelpPage[] = [
       { kind: 'prose', anchor: 'agsetup-custom', titleKey: 'help.agentsetup.custom_t', bodyKeys: ['help.agentsetup.custom_b1', 'help.agentsetup.custom_b3', 'help.agentsetup.custom_b2'] },
       { kind: 'prose', anchor: 'agsetup-outside', titleKey: 'help.agentsetup.outside_t', bodyKeys: ['help.agentsetup.outside_b1', 'help.agentsetup.outside_b2', 'help.agentsetup.outside_b3', 'help.agentsetup.outside_b4'], needs: 'outsideAgent' },
       { kind: 'prose', anchor: 'agsetup-manage', titleKey: 'help.agentsetup.manage_t', bodyKeys: ['help.agentsetup.manage_b1', 'help.agentsetup.manage_b2'] },
-      { kind: 'prose', anchor: 'agsetup-safety', titleKey: 'help.agentsetup.safety_t', bodyKeys: ['help.agentsetup.safety_b1', 'help.agentsetup.safety_b2', 'help.agentsetup.safety_b3'] },
+      {
+        kind: 'prose', anchor: 'agsetup-safety', titleKey: 'help.agentsetup.safety_t', bodyKeys: ['help.agentsetup.safety_b1', 'help.agentsetup.safety_b2', 'help.agentsetup.safety_b3'],
+        // Where no key is kept between visits, one paragraph says where the key lives and what removes it.
+        lacking: { keptKeys: { bodyKeys: ['help.agentsetup.safety_visit', 'help.agentsetup.safety_b3'] } },
+      },
     ],
     qa: [],
     seeAlso: ['agent-intro', 'agent-run', 'agent-trouble', 'settings'],
@@ -79,12 +83,15 @@ export const AGENT_PAGES: readonly HelpPage[] = [
     entryKey: 'help.agentrun.entry',
     sections: [
       { kind: 'prose', anchor: 'agrun-order', titleKey: 'help.agentrun.order_t', bodyKeys: ['help.agentrun.order_b1', 'help.agentrun.order_b2', 'help.agentrun.order_b3'] },
+      { kind: 'prose', anchor: 'agrun-picture', titleKey: 'help.agentrun.picture_t', bodyKeys: ['help.agentrun.picture_b1', 'help.agentrun.picture_b2'] },
       { kind: 'prose', anchor: 'agrun-panel', titleKey: 'help.agentrun.panel_t', bodyKeys: ['help.agentrun.panel_b1', 'help.agentrun.panel_b2', 'help.agentrun.panel_b3'] },
       { kind: 'prose', anchor: 'agrun-site', titleKey: 'help.agentrun.site_t', bodyKeys: ['help.agentrun.site_b1'] },
       { kind: 'prose', anchor: 'agrun-steer', titleKey: 'help.agentrun.steer_t', bodyKeys: ['help.agentrun.steer_b1'] },
       { kind: 'prose', anchor: 'agrun-stop', titleKey: 'help.agentrun.stop_t', bodyKeys: ['help.agentrun.stop_b1', 'help.agentrun.stop_b2', 'help.agentrun.stop_b3', 'help.agentrun.stop_b4'] },
       { kind: 'prose', anchor: 'agrun-helpers', titleKey: 'help.agentrun.helpers_t', bodyKeys: ['help.agentrun.helpers_b1', 'help.agentrun.helpers_b2'] },
       { kind: 'prose', anchor: 'agrun-idle', titleKey: 'help.agentrun.idle_t', bodyKeys: ['help.agentrun.idle_b1'] },
+      // The cell's own name, so a search for the word on the panel finds the section.
+      { kind: 'prose', anchor: 'agrun-designnotes', titleKey: 'export.design_notes', bodyKeys: ['help.agentrun.designnotes_b1'] },
     ],
     qa: [],
     seeAlso: ['agent-oversight', 'agent-trail', 'agent-region', 'agent-undo', 'agent-trouble', 'agent-intro'],

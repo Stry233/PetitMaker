@@ -22,7 +22,7 @@ import { clamp } from '../../../core/base/math';
 import { CHARACTER, SCENE_VIEWS } from '../../../core/game/profile';
 import { isMotionReduced } from '../../../platform/channels/motion-state';
 import { onOverlayChange } from '../../../platform/channels/overlay-state';
-import { viewportRect } from '../../../platform/device/viewport-space';
+import { viewportRect } from '../../../platform/device/viewport/viewport-space';
 import { LENS_RANGE, lensStep, walksMap, type SceneView } from '../../../state/display/scene-view';
 import type { ViewCamera, WalkVerbs } from '../../../tools/pointer/runtime';
 import { onWalkIntent, walkIntent } from '../../interaction/walk-intent';
@@ -181,9 +181,9 @@ export class SceneViews {
       turnStep: (dir) => this.turn(dir * TURN_STEP_PX, 0),
       zoomStep: (dir) => this.zoom(ZOOM_STEP.notch.map3d ** dir),
       zoomBy: (factor) => this.zoom(factor),
-      // A zoom button: the next lens step that way in the photo view, a step of distance in the build view.
+      // A zoom button: the next lens step that way in a walking view, a step of distance in the build view.
       zoomStepAnimated: (dir) => {
-        if (this.view === 'photo') this.changeLens(lensStep(this.lens, dir));
+        if (walksMap(this.view)) this.changeLens(lensStep(this.lens, dir));
         else this.zoom(ZOOM_STEP.button ** dir);
       },
       fitToMap: () => this.straighten(),
@@ -204,7 +204,7 @@ export class SceneViews {
     return this.view !== 'free' || this.tween !== null;
   }
 
-  /** The photo view's lens, as the store holds it. */
+  /** The walking views' lens, as the store holds it. */
   setLens(lens: number): void {
     if (this.lens === lens) return;
     this.lens = lens;
@@ -255,7 +255,8 @@ export class SceneViews {
       this.stand.y = world.floorAt(this.stand.x, this.stand.z)?.y ?? world.groundAt(this.stand.x, this.stand.z)?.h ?? 0;
     }
     if (next === 'play') this.ride = this.rideShown = 0;
-    if (next === 'photo') { this.photoPitch = this.pitchShown = 0; this.lensShown = this.lens; }
+    if (next === 'photo') this.photoPitch = this.pitchShown = 0;
+    if (walksMap(next)) this.lensShown = this.lens;
     if (next === 'build') {
       this.buildDist = this.buildDistShown = SCENE_VIEWS.build.distance.far;
       this.buildPitch = this.pitchShown = SCENE_VIEWS.build.pitch.least;
@@ -310,7 +311,7 @@ export class SceneViews {
       const pivot = this.playPivot();
       const pos = pivot.clone().addScaledVector(vec(towardCamera(this.yawShown, pitch)), reach * this.armShown);
       pos.y = Math.max(pos.y, (this.host.world().groundAt(pos.x, pos.z)?.h ?? pos.y) + FLOOR_CLEAR);
-      return { pos, look: pivot, fov: SCENE_VIEWS.play.fov };
+      return { pos, look: pivot, fov: lensFov(this.lensShown) };
     }
     const dir = vec(towardCamera(this.yawShown, this.pitchShown));
     if (this.view === 'photo') {
@@ -501,7 +502,8 @@ export class SceneViews {
   /** Fit view: sets the camera of the view that is on straight, over the place it has, and never
    *  changes the view. The build view returns to the distance and tilt it opens with and to the
    *  bearing the free view's fit returns to; the photo view looks level through the plain lens,
-   *  the way it faces; the play view rests on its curve behind the way the character faces. The
+   *  the way it faces; the play view rests on its curve behind the way the character faces, through
+   *  the plain lens. The
    *  shown values follow, so it is one move and lands at once under reduced motion. */
   private straighten(): void {
     if (this.view === 'build') {
@@ -514,6 +516,7 @@ export class SceneViews {
     } else if (this.view === 'play') {
       this.ride = 0;
       this.yaw += turnTo(this.yaw, this.heading + Math.PI);
+      this.changeLens(1);
     }
     this.host.requestRender();
   }
@@ -536,12 +539,12 @@ export class SceneViews {
     this.host.requestRender();
   }
 
-  /** A wheel notch or a pinch: the reach of a teleport a key aims, the lens in the photo view, the
-   *  distance in the build view, and nothing in the play view, whose distance follows its tilt. */
+  /** A wheel notch or a pinch: the reach of a teleport a key aims, the lens in a walking view and
+   *  the distance in the build view. */
   private zoom(factorIn: number): void {
     if (this.aim.reach(factorIn)) return;
     this.unmoved = false;
-    if (this.view === 'photo') this.changeLens(clamp(this.lens * factorIn, LENS_RANGE.least, LENS_RANGE.most));
+    if (walksMap(this.view)) this.changeLens(clamp(this.lens * factorIn, LENS_RANGE.least, LENS_RANGE.most));
     else if (this.view === 'build') this.buildDist = clamp(this.buildDist / factorIn, SCENE_VIEWS.build.distance.near, SCENE_VIEWS.build.distance.far);
     this.host.requestRender();
   }

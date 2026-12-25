@@ -17,6 +17,9 @@ import { useTextReview } from '../../../ui/chrome/modals/review/use-text-review'
 import { checkHostText } from '../../../platform/host/host-bridge';
 import { SETTLE_MS } from '../../../editor/review/text-session';
 import { passTime } from '../../_support/test-clock';
+import { REVIEW_TIME_LIMIT_MS, reviewText } from '../../../pipelines/moderation/text-check';
+import { ReviewUnavailable } from '../../../pipelines/moderation/text/run/reviewer';
+import { isAbortError } from '../../../platform/async/abort';
 
 vi.mock('../../../pipelines/moderation/text/run/reviewer', () => import('../../../pipelines/moderation/text/run/reviewer-lite'));
 vi.mock('../../../platform/host/host-bridge', () => import('../../../platform/host/host-bridge-bilibili'));
@@ -105,6 +108,43 @@ describe('the Bilibili text check', () => {
     await waitFor(() => expect(edit.addOrArmTag).toHaveBeenCalledWith('Pd', expect.any(Function), []));
     // The approval of the exact text is kept, so adding it asks no third time.
     expect(toy.checkInputSafety).toHaveBeenCalledTimes(2);
+  });
+
+  spec('UI-25', 'a Toy check that never answers could not finish once the check\'s time limit passes, and lets go when stopped', async () => {
+    toy.checkInputSafety.mockImplementation(() => new Promise(() => {}));
+    const outcome = (signal: AbortSignal) => reviewText([{ field: 'tag', text: 'Pond' }], signal, () => {}).then(
+      () => 'answered', (error: unknown) => (error instanceof ReviewUnavailable ? 'could not finish' : isAbortError(error) ? 'stopped' : String(error)));
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    try {
+      const late = outcome(new AbortController().signal);
+      await vi.waitFor(() => expect(toy.checkInputSafety).toHaveBeenCalledTimes(1));
+      await vi.advanceTimersByTimeAsync(REVIEW_TIME_LIMIT_MS);
+      await expect(late).resolves.toBe('could not finish');
+      const stop = new AbortController();
+      const stopped = outcome(stop.signal);
+      await vi.waitFor(() => expect(toy.checkInputSafety).toHaveBeenCalledTimes(2));
+      stop.abort();
+      await expect(stopped).resolves.toBe('stopped');
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  spec('UI-25', 'a Toy check of several texts could not finish once the whole check passes the time limit', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    try {
+      toy.checkInputSafety.mockImplementation(() => new Promise((answer) => { setTimeout(() => answer({ passed: true, status: 'ok' }), REVIEW_TIME_LIMIT_MS - 1_000); }));
+      let out = 'pending';
+      void reviewText([{ field: 'title', text: 'Pond' }, { field: 'description', text: 'A quiet pond' }], new AbortController().signal, () => {})
+        .then(() => { out = 'answered'; }, (error: unknown) => { out = error instanceof ReviewUnavailable ? 'could not finish' : String(error); });
+      await vi.waitFor(() => expect(toy.checkInputSafety).toHaveBeenCalledTimes(1));
+      await vi.advanceTimersByTimeAsync(REVIEW_TIME_LIMIT_MS - 1_000);
+      await vi.waitFor(() => expect(toy.checkInputSafety).toHaveBeenCalledTimes(2));
+      await vi.advanceTimersByTimeAsync(1_000);
+      expect(out).toBe('could not finish');
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   spec('UI-25', 'Letter\'s own words are checked once when committed, under their own scene', async () => {

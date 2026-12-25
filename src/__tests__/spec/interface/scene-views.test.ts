@@ -405,12 +405,34 @@ describe('the lens and the zoom', () => {
     expect(s().sceneLens).toBe(0.5);
   });
 
-  spec('UI-108', 'a zoom step in the play view says the view has no zoom', () => {
+  spec('UI-108', 'the play view zooms through the photo view\'s lens, which a change between the two keeps', () => {
+    const views = stagedViews(world());
+    views.go('play');
+    const plain = views.pose().fov;
+    const verbs = views.camera.cameraVerbs();
+    verbs.zoomStepAnimated!(1);
+    views.land();
+    expect(views.lensAsked()).toBe(2);
+    expect(views.pose().fov).toBeCloseTo(SCENE_VIEWS.lens.double, 5);
+    verbs.zoomBy(0.1, 0, 0);
+    views.land();
+    expect(views.lensAsked()).toBe(0.5);
+    expect(views.pose().fov).toBeCloseTo(SCENE_VIEWS.lens.half, 5);
+    views.go('photo');
+    expect(views.pose().fov).toBeCloseTo(SCENE_VIEWS.lens.half, 5);
+    views.go('play');
+    verbs.fitToMap();
+    views.land();
+    expect(views.lensAsked()).toBe(1);
+    expect(views.pose().fov).toBeCloseTo(plain, 5);
+  });
+
+  spec('UI-108', 'a zoom step in the play view zooms and says nothing', () => {
     open(world());
     runCommand('view.scene_next', { view: 'play' });
     runCommand('camera.zoom_in');
     runCommand('camera.zoom_out');
-    expect(toasts).toHaveLength(2);
+    expect(toasts).toHaveLength(0);
   });
 });
 
@@ -460,7 +482,7 @@ describe('the guidance a walking view speaks', () => {
     // Every locale's lines mark each key as a run of its own, which is what is drawn as keys.
     const marked = (line: string): string[] => line.split('**').filter((_, i) => i % 2 === 1).sort();
     for (const locale of LOCALES) {
-      for (const key of ['scene.hint_taken', 'scene.hint_taken_photo']) expect(marked(translations[locale][key]!), `${locale} ${key}`).toEqual([release, '{next}', '{teleport}'].sort());
+      expect(marked(translations[locale]['scene.hint_taken']!), locale).toEqual([release, '{next}', '{teleport}'].sort());
       expect(marked(translations[locale]['scene.hint_mouse']!), locale).toEqual(['{teleport}', '{walk}']);
     }
     act(() => { expect(keymap().rebind('view.scene_next', 'n').ok).toBe(true); });

@@ -26,7 +26,7 @@ export function HeldRequest({ job, by, rewind, onResume, onEnd }: {
   return (
     <ActionCell
       testId="request-held"
-      title={t(by === 'key-removed' ? 'agent.error_key_cleared' : 'agent.request_stopped')}
+      title={t(by === 'key-removed' ? 'agent.error_key_cleared' : by === 'map-taken' ? 'agent.stopped_map_taken' : 'agent.request_stopped')}
       detail={plan && plan.doneCount > 0 ? t('agent.request_stages_done', { n: plan.doneCount, m: plan.stages.length }) : t('agent.request_changes_kept')}
       {...(onResume ? { primary: { label: t('agent.action_resume'), icon: <Icon id="pw-resume" size={ACTION_ICON} />, testId: 'request-resume', busy: sent, act: () => { if (!sent) { setSent(true); onResume(); } } } } : {})}
       {...(rewind ? { secondary: rewind, tertiary: end } : { secondary: end })}

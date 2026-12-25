@@ -16,8 +16,8 @@
 import type { PlacedObject } from '../../../core/model/types';
 import type { RoadLookup } from '../../../core/domain/edge-cut/road-lookup';
 import { roadCellShape, roadCellShapeKey } from '../../../core/domain/edge-cut/road-cut-states';
-import { ROAD_ARC_STEPS, roadBodyElements, roadCutFeeds, type RoadEl, type RoadPt } from './shape';
-import { cellKey, quantisedKey } from '../../../core/grid/rect';
+import { ROAD_ARC_STEPS, roadBodyElements, type RoadEl, type RoadPt } from './shape';
+import { quantisedKey } from '../../../core/grid/rect';
 
 /** One ring of a region outline. `points(t)` is the ring inset by `t` cells toward the region's
  *  interior — for a hole that means outward from the hole. Fixed point count across `t`. */
@@ -25,39 +25,33 @@ interface RoadRegionRing {
   points(t: number): RoadPt[];
 }
 
-/** One connected road surface: every tile of one material at one level whose shapes join, plus
- *  the fills it feeds into neighbouring cut tiles of other materials. */
+/** One connected road surface: every tile of one material at one level whose shapes join. It draws
+ *  in its own tiles' cells and nowhere else: the part of a cell a cut leaves open shows the ground. */
 export interface RoadRegion {
   /** The surface's material (catalogId of its tiles). */
   material: string;
   /** The stored coating level every member shares. */
   elevation: number;
-  /** The member road tiles (feed cells belong to the region but host a foreign tile). */
+  /** The member road tiles. */
   members: PlacedObject[];
-  /** Every cell the region draws in: member cells plus fed cells. */
-  cells: { x: number; y: number }[];
   /** Outer outline(s) and holes; which is which never matters to a renderer, because each
    *  vertex's inset direction already points into the surface. */
   rings: RoadRegionRing[];
-  /** Everything the outline was derived from, as one comparable string — members and the foreign
-   *  cut tiles the region feeds into, each with the shape it holds on the map, which shapes the
-   *  fills. A renderer caching drawn regions must key on this: keying on members alone goes stale
-   *  when a neighbouring cut changes, which redraws nothing the user can see until their next edit. */
+  /** Everything the outline was derived from, as one comparable string: each member with the shape
+   *  it holds on the map. A renderer caching drawn regions must key on this: keying on the members'
+   *  ids alone goes stale when a member's cut changes. */
   signature: string;
-  /** The signature's entries with the cell each piece draws in: the entries near an area determine
-   *  the outline there as the whole signature determines the whole outline. */
+  /** The signature's entries, one per member in the members' order, with the cell each draws in: the
+   *  entries near an area determine the outline there as the whole signature determines the whole outline. */
   pieces: readonly RoadRegionPiece[];
 }
 
-/** One piece of a region: the cell it draws in, its signature entry (the tile, its cell and the
- *  shape it holds on the map, never its stored tokens, which mean another shape once the road
- *  turns), and the tile it is collected from with its place among that tile's pieces. */
+/** One member's piece of a region: its cell and its signature entry (the tile, its cell and the
+ *  shape it holds on the map, never its stored tokens, which mean another shape once the road turns). */
 interface RoadRegionPiece {
   x: number;
   y: number;
   key: string;
-  host: string;
-  part: number;
 }
 
 type Vec = readonly [number, number];
@@ -105,11 +99,11 @@ function lineNormal(el: Extract<RoadEl, { kind: 'line' }>): Vec {
   const d = norm(sub(el.b, el.a));
   return [-d[1], d[0]];
 }
-/** The direction an element's endpoint travels as the outline insets. */
+/** The direction an element's endpoint travels as the outline insets: an arc's toward its centre. */
 function offsetDir(el: RoadEl, p: RoadPt): Vec {
   if (el.kind === 'line') return lineNormal(el);
   const out = norm(sub(p, el.c));
-  return [el.dr * out[0], el.dr * out[1]];
+  return [-out[0], -out[1]];
 }
 /** An element's endpoint at inset `t`, before any trimming against its neighbour. */
 function offsetEndpoint(el: RoadEl, p: RoadPt, t: number): RoadPt {
@@ -118,11 +112,8 @@ function offsetEndpoint(el: RoadEl, p: RoadPt, t: number): RoadPt {
 }
 
 interface Piece {
-  part: number;            // its place among the pieces of its tile: the body, then the feeds
   road: PlacedObject;      // the tile whose cell this piece draws in
   shape: string;           // the key of the shape that tile holds on the map
-  material: string;        // the surface it belongs to (a feed carries its feeder's)
-  members: PlacedObject[]; // the member tiles this piece speaks for (a feed names its feeders)
   els: RoadEl[];
 }
 
@@ -152,33 +143,17 @@ function orientationOf(els: RoadEl[]): number {
 function reverseEls(els: RoadEl[]): RoadEl[] {
   return [...els].reverse().map((el) => (el.kind === 'line'
     ? { kind: 'line' as const, a: el.b, b: el.a }
-    : { kind: 'arc' as const, c: el.c, a: el.b, b: el.a, dr: el.dr }));
+    : { kind: 'arc' as const, c: el.c, a: el.b, b: el.a }));
 }
 
-/** The pieces of every surface, elements oriented one way (interior left of travel). */
+/** Each tile's piece, the outline of the shape it holds, elements oriented one way (interior left of travel). */
 function collectPieces(all: readonly PlacedObject[], roads: RoadLookup): Piece[] {
-  const pieces: Piece[] = [];
   const oriented = (els: RoadEl[]): RoadEl[] => (orientationOf(els) < 0 ? reverseEls(els) : els);
-  for (const road of all) {
+  return all.map((road) => {
     const { x, y } = road.position;
     const held = roadCellShape(roads, road);
-    const shape = roadCellShapeKey(held);
-    pieces.push({
-      part: 0, road, shape, material: road.catalogId, members: [road],
-      els: oriented(roadBodyElements(held, { x, y, w: 1, h: 1 })),
-    });
-    for (const [i, feed] of roadCutFeeds(roads, road, held).entries()) {
-      pieces.push({
-        part: i + 1,
-        road,
-        shape,
-        material: feed.feeders[0]!.catalogId,
-        members: [...feed.feeders],
-        els: oriented(feed.elements({ x, y, w: 1, h: 1 })),
-      });
-    }
-  }
-  return pieces;
+    return { road, shape: roadCellShapeKey(held), els: oriented(roadBodyElements(held, { x, y, w: 1, h: 1 })) };
+  });
 }
 
 class UnionFind {
@@ -275,7 +250,7 @@ function trimPoint(prev: RoadEl, next: RoadEl, at: RoadPt, t: number): RoadPt {
     const u = norm(sub(a.b, a.a));
     const n = lineNormal(a);
     const p0: RoadPt = [a.a[0] + n[0] * t, a.a[1] + n[1] * t];
-    const R = Math.hypot(b.a[0] - b.c[0], b.a[1] - b.c[1]) + b.dr * t;
+    const R = Math.hypot(b.a[0] - b.c[0], b.a[1] - b.c[1]) - t;
     const w = sub(b.c, p0);
     const proj = dot(w, u);
     const d2 = dot(w, w) - proj * proj;
@@ -288,8 +263,8 @@ function trimPoint(prev: RoadEl, next: RoadEl, at: RoadPt, t: number): RoadPt {
     ];
   };
   const circleCircle = (a: Extract<RoadEl, { kind: 'arc' }>, b: Extract<RoadEl, { kind: 'arc' }>): RoadPt[] => {
-    const ra = Math.hypot(a.a[0] - a.c[0], a.a[1] - a.c[1]) + a.dr * t;
-    const rb = Math.hypot(b.a[0] - b.c[0], b.a[1] - b.c[1]) + b.dr * t;
+    const ra = Math.hypot(a.a[0] - a.c[0], a.a[1] - a.c[1]) - t;
+    const rb = Math.hypot(b.a[0] - b.c[0], b.a[1] - b.c[1]) - t;
     const dx = b.c[0] - a.c[0], dy = b.c[1] - a.c[1];
     const d = Math.hypot(dx, dy);
     if (d < EPS || d > ra + rb || d < Math.abs(ra - rb)) return [];
@@ -346,7 +321,7 @@ function ringPoints(ring: RoadEl[], junctions: Junction[], t: number): RoadPt[] 
     if (el.kind !== 'arc') continue;
     const start = joins[i]![joins[i]!.length - 1]!;
     const end = joins[(i + 1) % n]![0]!;
-    const R = Math.hypot(el.a[0] - el.c[0], el.a[1] - el.c[1]) + el.dr * t;
+    const R = Math.hypot(el.a[0] - el.c[0], el.a[1] - el.c[1]) - t;
     const s = sweepOf(el);
     const a0 = Math.atan2(start[1] - el.c[1], start[0] - el.c[0]);
     let span = (Math.atan2(end[1] - el.c[1], end[0] - el.c[0]) - a0) * s;
@@ -360,19 +335,18 @@ function ringPoints(ring: RoadEl[], junctions: Junction[], t: number): RoadPt[] 
 }
 
 /**
- * How far a change can reach into road geometry, in cells. A tile's pieces read its immediate
- * neighbourhood — its own cut states, the neighbours it joins, the cut foreign tiles it feeds — so
- * two cells is already one more than any read; a region whose every cell is further away than this
- * from every changed cell is the region a full rebuild would produce again.
+ * How far a change can reach into road geometry, in cells. A tile's piece reads its immediate
+ * neighbourhood — its own cut state and the neighbours it joins — so two cells is already one more
+ * than any read; a region whose every cell is further away than this from every changed cell is the
+ * region a full rebuild would produce again.
  */
 const REGION_REACH = 2;
 
 /**
  * `buildRoadRegions`, incrementally. `prev` is a previous build over the same map and `dirty` the
  * flat indices (`y * width + x`) of every cell whose road tile was added, removed or edited since;
- * regions standing beyond `REGION_REACH` of every dirty cell, and sharing no cell with a region that
- * is not, are handed back as-is — rings, signature and all — and only the remaining tiles are
- * re-derived. Paving one road on a map that
+ * regions standing beyond `REGION_REACH` of every dirty cell are handed back as-is — rings,
+ * signature and all — and only the remaining tiles are re-derived. Paving one road on a map that
  * already carries thousands re-derives one surface instead of every surface on the map.
  *
  * A caller that cannot name what changed passes null for either and gets the full build.
@@ -399,29 +373,7 @@ export function updateRoadRegions(
       }
     }
   }
-  // A cut tile's fill is a piece of the surface that feeds it, drawn in the tile's own cell, so the
-  // two surfaces share that cell and are re-derived together: a fill is collected from its host tile,
-  // and a host left standing would leave the surface around it rebuilt without the fill.
-  const byCell = new Map<number, RoadRegion[]>();
-  for (const region of prev) {
-    for (const c of region.cells) {
-      const i = c.y * width + c.x;
-      const list = byCell.get(i);
-      if (list) list.push(region); else byCell.set(i, [region]);
-    }
-  }
-  const rebuilt = new Set<RoadRegion>();
-  const queue = prev.filter((region) => region.cells.some((c) => reachable.has(c.y * width + c.x)));
-  for (const region of queue) rebuilt.add(region);
-  for (let region = queue.pop(); region; region = queue.pop()) {
-    for (const c of region.cells) {
-      for (const sharer of byCell.get(c.y * width + c.x)!) {
-        if (rebuilt.has(sharer)) continue;
-        rebuilt.add(sharer);
-        queue.push(sharer);
-      }
-    }
-  }
+  const rebuilt = new Set(prev.filter((region) => region.members.some((m) => reachable.has(m.position.y * width + m.position.x))));
   const kept = prev.filter((region) => !rebuilt.has(region));
   const keptMemberIds = new Set<string>();
   for (const region of kept) for (const m of region.members) keptMemberIds.add(m.id);
@@ -431,8 +383,7 @@ export function updateRoadRegions(
 
 /**
  * `regions`, each built over tiles of `all`, in the order one build over `all` hands them back:
- * materials and levels by their first piece, a surface among its like by its own first piece, pieces
- * running tile by tile through `all`.
+ * materials and levels by their first tile in `all`, a surface among its like by its own first tile.
  */
 export function roadRegionsAsBuilt(regions: readonly RoadRegion[], all: readonly PlacedObject[]): RoadRegion[] {
   const index = new Map(all.map((o, i) => [o.id, i]));
@@ -441,8 +392,7 @@ export function roadRegionsAsBuilt(regions: readonly RoadRegion[], all: readonly
   const kind = (r: RoadRegion): string => `${r.material}@${r.elevation}`;
   for (const region of regions) {
     let at = Infinity;
-    // A cut tile holds its body and at most two feeds.
-    for (const p of region.pieces) at = Math.min(at, (index.get(p.host) ?? all.length) * 4 + p.part);
+    for (const m of region.members) at = Math.min(at, index.get(m.id) ?? all.length);
     first.set(region, at);
     kindFirst.set(kind(region), Math.min(at, kindFirst.get(kind(region)) ?? Infinity));
   }
@@ -458,7 +408,7 @@ export function buildRoadRegions(all: readonly PlacedObject[], roads: RoadLookup
   // Group by surface identity first, so cancellation can never join two materials.
   const groups = new Map<string, number[]>();
   pieces.forEach((piece, i) => {
-    const gk = `${piece.material}@${piece.road.elevation}`;
+    const gk = `${piece.road.catalogId}@${piece.road.elevation}`;
     const list = groups.get(gk);
     if (list) list.push(i); else groups.set(gk, [i]);
   });
@@ -505,25 +455,17 @@ export function buildRoadRegions(all: readonly PlacedObject[], roads: RoadLookup
     for (const e of survivors) byRoot.get(uf.find(e.piece))!.els.push(e);
 
     for (const entry of byRoot.values()) {
-      const members = new Map<string, PlacedObject>();
-      const cells = new Map<string, { x: number; y: number }>();
-      for (const i of entry.pieceIdx) {
-        const piece = pieces[i]!;
-        for (const m of piece.members) members.set(m.id, m);
-        cells.set(cellKey(piece.road.position.x, piece.road.position.y), { ...piece.road.position });
-      }
-      const first = pieces[entry.pieceIdx[0]!]!;
+      const first = pieces[entry.pieceIdx[0]!]!.road;
       const regionPieces = entry.pieceIdx.map((i): RoadRegionPiece => {
-        const { road, part, shape } = pieces[i]!;
+        const { road, shape } = pieces[i]!;
         const { x, y } = road.position;
-        return { x, y, key: `${road.id}:${x},${y}:${shape}`, host: road.id, part };
+        return { x, y, key: `${road.id}:${x},${y}:${shape}` };
       });
-      const signature = `${first.material}@${first.road.elevation}|${regionPieces.map((p) => p.key).sort().join('|')}`;
+      const signature = `${first.catalogId}@${first.elevation}|${regionPieces.map((p) => p.key).sort().join('|')}`;
       regions.push({
-        material: first.material,
-        elevation: first.road.elevation,
-        members: [...members.values()],
-        cells: [...cells.values()],
+        material: first.catalogId,
+        elevation: first.elevation,
+        members: entry.pieceIdx.map((i) => pieces[i]!.road),
         signature,
         pieces: regionPieces,
         rings: stitchRings(entry.els).map((ring) => {

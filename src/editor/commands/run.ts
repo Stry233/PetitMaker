@@ -5,21 +5,25 @@
  */
 import type { I18nKey } from '../../i18n/keys';
 import { META_BY_ID, type RunCommandId } from '../../state/keymap/registry';
-import { KEY_FORMS, UNBOUND_COMMANDS } from './app';
+import { KEY_FORMS, OPEN_WINDOW, UNBOUND_COMMANDS } from './app';
 import { ASSISTANT_REGION_COMMANDS } from './assistant-region';
-import { FACTS, RUN, commandApplies, hasRunBody, sessionWithholds } from './commands';
+import { FACTS, RUN, commandApplies, hasRunBody, landingOpens, landingWithholds, sessionWithholds } from './commands';
+import { landRepairNow } from '../opening/landmark-repair';
+import type { ModalId } from '../../state/slices/shell';
 import { EXPORT_COMMANDS } from './export';
+import { FILE_COMMANDS } from './files';
 import { GENERATE_COMMANDS } from './generate';
 import { HELP_COMMANDS } from './help';
 import { BLUEPRINT_COMMANDS } from './blueprints';
 import { PLANET_COMMANDS, PLANET_SESSION_COMMANDS } from './planets';
+import { MAP_COMMANDS } from './maps';
 import { SHELF_COMMANDS } from './shelves';
 import { REPAIR_COMMANDS } from './repair';
 import { TOOL_COMMANDS } from './tools';
 import { SETTINGS_COMMANDS } from './settings';
 import { SELECTION_COMMANDS } from './selection';
 import { SESSION_COMMANDS } from './session';
-import { refuse, type Command, type CommandArg, type CommandArgs, type CommandContext, type CommandInfo, type CommandOutcome, type CommandValue, type OptionalArg } from './types';
+import { REPAIR_LANDING, refuse, type Command, type CommandArg, type CommandArgs, type CommandContext, type CommandInfo, type CommandOutcome, type CommandValue, type OptionalArg } from './types';
 
 export type { Command, CommandArg, CommandEffect, CommandInfo, CommandOutcome } from './types';
 
@@ -47,6 +51,7 @@ function keyCommand(id: RunCommandId): Command {
 export const ALL_COMMANDS: readonly Command[] = [
   ...[...META_BY_ID.keys()].filter(hasRunBody).map(keyCommand),
   ...UNBOUND_COMMANDS, ...BLUEPRINT_COMMANDS, ...PLANET_COMMANDS, ...PLANET_SESSION_COMMANDS, ...HELP_COMMANDS,
+  ...MAP_COMMANDS,
   ...GENERATE_COMMANDS,
   ...TOOL_COMMANDS,
   ...SETTINGS_COMMANDS,
@@ -55,6 +60,7 @@ export const ALL_COMMANDS: readonly Command[] = [
   ...SHELF_COMMANDS,
   ...REPAIR_COMMANDS,
   ...EXPORT_COMMANDS,
+  ...FILE_COMMANDS,
   ...SESSION_COMMANDS,
 ];
 
@@ -74,8 +80,8 @@ export function mountShellCommands(ctx: CommandContext): () => void {
 
 /** Every command of `table` as a caller is shown it. */
 export function listCommands(table: readonly Command[] = ALL_COMMANDS): CommandInfo[] {
-  return table.map(({ current, offered, invoke: _invoke, ...shown }) => ({
-    ...shown, offered: offered?.now() ?? true, ...(current ? { current: current() } : {}),
+  return table.map(({ current, offered, leftMapKept, invoke: _invoke, ...shown }) => ({
+    ...shown, offered: offered?.now() ?? true, ...(current ? { current: current() } : {}), ...(leftMapKept ? { leftMapKept: leftMapKept() } : {}),
   }));
 }
 
@@ -148,13 +154,29 @@ export async function runCommand(
   const checked = checkedArgs(command, input);
   if ('problem' in checked) return refuse(checked.problem);
   if (sessionWithholds(id)) return refuse(`${id} is not offered while a planet is being edited, the map is under repair or a walking view of the 3D map is on; finish or leave that first.`);
-  if (!commandApplies(id)) return refuse(`${id} does not apply in the app's present state.`);
+  if (landingRefuses(command, checked.args)) return refuse(REPAIR_LANDING);
+  if (!commandApplies(id, command)) return refuse(`${id} does not apply in the app's present state.`);
   const result = await command.invoke(checked.args, ctx ?? mounted[mounted.length - 1] ?? NO_SHELL);
   return typeof result === 'string' ? { ok: true, result } : result;
 }
 
-/** A control's press: runs the command and drops the outcome, which the control's own state shows.
+/** Whether a repair landing on the map refuses `command` with `args`: one it withholds
+ *  (`landingWithholds`), or opening a window that writes the map out (`landingOpens`). */
+function landingRefuses(command: Command, args: Readonly<Record<string, unknown>>): boolean {
+  return landingWithholds(command.id, command) || (command.id === OPEN_WINDOW && !landingOpens(args.window as ModalId));
+}
+
+/** A control's press whose outcome the control reads. A press is the player's own, so what a repair
+ *  landing on the map would refuse lands the rest first (`landRepairNow`) and then runs; a caller by
+ *  id is refused instead (`runCommand`). */
+export function pressAndAwait(id: string, args: Readonly<Record<string, unknown>> = {}, ctx?: CommandContext): Promise<CommandOutcome> {
+  const command = ALL_COMMANDS.find((entry) => entry.id === id);
+  const waited = command && landingRefuses(command, args) ? landRepairNow() : null;
+  return waited ? waited.then(() => runCommand(id, args, ctx)) : runCommand(id, args, ctx);
+}
+
+/** A control's press (`pressAndAwait`) that drops the outcome, which the control's own state shows.
  *  A body that awaits nothing has run by the time this returns. */
 export function pressCommand(id: string, args?: Readonly<Record<string, unknown>>, ctx?: CommandContext): void {
-  void runCommand(id, args, ctx);
+  void pressAndAwait(id, args, ctx);
 }

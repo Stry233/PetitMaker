@@ -9,10 +9,13 @@ import { useEditorStore } from '../../../state/store';
 import { newMap } from '../../../editor/operations';
 import { editorPort } from '../../../editor/live/context';
 import { cancelRepair, repairAutomatically, repairByHand } from '../../../editor/opening/landmark-repair';
-import {
-  RESTORE_AFTER_MS, __setRestoreOffer, acceptRestoreOffer, publishChosenSurfaces, restoreOffer, showRestoreDeadline, standRestoreOffer,
-} from '../../../editor/opening/restore';
+import { RESTORE_AFTER_MS } from '../../../editor/opening/restore-clock';
+import { __setRestoreOffer, acceptRestoreOffer, restoreOffer, showRestoreDeadline } from '../../../editor/opening/restore';
+import { openTabMap } from '../../../editor/opening/tab-start';
+import { publishChosenSurfaces } from '../../../editor/opening/visitor-engaged';
+import { __setLiveMaps } from '../../../editor/live/tab-map';
 import { houseInGems, seen } from './_files';
+import { slotSink } from '../../_support/slot-sink';
 
 const stored = (): string | null => localStorage.getItem(PREFS.autosave.key);
 const store = () => useEditorStore.getState();
@@ -22,6 +25,8 @@ beforeEach(() => {
   vi.useFakeTimers();
   publishChosenSurfaces(false);
   __setRestoreOffer(null);
+  // Each test is a page of its own, whose start stands the offer.
+  __setLiveMaps();
 });
 afterEach(() => {
   cancelRepair();
@@ -34,11 +39,11 @@ describe('a session resumed into the repair question', () => {
   /** A session whose house grew since, so resuming it asks for a repair; returns the catalog's restore. */
   function visitAfterTheHouseGrew(): () => void {
     const { w, grow } = houseInGems();
-    createAutosave({ camera: () => undefined, history: () => undefined }).schedule(w.state);
+    createAutosave({ sink: slotSink, camera: () => undefined, history: () => undefined }).schedule(w.state);
     vi.advanceTimersByTime(AUTOSAVE_DEBOUNCE_MS);
     const restore = grow();
     newMap(editorPort, 'hexia');
-    standRestoreOffer();
+    void openTabMap();
     return restore;
   }
 

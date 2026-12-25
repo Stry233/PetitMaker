@@ -1,33 +1,59 @@
-// Crash-safe autosave: debounced localStorage persistence of the working map,
-// restored on the next load. Built on the versioned codec (json-codec →
-// io/save/format), so an autosave written by an older build still loads, and one
-// written by a newer build is ignored rather than mis-parsed.
+// Crash-safe autosave: the working map saved shortly after each edit and at once as the page is
+// hidden or left, into the tab's record (`AutosaveSink`), and restored on the next load. Built on the
+// versioned codec (json-codec → io/save/format), so an autosave written by an older build still
+// loads, and one written by a newer build is refused rather than mis-parsed.
 import { SUPPORTS_WORKERS } from '../../platform/build/edition';
 import { buildSaveFile } from '../save/json-codec';
-import { parseSave } from '../save/parse';
-import { isInputRefusal } from '../save/admission/import-error';
-import { readParsedSaveCamera } from '../save/sections/camera';
-import type { LandmarkClearance } from '../../tools/repair';
-import { loadParsedSave } from '../save/open-save';
-import { encodeHistory, decodeHistory, type HistorySection } from '../save/sections/history-codec';
-import { historyFootprintsOf } from '../save/admission/footprints';
-import { prefStorageAvailable, readStoredPref, removePref, storePref, writePref, type PrefWrite } from '../../platform/storage/prefs';
+import { encodeHistory, type HistorySection } from '../save/sections/history-codec';
 import type { HistoryEntry } from '../../core/commands/command-apply';
 import type { GridState } from '../../core/model/types';
-import type { PersistedCamera, SaveFile } from '../save/format';
-import { COMPRESS_RECORD_AT, fitsRecordRestoreLimit, decodeRecord, encodeRecord } from './record-codec';
+import type { PersistedCamera } from '../save/format';
+import { COMPRESS_RECORD_AT, fitsRecordRestoreLimit, encodeRecord } from './record-codec';
 import { encodeRecordInWorker } from './record-compress';
-import { AUTOSAVE_DEBOUNCE_MS, AUTOSAVE_LONGEST_WAIT_MS, autosaveWorthy } from './facts';
+import { AUTOSAVE_DEBOUNCE_MS, AUTOSAVE_LONGEST_WAIT_MS, AUTOSAVE_STARVED_QUIET_MS, autosaveWorthy } from './facts';
 import { debouncedWrite } from '../../platform/async/debounced-write';
 import { keepStorage } from '../../platform/storage/keep';
 import { createSignal } from '../../core/base/signal';
+import { readSlot, type MapWrite } from './maps/map-backend';
+import { mapFacts, type MapFacts } from './maps/map-facts';
+import { readStoredSave, type AutosaveFile, type RestoredAutosave } from './stored-save';
 
 const HISTORY_STEPS = 60;
-type AutosaveFile = SaveFile & { autosave: 1; history?: HistorySection };
+
+/** How a save handed to the sink ended: as storage says; `paused`, with nothing written, where
+ *  another tab took the tab's map over; `nothing`, where the map holds nothing and has no record;
+ *  `left`, with nothing written, where the tab has left the map the save was made of. */
+export type SinkWrite = MapWrite | 'paused' | 'nothing' | 'left';
+
+/** How a save is handed over. */
+export interface SinkOptions {
+  /** The page is being hidden or left and may run no further task. */
+  immediate: boolean;
+  /** The save holds something to keep: a map that is not a fresh one, or steps to undo. */
+  worthy: boolean;
+  /** The map the save was made of, as the sink counted it then (`AutosaveSink.made`): a save handed
+   *  over again later, in a lighter form, still goes to that map or nowhere. */
+  made?: number;
+  /** The save came due early because the journal has no room for it (`AutosaveSink.starved`): it is
+   *  stored now, with no journal entry, since the page lives and no entry would be taken. */
+  prompt?: boolean;
+}
+
+/** Where the autosave stores a save of the live map: the tab's record. A sink that finishes on the
+ *  calling thread (the one slot) answers at once, one that waits on the database answers later. */
+export interface AutosaveSink {
+  write(save: string, facts: MapFacts, how: SinkOptions): SinkWrite | Promise<SinkWrite>;
+  /** The map the sink stores to now, as a count that changes with it; absent where it never changes. */
+  made?(): number;
+  /** Whether the journal that carries a leaving page's save has no room for this map's now. A save
+   *  owed then does not wait out the debounce: a page closed inside it would lose the edit. */
+  starved?(): boolean;
+}
 
 /** What a write reads at the moment it runs, roughly `AUTOSAVE_DEBOUNCE_MS` after the edit that
  *  owed it, so neither can describe a view or a map that has since moved on. */
 interface AutosaveSources {
+  sink: AutosaveSink;
   /** The camera of each view opened this session; a view never opened reports nothing. Camera
    *  movement alone never schedules a write: the camera rides along on the next content write. */
   camera(): PersistedCamera | undefined;
@@ -53,29 +79,28 @@ export interface Autosave {
    *  discarded one. Taking the hold writes what is owed first, which the loan has not touched yet;
    *  letting go writes what is owed then. */
   setHeld(on: boolean): void;
-  /** Forget the autosave (e.g. a deliberate reset), its history with it. */
+  /** Owes a save of `state` that is stored whatever the map holds, a fresh map included: something
+   *  is kept with the map on screen (the assistant's conversation), which has no place until the map
+   *  has a record. Holds for the map the sink stores to now, and no longer once it stores to another. */
+  keepAnyway(state: GridState): void;
+  /** Says the map on screen is stored as it stands, as a stored map is the moment it opens: what was
+   *  owed for it and not yet handed over is dropped, so the record keeps its text and its time
+   *  until the map is edited. Saves already handed over go on. */
+  kept(): void;
+  /** Forgets the tab's unsaved work: what is owed, parked or being compressed is dropped, a save
+   *  already handed over is no longer waited for, and the fault is cleared. What is stored stays stored. */
   clear(): void;
+  /** Resolves once every save handed to the sink so far has ended. */
+  settled(): Promise<void>;
   /** While suspended, no save is scheduled or serialized: the live map is a scratch canvas, not the user's map. */
   setSuspended(on: boolean): void;
   isSuspended(): boolean;
   /** Why the save that came due last is not stored, null once one is stored and before any came due.
-   *  The session stored before it is still there (`writeSnapshot`), so the fault is of the edits since. */
+   *  The save stored before it is still there (a refused write leaves the earlier record whole), so
+   *  the fault is of the edits since. */
   fault(): AutosaveFault | null;
   /** Calls `listener` whenever `fault()` changes; returns the stop. */
   onFault(listener: (fault: AutosaveFault | null) => void): () => void;
-}
-
-/** A single key replacement stores the map and its matching history together; says how it ended. */
-function writeSnapshot(record: string): PrefWrite {
-  const first = storePref('autosave', record);
-  if (first === 'stored' && removePref('autosaveHistory')) return 'stored';
-  // Free the history's space and retry; put the history back if the map still does not fit.
-  const prior = readStoredPref('autosaveHistory');
-  const priorHistory = prior.available ? prior.raw : null;
-  if (!removePref('autosaveHistory')) return first === 'stored' ? 'refused' : first;
-  const second = storePref('autosave', record);
-  if (second !== 'stored' && priorHistory !== null) writePref('autosaveHistory', priorHistory);
-  return second;
 }
 
 export function createAutosave(sources: AutosaveSources): Autosave {
@@ -84,8 +109,11 @@ export function createAutosave(sources: AutosaveSources): Autosave {
   let revision = 0;
   let suspended = false;
   let held = false;
-  /** The write that came due while held, made once the hold ends. */
-  let parked: { state: GridState; revision: number } | null = null;
+  /** The write that came due while held, made once the hold ends, of the map the sink stored to
+   *  when it came due: a hold that outlasts the map on screen writes it to that map or nowhere. */
+  let parked: { state: GridState; revision: number; made: number | undefined } | null = null;
+  /** The map of the sink a save is owed for whatever it holds (`keepAnyway`), as the sink counts its maps. */
+  let wanted: number | null = null;
   const fault = createSignal<AutosaveFault | null>(null);
   const settle = (next: AutosaveFault | null): void => { if (fault.get() !== next) fault.emit(next); };
 
@@ -94,35 +122,61 @@ export function createAutosave(sources: AutosaveSources): Autosave {
     return entries?.length ? encodeHistory([...entries], HISTORY_STEPS) : undefined;
   };
 
+  /** The saves handed to the sink and not yet ended. */
+  let handed: Promise<unknown> = Promise.resolve();
+
   /** `immediate` gives up the compression worker and encodes on this thread, because a page being
    *  hidden or unloaded may never run another task. */
-  const write = (state: GridState, current: number, immediate: boolean): void => {
+  const write = (state: GridState, current: number, immediate: boolean, of?: { made: number | undefined }, prompt = false): void => {
     if (suspended) return;
-    if (held) { parked = { state, revision: current }; return; }
-    if (!prefStorageAvailable()) { settle('unavailable'); return; }
+    const made = of ? of.made : sources.sink.made?.();
+    if (held) { parked = { state, revision: current, made }; return; }
     const save: AutosaveFile = { ...buildSaveFile(state, sources.camera()), autosave: 1, history: history(state) };
+    const worthy = autosaveWorthy(state) || save.history !== undefined || (wanted !== null && wanted === (made ?? 0));
+    const how: SinkOptions = { immediate: immediate && !prompt, worthy, ...(made !== undefined ? { made } : {}), ...(prompt ? { prompt } : {}) };
     let json = JSON.stringify(save);
     if (!fitsRecordRestoreLimit(json)) {
       const { history: _history, ...map } = save;
       json = JSON.stringify(map);
       if (!fitsRecordRestoreLimit(json)) { settle('oversize'); return; }
     }
-    const store = (record: string) => {
+    const facts = mapFacts(state);
+    /** `leaving` where the record is handed over as the page is hidden or the tab leaves the map,
+     *  whatever the save was when it was made: one still being compressed then is a leaving page's. */
+    const store = (record: string, leaving = false): void => {
       if (current !== revision) return;
-      if (writeSnapshot(record) === 'stored') { keepStorage(); settle(null); return; }
+      const handover: SinkOptions = leaving && !how.immediate ? { ...how, immediate: true } : how;
       // Preserve the map if storage cannot hold history, then try without provenance as a last resort.
-      const { history: _history, ...map } = JSON.parse(json) as AutosaveFile;
-      if (writeSnapshot(encodeRecord(JSON.stringify(map))) === 'stored') { settle(null); return; }
-      const { provenance: _provenance, ...minimal } = map;
-      const last = writeSnapshot(encodeRecord(JSON.stringify(minimal)));
-      settle(last === 'stored' ? null : last);
+      const lighter: (() => string)[] = [
+        () => record,
+        () => { const { history: _history, ...map } = JSON.parse(json) as AutosaveFile; return encodeRecord(JSON.stringify(map)); },
+        () => {
+          const { history: _history, provenance: _provenance, ...minimal } = JSON.parse(json) as AutosaveFile;
+          return encodeRecord(JSON.stringify(minimal));
+        },
+      ];
+      const attempt = (index: number): void => {
+        const ended = (result: SinkWrite): void => {
+          if (result === 'stored') {
+            if (index === 0) keepStorage();
+            settle(null);
+          } else if (result === 'paused' || result === 'nothing' || result === 'left' || result === 'stale' || result === 'gone') {
+            // Not this map's to store, or nothing to store: no lighter form would fare otherwise.
+          } else if (result === 'unavailable' || index === lighter.length - 1) settle(result);
+          else attempt(index + 1);
+        };
+        const result = sources.sink.write(lighter[index]!(), facts, handover);
+        if (!(result instanceof Promise)) { ended(result); return; }
+        handed = Promise.all([handed, result.then(ended, (err) => { console.error('[autosave] save failed', err); ended('refused'); })]);
+      };
+      attempt(0);
     };
     if (!SUPPORTS_WORKERS || immediate || json.length < COMPRESS_RECORD_AT || typeof Worker === 'undefined') {
       store(encodeRecord(json));
       return;
     }
     const controller = new AbortController();
-    const inFlight = { abort: () => controller.abort(), finishHere: () => store(encodeRecord(json)) };
+    const inFlight = { abort: () => controller.abort(), finishHere: () => store(encodeRecord(json), true) };
     compression = inFlight;
     void encodeRecordInWorker(json, controller.signal).then(store, () => {
       if (!controller.signal.aborted && current === revision) store(encodeRecord(json));
@@ -138,8 +192,16 @@ export function createAutosave(sources: AutosaveSources): Autosave {
     inFlight.finishHere();
   };
 
+  const starved = (): boolean => sources.sink.starved?.() === true;
   const owed = debouncedWrite<{ state: GridState; revision: number }>(
-    AUTOSAVE_DEBOUNCE_MS, (o, flushing) => write(o.state, o.revision, flushing),
+    // Where the journal has no room the save waits only for the changes to pause.
+    () => (starved() ? AUTOSAVE_STARVED_QUIET_MS : AUTOSAVE_DEBOUNCE_MS),
+    (o, flushing) => {
+      // Such a save is encoded on this thread, as one made while the page leaves is: the sooner it
+      // is handed over, the shorter a closing page has nothing to carry its edit.
+      const prompt = !flushing && starved();
+      write(o.state, o.revision, flushing || prompt, undefined, prompt);
+    },
     { longestMs: AUTOSAVE_LONGEST_WAIT_MS, onFlush: finishCompression },
   );
 
@@ -160,7 +222,19 @@ export function createAutosave(sources: AutosaveSources): Autosave {
       const due = parked;
       parked = null;
       // A save still owed is newer than the one that came due, and is written as its debounce ends.
-      if (due && !owed.owed()) write(due.state, due.revision, false);
+      if (due && !owed.owed()) write(due.state, due.revision, false, { made: due.made });
+    },
+    keepAnyway(state) {
+      if (suspended) return;
+      wanted = sources.sink.made?.() ?? 0;
+      const current = ++revision;
+      compression?.abort();
+      compression = null;
+      owed.schedule({ state, revision: current });
+    },
+    kept() {
+      owed.cancel();
+      parked = null;
     },
     clear() {
       revision++;
@@ -168,9 +242,16 @@ export function createAutosave(sources: AutosaveSources): Autosave {
       compression = null;
       owed.cancel();
       parked = null;
-      removePref('autosave');
-      removePref('autosaveHistory');
+      wanted = null;
+      handed = Promise.resolve();
       settle(null);
+    },
+    async settled() {
+      let seen: Promise<unknown>;
+      do {
+        seen = handed;
+        await seen;
+      } while (seen !== handed);
     },
     setSuspended(on) { suspended = on; },
     isSuspended: () => suspended,
@@ -179,71 +260,12 @@ export function createAutosave(sources: AutosaveSources): Autosave {
   };
 }
 
-/** A restored autosave: the map plus whatever camera(s) and undo steps rode along with it. Each is
- *  independently optional — a save written before that feature, a view never opened this session, a
- *  history that did not fit the quota. */
-export interface RestoredAutosave {
-  state: GridState;
-  camera?: PersistedCamera;
-  history?: HistoryEntry[];
-  /** What the restore took off the map from under its landmarks. */
-  cleared?: LandmarkClearance;
-  /** The save's text as stored, before the clearance, kept only when the clearance reported a change. */
-  source?: string;
-}
-
-/** The saved undo steps, if they are readable and fit the map being restored. Bounds-checked
- *  against that map: undo replays entries straight into the grid with no rule validation, so a
- *  history written for a different template is dropped rather than trusted. */
-function readHistory(state: GridState, save: Partial<AutosaveFile>, migrated: Partial<AutosaveFile>): HistoryEntry[] | undefined {
-  // A migration that drops the history drops the separately stored one with it.
-  if (save.history !== undefined && migrated.history === undefined) return undefined;
-  const written = historyFootprintsOf(save.footprints, save.objects);
-  if (save.autosave === 1) {
-    return decodeHistory(save.history, state.template, written, state.objects) ?? undefined;
-  }
-  if (migrated.version !== save.version) return undefined;
-  const stored = readStoredPref('autosaveHistory');
-  const json = stored.available ? stored.raw : null;
-  if (!json) return undefined;
-  try {
-    return decodeHistory(JSON.parse(json), state.template, written, state.objects) ?? undefined;
-  } catch (err) {
-    if (!isInputRefusal(err)) console.error('[autosave] history restore failed', err);
-    return undefined;
-  }
-}
-
-/**
- * Restore the last autosaved map, resolving its template from the saved id or the embedded planet.
- * Returns null when there's nothing to restore or the save can't be read
- * (corrupt, or saved by a newer build: parseSave refuses it). Never throws; a fault other than a
- * refused input is logged.
- */
-function readAutosave(): RestoredAutosave | null {
-  const stored = readStoredPref('autosave');
-  const json = stored.available ? stored.raw : null;
-  if (!json) return null;
-  try {
-    const text = decodeRecord(json);
-    const parsed = parseSave(JSON.parse(text));
-    const { state, cleared, historyHolds } = loadParsedSave(parsed);
-    // A save with no `camera` key restores with `camera` undefined, and the camera is left alone.
-    // The history is read the same way: absent or unreadable, the map still restores and simply
-    // arrives with nothing to undo.
-    const save = parsed.raw as Partial<AutosaveFile>;
-    return {
-      state, camera: readParsedSaveCamera(save), history: historyHolds ? readHistory(state, save, parsed.file as Partial<AutosaveFile>) : undefined, cleared,
-      ...(cleared.report ? { source: text } : {}),
-    };
-  } catch (err) {
-    if (!isInputRefusal(err)) console.error('[autosave] restore failed', err);
-    return null;
-  }
-}
-
-/** An empty edited map is worth restoring when it still carries undo history. */
+/** The saved map of the autosave slot restored, when it is worth restoring: one that holds
+ *  something, or an empty edited map that still carries undo history. Null when the slot is empty,
+ *  cannot be read or holds a save this build cannot read. */
 export function readRestorableAutosave(): RestoredAutosave | null {
-  const candidate = readAutosave();
+  let record: string | null;
+  try { record = readSlot(); } catch { return null; }
+  const candidate = record === null ? null : readStoredSave(record);
   return candidate && (autosaveWorthy(candidate.state) || candidate.history?.length) ? candidate : null;
 }

@@ -18,6 +18,9 @@ import { setToolFacts } from '../session/session-store';
 import type { AgentToolDeps } from '../tools/deps';
 import { TOOL_FACTS } from '../tools';
 import { useEditorStore } from '../../state/store';
+import { whenMapTaken } from '../../editor/live/leave-map';
+import { liveTabMap, subscribeTabMap } from '../../editor/live/tab-map';
+import { MAP_TAKEN } from '../core/types';
 import { watchHeldRegion } from './held-region';
 import { lendSeat } from './live-link';
 import { createRunner, type RunnerConfig } from './runner';
@@ -64,13 +67,22 @@ function keyStanding(): KeyStanding {
   return { connected: isConnected(state), armed: connectionStamp(runnerSettings(state)), ...(at !== undefined ? { signedInAt: at } : {}) };
 }
 
+/** How long a tab that lets its map go waits for a stopped job's loop to leave, in ms: well inside
+ *  the wait the taking tab gives it (`io/storage/maps/tab-map.ts:TAKE_OVER_WAIT_MS`). */
+const TAKEN_STOP_WAIT_MS = 500;
+
+/** Whether another tab has taken the live map over, so that this tab saves nothing it changes. */
+function mapTaken(): boolean {
+  return liveTabMap().state().status === 'paused';
+}
+
 /** The config object the runner is built with, assembled through the same fold that keeps it
  *  current, so a field can never be seeded one way and refreshed another. The runner reads the
  *  page's session through its port. */
 function newRunnerConfig(armed: ArmedConnection, live: Live): RunnerConfig {
   const cfg = {
     ...armed, registry: live.registry, makeToolDeps: live.makeToolDeps, makeOutsideDeps: live.makeOutsideDeps, session: agentSessionPort,
-    keyStanding,
+    keyStanding, mapTaken,
   };
   refreshRunnerConfig(cfg, armed, live);
   return cfg;
@@ -92,8 +104,8 @@ interface RunnerHost {
   runner(inputs: RunnerHostInputs): PanelRunner | null;
   /** Refreshes the config in place and starts the warm-ups a changed connection owes. */
   sync(inputs: RunnerHostInputs): void;
-  /** Lets key revocation stop live work, held, before the credential clears, settles a held job
-   *  when another map opens, puts a stored held job's region back on the page and lends the live
+  /** Lets key revocation stop live work, held, before the credential clears, stops it too as
+   *  another tab takes the map over, settles a held job when another map opens, puts a stored held job's region back on the page and lends the live
    *  connection the runner to seat its agent at; returns the detach. */
   attach(): () => void;
   /** Fires when a capability answer (catalog or vision probe) may change what the runner reads. */
@@ -104,6 +116,11 @@ interface RunnerHost {
 
 /** A caller outside the app is sent the map's pictures whatever the armed model reads: its own host decides what its model takes. */
 const outsideDeps = (caller: string): AgentToolDeps => makeToolDeps({ vision: true, session: agentSessionPort, outside: caller });
+
+/** Whether the model the panel shows is sent pictures, so that the field offers one with an order. */
+export function modelReadsPictures(armed: Pick<ArmedConnection, 'providerId' | 'customBaseUrl'>, model: string): boolean {
+  return readsImages(armed.providerId, armed.customBaseUrl, model);
+}
 
 /** `build` makes the runner from the config the host keeps current. */
 export function createRunnerHost(build: (cfg: RunnerConfig) => PanelRunner = createRunner): RunnerHost {
@@ -158,11 +175,21 @@ export function createRunnerHost(build: (cfg: RunnerConfig) => PanelRunner = cre
       const offMap = useEditorStore.subscribe((now, before) => {
         if (now.gridState !== before.gridState && now.gridState) stopping?.mapChanged();
       });
+      // Another tab taking the map over stops the job before the tab lets the map go, and the stop is
+      // stored with the map however long the loop takes to leave; a tab whose lock was taken without a
+      // word stops it as it finds itself paused.
+      const offTaken = whenMapTaken(async () => {
+        stopping?.stop(MAP_TAKEN);
+        // The stop is stored from the moment it is ordered; the wait only lets a loop that leaves at
+        // once close its own record first, and never keeps the tab that asked for the map waiting.
+        await Promise.race([stopping?.settled(), new Promise((resolve) => { setTimeout(resolve, TAKEN_STOP_WAIT_MS); })]);
+      });
+      const offPaused = subscribeTabMap(() => { if (mapTaken()) stopping?.stop(MAP_TAKEN); });
       // After the map watch, so a job held on another map is settled before its region is read.
       const offRegion = watchHeldRegion();
       // The live connection seats its agent at this runner, the page's one, for as long as the panel holds it.
       lendSeat(stopping ? (name) => stopping.outside(name) : null);
-      return () => { setLiveJobStop(undefined); offMap(); offRegion(); lendSeat(null); };
+      return () => { setLiveJobStop(undefined); offMap(); offTaken(); offPaused(); offRegion(); lendSeat(null); };
     },
     subscribe(listener) {
       const offCatalog = subscribeCatalog(listener);

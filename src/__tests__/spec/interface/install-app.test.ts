@@ -3,7 +3,7 @@
 import { afterEach, beforeEach, describe, expect, vi } from 'vitest';
 import { spec } from '../../_support/spec';
 import { runCommand } from '../../../editor/commands/run';
-import { watchInstallOffer } from '../../../platform/device/app-install';
+import { watchInstallOffer } from '../../../platform/device/install/app-install';
 import { setToastPresenter } from '../../../platform/channels/toast-bus';
 import { translate } from '../../../i18n/context';
 

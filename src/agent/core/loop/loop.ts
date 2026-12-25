@@ -7,7 +7,7 @@ import { compact, needsCompaction, COMPACTION_RESERVE } from './request/compacti
 import { attemptedWrite, consecutiveLengthStops, hasDeliveredOffMap, hasLandedWrite, hasRecentVerification, landedWriteCount, planProgress, sketchedWithoutPlan, turnCount, REVIEW_MIN_TURNS_LEFT, REVIEW_MIN_WRITES } from './job/governor';
 import {
   budgetWarning, capMessage, contextOverflow, deliveryNudge, emptyTurnNudge, lengthStopNudge, lengthStreakOverflow,
-  reasoningOnlyNudge, reviewNudge, unfinishedPlanNudge, unfiledSketchNudge, NUDGE_RETRIES,
+  reasoningOnlyNudge, reviewNudge, unfinishedPlanNudge, unfiledSketchNudge, NUDGE_RETRIES, pictureBlocked,
 } from './request/nudges';
 import { append, eventsOf, type SessionLog } from '../log';
 import { noteSentRequest, projectRequest } from './request/project-messages';
@@ -47,6 +47,11 @@ export interface LoopDeps {
    *  and typed gate answer before a model reads it. A returned line refuses the text; null allows it,
    *  including when the check is unavailable. */
   screen?: (text: string, kind: ScreenedText) => Promise<string | null>;
+  /** Local content check of the pictures the user gave with the order, before the first turn. A
+   *  returned line refuses the order; null allows it, including when the check cannot finish. */
+  screenPictures?: (images: readonly string[]) => Promise<string | null>;
+  /** False where the model at the job takes no pictures: an order's pictures stay out of its requests. */
+  readsPictures?: false;
   onLive?: (parts: readonly Part[] | null) => void;
   sleep?: (ms: number, signal: AbortSignal) => Promise<void>; // injected for fake-timer tests
   /** The model's context window in tokens (`ModelCapabilities.context`); DEFAULT_CONTEXT_TOKENS when unknown. */
@@ -59,6 +64,9 @@ export interface LoopDeps {
   /** Tools the request lists, so that it opens as the lead's does, which this job may not use: the loop leaves each to
    *  the executor, which refuses it in words. */
   withheld?: ReadonlySet<string>;
+  /** What the latest order's map context ends with in each request, read live as the request is made and never
+   *  written to the log: the design notes the job's map was opened with, while the map holds them. */
+  orderContextEnd?: () => string | undefined;
   /** False where no model sits at the job for the loop to address: a caller outside the app, which reads the answers
    *  to its calls and nothing else. The loop writes such a seat no words of its own, so a turn without a call ends its
    *  job as it stands, and it bounds no silence of the stream, which is the caller's own pace. */
@@ -103,9 +111,35 @@ const CUT_THOUGHT_CHARS = 2_000;
 
 /** The messages a job's next request replays, by the one set of options the loop projects with: what a fork of the
  *  job inherits is read here too, so it opens exactly as the job's own next request does. */
-export function requestWindow(log: SessionLog, deps: Pick<LoopDeps, 'contextWindow' | 'maxTurns'>): { messages: ProviderMessage[]; total: number } {
+export function requestWindow(
+  log: SessionLog, deps: Pick<LoopDeps, 'contextWindow' | 'maxTurns' | 'orderContextEnd' | 'readsPictures'>,
+): { messages: ProviderMessage[]; total: number } {
   const budgetTokens = (deps.contextWindow ?? DEFAULT_CONTEXT_TOKENS) - COMPACTION_RESERVE;
-  return projectRequest(log, { budgetTokens, estimate: estimateTokens, maxTurns: turnCount(log, deps.maxTurns).allowance });
+  const latestContextEnd = deps.orderContextEnd?.();
+  return projectRequest(log, {
+    budgetTokens, estimate: estimateTokens, maxTurns: turnCount(log, deps.maxTurns).allowance, ...(latestContextEnd ? { latestContextEnd } : {}),
+    ...(deps.readsPictures === false ? { readsPictures: false } : {}),
+  });
+}
+
+/** The pictures each log's job has put to the device's check and had passed, in this page: one is
+ *  checked once, and none is sent that is not among them. */
+const checkedPictures = new WeakMap<SessionLog, Set<string>>();
+
+function notePicturesChecked(log: SessionLog, images: readonly string[]): void {
+  const passed = checkedPictures.get(log) ?? new Set<string>();
+  for (const image of images) passed.add(image);
+  checkedPictures.set(log, passed);
+}
+
+/** The pictures of `order` this launch would send that no check has passed yet: none for a model that
+ *  takes no pictures, and none once the job no longer sends them. */
+function uncheckedPictures(log: SessionLog, deps: LoopDeps, order: Extract<SessionEvent, { kind: 'order' }>): string[] {
+  if (deps.readsPictures === false) return [];
+  const unsent = jobEvents(log).some((e) => e.kind === 'systemNote' && (e.note === 'picture-shed' || e.note === 'picture-blocked'));
+  if (unsent) return [];
+  const passed = checkedPictures.get(log);
+  return (order.pictures ?? []).flatMap((picture) => (picture.image !== undefined && !passed?.has(picture.image) ? [picture.image] : []));
 }
 
 /** Runs the log's job until it ends, or until a stop holds it (`'paused'`). */
@@ -124,16 +158,29 @@ export async function runJob(log: SessionLog, deps: LoopDeps): Promise<JobOutcom
   if (resumed) return resumed;
   const checkedAnswers = new Set<string>();
 
-  if (deps.screen && countAssistantTurns(log) === 0) {
-    const order = [...eventsOf(log)].reverse().find((e): e is Extract<SessionEvent, { kind: 'order' }> => e.kind === 'order');
+  const order = [...eventsOf(log)].reverse().find((e): e is Extract<SessionEvent, { kind: 'order' }> => e.kind === 'order');
+  const opening = countAssistantTurns(log) === 0;
+  const refuse = (refusal: string): 'done' => {
+    append(log, { kind: 'assistant', parts: [{ kind: 'text', text: refusal, done: true }], stop: 'stop', local: true });
+    // The refusal is the job's closing words, so the record shows it as the reply.
+    endJob(log, deps, { outcome: 'done', summary: refusal });
+    return 'done';
+  };
+  if (deps.screen && opening) {
     const refusal = order ? await deps.screen(order.text, 'order') : null;
     if (deps.signal.aborted) return abort();
-    if (refusal) {
-      append(log, { kind: 'assistant', parts: [{ kind: 'text', text: refusal, done: true }], stop: 'stop', local: true });
-      // The refusal is the job's closing words, so the record shows it as the reply.
-      endJob(log, deps, { outcome: 'done', summary: refusal });
-      return 'done';
-    }
+    if (refusal) return refuse(refusal);
+  }
+  // The order's pictures meet the check at whichever launch would first send them, after words that passed:
+  // the opening one, or a continuation on a model that takes pictures where the job began on one that takes none.
+  const unchecked = order ? uncheckedPictures(log, deps, order) : [];
+  if (unchecked.length > 0 && deps.screenPictures) {
+    const refusal = await deps.screenPictures(unchecked);
+    if (deps.signal.aborted) return abort();
+    if (refusal === null) notePicturesChecked(log, unchecked);
+    else if (opening) return refuse(refusal);
+    // A job with turns behind it goes on without the picture, and the record and the model are told.
+    else append(log, { kind: 'systemNote', note: 'picture-blocked', text: pictureBlocked(order?.pictures?.length) });
   }
 
   for (;;) {

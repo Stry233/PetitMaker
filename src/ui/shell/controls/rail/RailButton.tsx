@@ -6,7 +6,7 @@ import { tourTargetAttr, type TourTargetId } from '../../../chrome/tour/steps';
 import { helpTargetAttr } from '../../../session/standings/help-targets';
 import type { HelpPageId } from '../../../../editor/help/page-schema';
 import { btnReset, cursors, pressable, z, radii, UNAVAILABLE } from '../../../design/styles';
-import { usePressRepeat } from './use-press-repeat';
+import { usePressRepeat } from '../../../primitives/controls/use-press-repeat';
 import { useReveal } from '../../../primitives/callout/use-reveal';
 import {
   type RailCell, } from '../../frame';
@@ -103,7 +103,7 @@ export function RailButton({
 
   const piece = useMorph(`rail-${morph}`);
   const zoom = useFrameZoom();
-  const held = usePressRepeat({ action: onPress, intervalMs: repeat ?? 0 });
+  const held = usePressRepeat(() => { onPress(); }, repeat ?? 0);
   const repeating = repeat !== undefined && !disabled;
   // Reached for: hovered in PC mode, held in touch mode (`useReveal`). A disabled button is named
   // explicitly rather than left to the browser: no pointer event is delivered to one, so the reveal

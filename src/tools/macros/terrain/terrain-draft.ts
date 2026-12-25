@@ -4,7 +4,7 @@ import { buildableAt } from '../../../core/model/grid-model';
 import { TerrainType, type GridState, type MacroCoord } from '../../../core/model/types';
 import { type AutoEdgeCut } from '../../../state/editing/vocabulary';
 import { getObjectIndex } from '../../../state/objects/object-index';
-import { doorstepTerrain } from '../../../state/objects/object-geometry';
+import { forecourtTerrain } from '../../placement/forecourt';
 import type { MacroContext } from '../context';
 import { isClean, isWaterAt, paint, surfaceAt, trimWithin } from './terrain';
 import { paintBleedsOffBuildable } from '../../../rules/ground/zone-restriction';
@@ -14,17 +14,17 @@ import { objectBlocksTerrainCell } from '../../../rules/placement/object-blocks-
 
 interface Surface { type: TerrainType; elevation: number }
 
-/** The doorstep keys of `state`'s objects (`doorstepTerrain`), worked out once per object edit. */
-const doorstepCache = new WeakMap<GridState, { version: number; keys: ReadonlySet<number> }>();
-function doorstepsOf(state: GridState): ReadonlySet<number> {
-  const kept = doorstepCache.get(state);
+/** The forecourt keys of `state`'s houses (`forecourtTerrain`), worked out once per object edit. */
+const forecourtCache = new WeakMap<GridState, { version: number; keys: ReadonlySet<number> }>();
+function forecourtsOf(state: GridState): ReadonlySet<number> {
+  const kept = forecourtCache.get(state);
   if (kept?.version === state.objectsVersion) return kept.keys;
   const { width, height } = state.template;
   const keys = new Set<number>();
   for (const { obj, item } of getObjectIndex(state).entries) {
-    for (const c of doorstepTerrain(obj, item)) if (c.x >= 0 && c.y >= 0 && c.x < width && c.y < height) keys.add(c.y * width + c.x);
+    for (const c of forecourtTerrain(obj, item)) if (c.x >= 0 && c.y >= 0 && c.x < width && c.y < height) keys.add(c.y * width + c.x);
   }
-  doorstepCache.set(state, { version: state.objectsVersion, keys });
+  forecourtCache.set(state, { version: state.objectsVersion, keys });
   return keys;
 }
 
@@ -34,8 +34,8 @@ export class TerrainDraft {
   readonly blocked = new Map<string, MacroCoord>();
   readonly width: number;
   readonly height: number;
-  /** The terrain keys in front of the map's doors, which a draft keeps as they are. */
-  private readonly doorsteps: ReadonlySet<number>;
+  /** The terrain keys of the map's forecourts, which a draft keeps as they are. */
+  private readonly forecourts: ReadonlySet<number>;
   private readonly region: Set<number> | null;
   private readonly fallFaces = new Set<string>();
 
@@ -43,7 +43,7 @@ export class TerrainDraft {
     this.width = ctx.state.template.width;
     this.height = ctx.state.template.height;
     this.region = region?.length ? new Set(region.map(c => this.key(c))) : null;
-    this.doorsteps = doorstepsOf(ctx.state);
+    this.forecourts = forecourtsOf(ctx.state);
   }
 
   key(c: MacroCoord): number { return c.y * this.width + c.x; }
@@ -61,7 +61,7 @@ export class TerrainDraft {
     if (!this.inside(c) || !Number.isInteger(c.x) || !Number.isInteger(c.y)) return false;
     const key = this.key(c);
     const { state } = this.ctx;
-    if ((this.region && !this.region.has(key)) || this.doorsteps.has(key)) return false;
+    if ((this.region && !this.region.has(key)) || this.forecourts.has(key)) return false;
     // Any object over the cell, a road included: a draft never carries a coating with it.
     if (objectBlocksTerrainCell(getObjectIndex(state), c.x, c.y, false)) return false;
     if (!buildableAt(state, c.x, c.y) || paintBleedsOffBuildable(state, c)) return false;

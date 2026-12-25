@@ -6,13 +6,13 @@ import { mountApp } from './ui/app/boot';
 import { printConsoleBanner } from './ui/app/console-banner';
 import { publishStoredCursorPreference } from './ui/session/root/cursor-preference';
 import { PLATE } from './ui/design/tokens';
-import { settleViewport } from './platform/device/viewport-meta';
+import { settleViewport } from './platform/device/viewport/viewport-meta';
 import { showToast } from './platform/channels/toast-bus';
 import { translate } from './i18n/context';
 import { useEditorStore } from './state/store';
 import { preloadScene3D } from './view/map3d/scene/preload';
 import { registerFontsIfWarm } from './editor/session/boot/boot-assets';
-import { watchInstallOffer } from './platform/device/app-install';
+import { watchInstallOffer } from './platform/device/install/app-install';
 import { probeAvif } from './platform/device/image-format';
 
 // The browser's install offer can come before anything mounts, so it is held from the entry's first statement.

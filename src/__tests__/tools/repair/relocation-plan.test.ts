@@ -6,12 +6,15 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { gunzipSync } from 'node:zlib';
+import { createHash } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
 import { parseSave } from '../../../io/save/parse';
 import { decodeSave, serialize } from '../../../io/save/json-codec';
 import { createDefaultRegistry } from '../../../rules';
 import { clearUnderLandmarks } from '../../../tools/repair/landmark-clearance';
-import { applyRelocation, planRelocation } from '../../../tools/repair/relocation-plan';
+import { applyRelocation, planRelocation, planRelocationSteps, relocationLanding } from '../../../tools/repair/relocation-plan';
+import { planJobOf } from '../../../tools/repair/plan-job';
+import type { RelocationPlan } from '../../../state/session/compatibility';
 import { isLegalMap, unresolved } from '../../../rules/legality';
 import { createExecutor } from '../../../state/executor';
 import { objectRect } from '../../../state/objects/object-geometry';
@@ -24,7 +27,7 @@ import type { GridState, PlacedObject } from '../../../core/model/types';
 
 const FILE = join(__dirname, '..', '..', 'fixtures', 'saves', 'hexia-plaza-frame-1.5.557.json.gz');
 const BED = 'path-simple-flowerbed';
-/** The save's house whose doorstep faces a rise. */
+/** The save's house whose door faces a rise two cells away, which no rule refuses. */
 const HOUSE = 'mut4y2a817yibax';
 /** Two houses the save holds at the footprint they had then, which at their present depth reach
  *  ground the rules refuse them. */
@@ -47,40 +50,39 @@ const unlockedUnder = (state: GridState) => [...state.objects.values()].filter((
 const bed = (id: string, x: number, y: number, catalogId = BED): PlacedObject => ({ id, catalogId, position: { x, y }, rotation: 0, elevation: 0 });
 
 describe('the compatibility report of a save written before the plaza moved', () => {
-  it('[PLAN-27] takes off the 88 flowerbeds under the plaza, the house whose doorstep breaks the door rule and two houses their present footprint does not fit, and plans a place for each', () => {
+  it('[PLAN-27] takes off the 88 flowerbeds under the plaza and two houses their present footprint does not fit, leaves the house facing a rise where it stands, and plans a place for each taken', () => {
     const { state, saved, cleared } = loadedSave();
     const report = cleared.report!;
-    expect(cleared.objects).toBe(91);
-    expect(state.objects.size).toBe(saved - 91);
-    expect(report.objects).toHaveLength(91);
+    expect(cleared.objects).toBe(90);
+    expect(state.objects.size).toBe(saved - 90);
+    expect(report.objects).toHaveLength(90);
+    expect(state.objects.has(HOUSE)).toBe(true);
     const beds = report.objects.filter((o) => o.object.catalogId === BED);
     expect(beds).toHaveLength(88);
     expect(beds.every((o) => o.issue === 'covered')).toBe(true);
-    // The save's own fault, a door against a rise, is the current rules' to repair too.
-    expect(report.objects.filter((o) => o.object.catalogId !== BED)).toEqual([
-      ...GROWN.map((id) => expect.objectContaining({ issue: 'invalid', rule: 'V-PLACE-TRAIT', object: expect.objectContaining({ id }) })),
-      expect.objectContaining({ issue: 'invalid', rule: 'V-PLACE-DOOR', object: expect.objectContaining({ id: HOUSE }) }),
-    ]);
+    expect(report.objects.filter((o) => o.object.catalogId !== BED)).toEqual(
+      GROWN.map((id) => expect.objectContaining({ issue: 'invalid', rule: 'V-PLACE-TRAIT', object: expect.objectContaining({ id }) })),
+    );
     expect(report.landmarks).toEqual([expect.objectContaining({ id: templateAnchor(state.template)!.id, distance: 6, was: expect.anything() })]);
     // Every object is planned, none removed: the beds that framed the plaza move as one with it and
-    // each house a cell or two, the one at a rise to the nearest doorstep that holds.
+    // each house a cell.
     expect(report.plan.moves.filter((m) => m.proposal.kind === 'no-place')).toEqual([]);
     const shifts = new Set(report.plan.moves.map((m) => ('shift' in m.proposal ? `${m.proposal.shift.x},${m.proposal.shift.y}` : m.proposal.kind)));
-    expect([...shifts]).toEqual(['3,6', '0,1', '2,0', '0,-1']);
+    expect([...shifts]).toEqual(['3,6', '0,1']);
     expect(report.terrain.every((t) => t.landmark !== undefined)).toBe(true);
     expect(ruleIds(state)).toEqual([]);
   });
 
-  it('[PLAN-29] applies the plan as one undo step: all 91 placed, none under the plaza, the map legal', () => {
+  it('[PLAN-29] applies the plan as one undo step: all 90 placed, none under the plaza, the map legal', () => {
     const { state, saved, cleared } = loadedSave();
     const ex = createExecutor(state, rules());
-    expect(applyRelocation(ex, state, cleared.report!.plan)).toEqual({ moved: 91, removed: 0, unplanned: 0 });
+    expect(applyRelocation(ex, state, cleared.report!.plan)).toEqual({ moved: 90, removed: 0, unplanned: 0 });
     expect(state.objects.size).toBe(saved);
     expect(isLegalMap(state, rules())).toBe(true);
     expect(unlockedUnder(state)).toEqual([]);
     expect(ex.historyDepth()).toBe(1);
     ex.undo();
-    expect(state.objects.size).toBe(saved - 91);
+    expect(state.objects.size).toBe(saved - 90);
     ex.redo();
     expect(state.objects.size).toBe(saved);
   });
@@ -95,7 +97,7 @@ describe('the compatibility report of a save written before the plaza moved', ()
 
   it('leaves a map with nothing under its landmarks as it was', () => {
     const state = createGridState(getMapTemplate('hexia'));
-    expect(clearUnderLandmarks(state, rules())).toEqual({ objects: 0, cells: 0, restored: 0 });
+    expect(clearUnderLandmarks(state, rules())).toEqual({ objects: 0, cells: 0, restored: 0, cuts: 0 });
   });
 });
 
@@ -214,6 +216,145 @@ describe('planRelocation', () => {
     const back = report.objects.map((o) => o.object);
     for (const o of back) state.objects.set(o.id, o);
     bumpObjectsVersion(state, { added: back });
-    expect(unresolved(state, rules(), back.map((o) => o.id))).toHaveLength(91);
+    expect(unresolved(state, rules(), back.map((o) => o.id))).toHaveLength(90);
+  });
+});
+
+/** Four road kinds stacked on each of 300 cells of open ground: 1,200 objects, every one set aside. */
+function stackedMap(): GridState {
+  const roads = ['path-blue-board', 'path-cobblestone', 'path-green-board', 'path-park-stone'];
+  const state = createGridState(getMapTemplate('tafa'));
+  for (let i = 0; i < 4 * 300; i++) {
+    const o = bed(`stack-${i}`, 40 + (Math.floor(i / 4) % 50), 40 + Math.floor(i / 200), roads[i % 4]);
+    state.objects.set(o.id, o);
+  }
+  bumpObjectsVersion(state);
+  return state;
+}
+
+describe('a map that sets aside more than a thousand objects', () => {
+  it('[PLAN-29] plans a place for every object it set aside, the ones past the thousandth included, and lands a legal map', () => {
+    const state = stackedMap();
+    const report = clearUnderLandmarks(state, rules()).report!;
+    expect(report.objects).toHaveLength(1200);
+    const proposals = new Map(report.plan.moves.map((m) => [m.id, m.proposal.kind]));
+    expect(report.objects.filter((o) => !proposals.has(o.object.id))).toEqual([]);
+    expect(report.objects.filter((o) => proposals.get(o.object.id) === 'no-place')).toEqual([]);
+    expect(applyRelocation(createExecutor(state, rules()), state, report.plan)).toEqual({ moved: 1200, removed: 0, unplanned: 0 });
+    expect(report.objects.every((o) => state.objects.has(o.object.id))).toBe(true);
+    expect(isLegalMap(state, rules())).toBe(true);
+  });
+});
+
+/** The plan as one line a move: the object, its group, how it moves and where it lands. */
+const planLines = (plan: RelocationPlan): string[] => plan.moves.map((m) => (
+  `${m.id}:${m.group}:${m.proposal.kind}:${m.proposal.kind === 'no-place' ? '' : `${m.proposal.to.position.x},${m.proposal.to.position.y},${m.proposal.to.elevation}`}`
+));
+/** The digest of the plan the planner made for the plaza save before it ran in steps (main at
+ *  51a743b8ce), with its first and last moves. */
+const FROZEN_PLAN = {
+  moves: 90, digest: 'f1b32ce55d9de720',
+  first: 'muqizz5r6ac6fb2:0:group-shift:100,91,0', last: 'murq4o3k9wz6lra:2:group-shift:28,103,0',
+};
+
+describe('a plan made a step at a time', () => {
+  it('[PLAN-29] is the plan the planner made before it ran in steps, move for move', () => {
+    const { state, cleared } = loadedSave();
+    const steps = planRelocationSteps(state, rules(), cleared.report!.objects);
+    let yields = 0;
+    let step = steps.next();
+    while (!step.done) { yields++; step = steps.next(); }
+    expect(yields).toBeGreaterThan(1);
+    const lines = planLines(step.value);
+    expect({ moves: lines.length, digest: createHash('sha256').update(lines.join('|')).digest('hex').slice(0, 16), first: lines[0], last: lines.at(-1) })
+      .toEqual(FROZEN_PLAN);
+  });
+
+  it('[PLAN-29] reads the map as it stood when the load took the objects off, whatever is done to it before the plan is read', () => {
+    const before = loadedSave();
+    const expected = before.cleared.report!.plan;
+    const { state, cleared } = loadedSave();
+    // What a hand repair does first: the objects go back where the save had them.
+    const back = cleared.report!.objects.map((o) => o.object);
+    for (const o of back) state.objects.set(o.id, o);
+    bumpObjectsVersion(state, { added: back });
+    expect(cleared.report!.plan).toEqual(expected);
+  });
+});
+
+describe('a plan landed a slice at a time', () => {
+  const objectsOf = (state: GridState) => [...state.objects.values()]
+    .map((o) => `${o.id}:${o.catalogId}:${o.position.x},${o.position.y}:${o.elevation}`).sort();
+
+  it('[PLAN-29] leaves the map, the result and the one undo step of the plan landed at once, wherever the slices fall', () => {
+    const whole = stackedMap();
+    const plan = clearUnderLandmarks(whole, rules()).report!.plan;
+    const sliced = stackedMap();
+    clearUnderLandmarks(sliced, rules());
+    const before = objectsOf(sliced);
+
+    const atOnce = createExecutor(whole, rules());
+    const result = applyRelocation(atOnce, whole, plan);
+
+    const ex = createExecutor(sliced, rules());
+    const landing = relocationLanding(ex, sliced, plan);
+    // A slice ends after every step.
+    let slices = 0;
+    while (!landing.advance(() => true)) slices++;
+    expect(slices).toBeGreaterThan(4);
+    expect(landing.result()).toEqual(result);
+    expect(objectsOf(sliced)).toEqual(objectsOf(whole));
+    expect(sliced.ignoreChunkLoad).toBe(whole.ignoreChunkLoad);
+    expect(ex.historyDepth()).toBe(1);
+    expect(isLegalMap(sliced, rules())).toBe(true);
+    ex.undo();
+    expect(objectsOf(sliced)).toEqual(before);
+  });
+
+  it('[PLAN-29] lands what is left at once when its result is asked for', () => {
+    const state = stackedMap();
+    const plan = clearUnderLandmarks(state, rules()).report!.plan;
+    const ex = createExecutor(state, rules());
+    const landing = relocationLanding(ex, state, plan);
+    expect(landing.advance(() => true)).toBe(false);
+    expect(landing.result()).toEqual({ moved: 1200, removed: 0, unplanned: 0 });
+    expect(landing.done).toBe(true);
+    expect(ex.historyDepth()).toBe(1);
+  });
+});
+
+/** Whether `shares` never falls, ends at 1 and passes through the middle on the way. */
+function risesToTheEnd(shares: readonly number[]): void {
+  expect(shares.every((share, i) => i === 0 || share >= shares[i - 1]!)).toBe(true);
+  expect(shares.at(-1)).toBe(1);
+  expect(shares.some((share) => share > 0.25 && share < 0.75)).toBe(true);
+}
+
+describe('how far a plan and its landing stand', () => {
+  it('[PLAN-39] rises step by step to the end, never falling, while the plan is made and while it lands', () => {
+    const state = stackedMap();
+    const report = clearUnderLandmarks(state, rules()).report!;
+    const job = planJobOf(report)!;
+    const making: number[] = [job.share];
+    while (!job.advance(() => true)) making.push(job.share);
+    making.push(job.share);
+    risesToTheEnd(making);
+
+    const landing = relocationLanding(createExecutor(state, rules()), state, report.plan);
+    const landed: number[] = [landing.share];
+    while (!landing.advance(() => true)) landed.push(landing.share);
+    landed.push(landing.share);
+    risesToTheEnd(landed);
+  });
+
+  it('[PLAN-39] never falls for a share heard from a planner elsewhere that is behind the one here', () => {
+    const state = stackedMap();
+    const job = planJobOf(clearUnderLandmarks(state, rules()).report!)!;
+    for (let i = 0; i < 20000 && job.share < 0.3; i++) job.advance(() => true);
+    const here = job.share;
+    job.hear(here / 2);
+    expect(job.share).toBe(here);
+    job.hear(0.9);
+    expect(job.share).toBe(0.9);
   });
 });

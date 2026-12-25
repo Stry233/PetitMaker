@@ -28,12 +28,12 @@ const STORED = /\.(?:png|jpe?g|webp|avif|gif|mp4|webm|woff2?|gz|gzip|zip|onnx|bi
 /** Text the check reads for addresses. */
 const TEXT = /\.(?:html?|css|m?js|json|webmanifest|svg)$/i;
 
-/** The build folder's files as the archive lays them out: each under `TAPTAP_FOLDER`, in name order, at a
+/** The build folder's files as the archive lays them out: each under `folder`, in name order, at a
  *  fixed time, so one build always gives one archive. */
-export function createTapTapArchive(files: Record<string, Uint8Array>): Uint8Array {
+export function createTapTapArchive(files: Record<string, Uint8Array>, folder = TAPTAP_FOLDER): Uint8Array {
   const zippable: Zippable = {};
   for (const name of Object.keys(files).sort()) {
-    zippable[`${TAPTAP_FOLDER}/${name}`] = [files[name]!, { level: STORED.test(name) ? 0 : 6 }];
+    zippable[`${folder}/${name}`] = [files[name]!, { level: STORED.test(name) ? 0 : 6 }];
   }
   return zipSync(zippable, { mtime: new Date(1980, 0, 1) });
 }

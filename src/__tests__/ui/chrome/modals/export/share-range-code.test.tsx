@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 /** The share code a picture of a range carries is built from the range's map as it stands, words typed after the range included. */
 vi.mock('../../../../../ui/chrome/modals/review/use-map-review', () => ({ useMapReview: () => ({ result: { status: 'clear' }, pending: false, previewReady: true, revision: '0', check: async () => ({ status: 'clear' }), retry: vi.fn(), cancel: vi.fn() }) }));
-vi.mock('../../../../../editor/export/share-code', async (orig) => {
-  const actual = await orig<typeof import('../../../../../editor/export/share-code')>();
+vi.mock('../../../../../editor/export/picture/share-code', async (orig) => {
+  const actual = await orig<typeof import('../../../../../editor/export/picture/share-code')>();
   return {
     ...actual,
     createShareCodeBand: () => {
@@ -35,7 +35,7 @@ describe('share code of a range', () => {
     try {
       const state = world().state;
       setStoreState({ gridState: state, commandExecutor: createExecutor(state, createDefaultRegistry()), locale: 'en' });
-      useEditorStore.getState().setShareRange(rangeLabels(state.template, { x: 40, y: 40, width: 1, height: 1 })!);
+      useEditorStore.getState().setShareRange({ part: true, ...rangeLabels(state.template, { x: 40, y: 40, width: 1, height: 1 })! });
       useEditorStore.getState().openShare('friend');
       render(<ShareWindow />, { wrapper: W });
       await waitFor(() => expect(requested.length).toBeGreaterThan(0));

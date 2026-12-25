@@ -4,7 +4,7 @@
  */
 import { useEffect, type RefObject } from 'react';
 import type { GridState } from '../../core/model/types';
-import { viewportRect } from '../../platform/device/viewport-space';
+import { viewportRect } from '../../platform/device/viewport/viewport-space';
 import { useEditorStore } from '../../state/store';
 import { shownMap } from '../../state/map/map-stand-in';
 import { annotationInkScale } from '../../core/model/annotation/text-metrics';

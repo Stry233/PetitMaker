@@ -8,7 +8,6 @@ import { cssMotion, framerMotion } from '../../design/motion';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { CSSProperties } from 'react';
 import { AnimatePresence, motion, useReducedMotionConfig } from 'framer-motion';
-import { iconUrl } from '../../../assets/icon-urls';
 import { useT } from '../../../i18n/context';
 import { timedHint } from '../timed-hint';
 import type { ArrivalLine } from '../../../editor/opening/arrival';
@@ -27,9 +26,11 @@ import { usePlanetName } from '../../session/readings/use-planet-library';
 import { ARRIVAL_AIR, ARRIVAL_FOOT_VAR, ARRIVAL_ROW, ARRIVAL_ROW_VAR, ARRIVAL_TOAST_ROOM, arrivalTop, bandCentre, bandMaxWidth, fromChromePx, toastClearance, toastRow } from './toast-band';
 import { ARRIVAL_LEAD_KEY, arrivalLines } from './arrival-lines';
 import { PANEL_EDGE, PLATE, FRAME_INK, MUTED, SURFACE_SECONDARY } from '../../design/tokens';
-import { useInteractionProfiles, useLayoutShape, useTouchMode } from '../../design/input-mode';
+import { useLayoutShape, useTouchMode } from '../../design/input-mode';
+import { ActionButton } from '../../primitives/controls/ActionButton';
 import { useMorph } from '../../primitives/morph';
 import { pressCommand } from '../../../editor/commands/run';
+import { PlanetMark, planetShown, type PlanetShown } from '../modals/planet/PlanetMark';
 
 /** Seconds the final line remains visible. */
 const ARRIVAL_AFTER_S = 8;
@@ -211,8 +212,9 @@ function Eyebrow({ text, onCrossed }: { text: string; onCrossed: () => void }) {
  * glide (the live notice keys it by its line cycle; a figure passes a constant), and `paused`
  * holds the OK countdown still for a card that is a picture rather than a question.
  */
-export function ArrivalCard({ art, eyebrow, name, seq, paused, onOk, onSwitch, measureKey, compact = false }: {
-  art: string | undefined;
+export function ArrivalCard({ planet, eyebrow, name, seq, paused, onOk, onSwitch, measureKey, compact = false }: {
+  /** The planet the art draws, through the one planet mark; its name is the card's own line. */
+  planet: PlanetShown | undefined;
   eyebrow: string;
   name: string;
   seq: number;
@@ -252,7 +254,6 @@ export function ArrivalCard({ art, eyebrow, name, seq, paused, onOk, onSwitch, m
     setWordsW(Number.isFinite(computed) ? computed : el.offsetWidth);
   }, [measured]);
   const row = useSizeGlide<HTMLDivElement>({ change: measured, axis: 'width', motionId: 'notice.resize' });
-  const profiles = useInteractionProfiles();
   // A finger answers here, so touch mode draws each answer a fingertip tall and the notice's zoom
   // keeps it so on screen (`NoticeBar.tsx:useNoticeZoom`).
   const touchAnswer: CSSProperties = useTouchMode()
@@ -282,14 +283,7 @@ export function ArrivalCard({ art, eyebrow, name, seq, paused, onOk, onSwitch, m
         data-testid="arrival-row"
         style={row.gliding ? { ...rowBase, ...glidingStyle } : rowBase}
       >
-        {art && (
-          <img
-            src={art}
-            alt=""
-            draggable={false}
-            style={{ width: artSize, height: artSize, objectFit: 'contain', flex: 'none' }}
-          />
-        )}
+        {planet && <PlanetMark planet={planet} size={artSize} named={false} />}
         {/* Shrinks only at rest: mid-glide the words hold their settled width and the row clips. */}
         <span
           ref={words}
@@ -315,15 +309,13 @@ export function ArrivalCard({ art, eyebrow, name, seq, paused, onOk, onSwitch, m
         >
           {t('arrival.ok')}
         </TimedButton>
-        <motion.button
-          type="button"
-          {...profiles.action}
+        <ActionButton
           data-testid="arrival-switch"
           onClick={onSwitch}
           style={{ ...answer, background: SURFACE_SECONDARY, color: FRAME_INK }}
         >
           {t('arrival.switch')}
-        </motion.button>
+        </ActionButton>
       </span>
     </motion.div>
   );
@@ -378,8 +370,8 @@ export function ArrivalToast() {
     pressCommand('app.new');
   }, []);
 
-  const art = shown ? iconUrl(`planet-${shown.template.id}`) : undefined;
   const planetName = usePlanetName(shown?.template);
+  const planet = shown ? planetShown(shown.template, planetName) : undefined;
   // Resolved here rather than held on the arrival, so the words follow a locale changed while the
   // notice is standing.
   const line = lines[step - 1];
@@ -396,7 +388,7 @@ export function ArrivalToast() {
       <AnimatePresence onExitComplete={() => setInBand(false)}>
         {shown && (
           <ArrivalCard
-            art={art}
+            planet={planet}
             eyebrow={eyebrow}
             name={planetName}
             seq={shown.seq}

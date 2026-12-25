@@ -9,7 +9,6 @@ import { lockedObjectRule } from './locks/locked-object';
 import { elevationRangeRule } from './terrain/elevation-range';
 import { mountainFloatingRule, waterFloatingRule } from './terrain/floating-block';
 import { traitPlacementRule } from './placement/placement';
-import { doorGroundRule } from './placement/door-ground';
 import { placementOverlapRule } from './placement/placement-overlap';
 import { placementMaxCountRule } from './placement/placement-max-count';
 import { objectBlocksTerrainRule } from './placement/object-blocks-terrain';
@@ -26,7 +25,7 @@ import type { Repair } from './define';
 /**
  * Every rule in canonical registration order.
  *
- * Pre-command order: lock → elevation → floating → block → cut contact → trait placement → door ground → ground lock → zone → overlap → max-count → chunk → farm plots
+ * Pre-command order: lock → elevation → floating → block → cut contact → trait placement → ground lock → zone → overlap → max-count → chunk → farm plots
  * Post-stroke order: base-support → water-containment → waterfall-adjacent-uniformity → object-on-coating → crop on farmland
  *
  * Pre-command order sets the order of a refusal's errors, so locked-layer errors come first. Every
@@ -42,7 +41,6 @@ const ALL_RULES = [
   objectBlocksTerrainRule,
   cutContactRule,
   traitPlacementRule,
-  doorGroundRule,
   groundLockRule,
   zoneRestrictionRule,
   placementOverlapRule,

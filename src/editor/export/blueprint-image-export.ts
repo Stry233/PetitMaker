@@ -2,16 +2,20 @@
  * Blueprint share images from the library: the images a set of blueprints shares as, composed for a
  * preview or a press; and the press itself (the text check of every text the codes carry, the picture
  * check where the edition runs it, one responsibility notice, then one PNG, or one zip of every image's
- * PNG, and one toast). A single image of a set saves alone behind the same checks and notice. The
- * window keeps its choices, its busy state and the state of the text check and the notice, and passes
- * them in.
+ * PNG, and one toast, with a second naming the images of a set that failed their check and were left
+ * out). A single image of a set saves alone behind the same checks and notice. The window keeps its
+ * choices, its busy state and the state of the text check and the notice, and passes them in.
  */
+import type { Locale } from '../../core/model/locale';
 import type { MapTemplate } from '../../core/model/types';
 import type { TextField, TextPart } from '../../pipelines/moderation/facts';
 import { needsTextReview } from '../../pipelines/moderation/facts';
 import { BLUEPRINT_FILE_MAX_RECORDS, type BlueprintRecord } from '../../io/blueprint';
 import { blueprintTopView, staged as stageBlueprint } from '../../io/export/run/blueprint-thumbs';
-import { renderBlueprintImages, shownRecords, type BlueprintImage } from '../../io/export/run/blueprint-image';
+import { PictureFaultError } from '../../io/export/run/encode-picture';
+import {
+  blueprintImageSplit, renderBlueprintImages, shownRecords, type BlueprintImage, type BlueprintImageSplit, type MissingBlueprintImage,
+} from '../../io/export/run/blueprint-image';
 import { deviceCanvasLimits } from '../../io/export/large/canvas-limits';
 import { downloadBlob, exportFileName } from '../../io/export/download';
 import { pictureFileName, pictureZipRefusal, zipPictures } from '../../io/export/run/picture-zip';
@@ -19,14 +23,16 @@ import { MAX_ARCHIVE_BYTES } from '../../io/save/admission/limits';
 import type { BlueprintImageOptions } from '../../io/export/types';
 import { buildChecklist, type BuildChecklist } from '../../state/map/build-checklist';
 import { translate } from '../../i18n/context';
+import { joinList } from '../../i18n/locale-info';
 import { loadImage } from '../../platform/async/load-image';
 import { APP_VERSION } from '../../platform/build/build-info';
 import { SUPPORTS_DOWNLOADS } from '../../platform/build/edition';
 import { showToast } from '../../platform/channels/toast-bus';
 import { useEditorStore } from '../../state/store';
-import { blueprintsGoingOut, type BlueprintScope } from '../editing/blueprint';
+import { blueprintsGoingOut, countedFileParts, type BlueprintScope } from '../editing/blueprint';
 import { liveMapCheck } from '../review/edition-review';
 import { heldWords } from '../review/held-words';
+import { downloadedNotice, fileHeldBack } from './delivery/place-delivery';
 import { reviewRaster } from '../review/map-capture';
 import type { ReviewIssue, ReviewResult } from '../review/text-review';
 import type { MapReview } from '../review/map-review';
@@ -50,7 +56,11 @@ export interface BlueprintShareSet {
   records: readonly BlueprintRecord[];
   /** The set's name the header shows over several cards. */
   title: string;
+  /** The images that passed their check, each with its place in the set. */
   images: readonly BlueprintImage[];
+  /** The set's images that failed their check and are left out, which the window names over its
+   *  buttons while the set stands and the press names once more after it saved the others. */
+  missing: readonly MissingBlueprintImage[];
   /** The parts every file of the set is named with (`download.ts:exportFileName`). */
   fileParts: (string | number)[];
 }
@@ -135,27 +145,62 @@ function goingOut(request: BlueprintShareRequest) {
   const out = blueprintsGoingOut(request.which, true);
   return {
     library: out.records, records: shownRecords(out.records, request.options), title: shareTitle(request.which, out.name), fileParts: out.fileParts,
+    // No folder's and no blueprint's name stands for them, so their files are named by their number.
+    counted: out.name === null,
   };
 }
 
-/** Every image the blueprints `request` covers share as, composed and encoded but not downloaded, for
- *  the window to preview; null where there is nothing to share, no map is open or `signal` aborted. */
-export async function composeBlueprintShare(request: BlueprintShareRequest, signal?: AbortSignal): Promise<BlueprintShareSet | null> {
+/** How the blueprints `request` covers share out over images at its choices: the numbers to an image
+ *  the window's control offers, the one it shows as chosen and the images a composition makes
+ *  (`io/export/run/blueprint-image.ts:blueprintImageSplit`); null where there is nothing to share or no map is open. */
+export async function splitBlueprintShare(request: BlueprintShareRequest): Promise<BlueprintImageSplit | null> {
   const template = openTemplate();
-  const { library, records, title, fileParts } = goingOut(request);
+  const { library } = goingOut(request);
+  if (!template || library.length === 0) return null;
+  return blueprintImageSplit(library, request.options, { appVersion: APP_VERSION, createdAt: new Date().toISOString() }, template);
+}
+
+/** Every image the blueprints `request` covers share as, composed and encoded but not downloaded, for
+ *  the window to preview, shared out as `split` says where the caller already told the window of it;
+ *  null where there is nothing to share, no map is open or `signal` aborted. */
+export async function composeBlueprintShare(
+  request: BlueprintShareRequest, signal?: AbortSignal, split?: BlueprintImageSplit | null,
+): Promise<BlueprintShareSet | null> {
+  const template = openTemplate();
+  const { library, records, title, fileParts, counted } = goingOut(request);
   if (!template || records.length === 0) return null;
   const { locale } = useEditorStore.getState();
   const lockup = await loadBrandLockup(locale);
-  const images = await renderBlueprintImages({
+  const shared = split ?? await splitBlueprintShare(request);
+  if (!shared || signal?.aborted) return null;
+  const run = await renderBlueprintImages({
     // The image applies the anonymous choice itself.
     records: library,
     options: request.options, template, title, translate, locale,
     meta: { appVersion: APP_VERSION, createdAt: new Date().toISOString() },
     brand: brandInfo(locale, request.options, lockup, request.site),
-    limits: deviceCanvasLimits(),
+    limits: deviceCanvasLimits(), split: shared,
   }, signal);
-  if (!images || signal?.aborted) return null;
-  return { request, records, title, images, fileParts };
+  if (!run || signal?.aborted) return null;
+  // Files named by a number of blueprints count the ones they hold, which a set short of an image holds fewer of.
+  const held = run.images.reduce((n, image) => n + image.records.length, 0);
+  const named = counted && run.missing.length > 0 ? countedFileParts(held) : fileParts;
+  return { request, records, title, images: run.images, missing: run.missing, fileParts: named };
+}
+
+/** How many images `set` shares as, those left out among them. */
+export const sharedImages = (set: BlueprintShareSet): number => set.images.length + set.missing.length;
+
+/** What `set` is short of, as its copy names it: the numbers of the images left out, as their headers
+ *  and file names count them, and the names of the blueprints they hold, each joined as `locale`
+ *  writes a list, with the number of images the set shares as; null while every image stands. */
+export function setShortfall(set: BlueprintShareSet, locale: Locale): { which: string; total: number; names: string } | null {
+  if (set.missing.length === 0) return null;
+  return {
+    which: joinList(locale, set.missing.map(({ index }) => String(index + 1))),
+    total: sharedImages(set),
+    names: joinList(locale, set.missing.flatMap(({ records }) => records.map((r) => r.name))),
+  };
 }
 
 /** What each blueprint `which` names holds, in image order, counted as the map's build checklist counts
@@ -307,12 +352,16 @@ const composedFor = (set: BlueprintShareSet, request: BlueprintShareRequest): bo
   set.request.site === request.site && JSON.stringify(set.request.options) === JSON.stringify(request.options)
   && JSON.stringify(set.request.which) === JSON.stringify(request.which);
 
-/** Names the blueprints saved in `images` in one toast. */
-function announce(images: readonly BlueprintImage[], zipped: boolean): BlueprintShareOutcome {
+/** Names the blueprints saved in the images of `set` in one toast, and in a second the images it
+ *  leaves out, by the numbers their headers and file names count them with. */
+function announce(set: BlueprintShareSet, zipped: boolean): BlueprintShareOutcome {
+  const { images } = set;
   const blueprints = images.reduce((n, image) => n + image.records.length, 0);
-  showToast(zipped
+  showToast(downloadedNotice(zipped
     ? translate('toast.exported_blueprint_zip', { n: blueprints, images: translate('export.blueprint_images', { n: images.length }) })
-    : translate('toast.exported_blueprint_image', { n: blueprints }), 'info');
+    : translate('toast.exported_blueprint_image', { n: blueprints }), 'file'), 'info');
+  const short = setShortfall(set, useEditorStore.getState().locale);
+  if (short) showToast(translate('toast.export_images_left_out', { which: short.which, total: short.total }), 'error');
   return { status: 'done', images: images.length, blueprints };
 }
 
@@ -325,13 +374,13 @@ function announce(images: readonly BlueprintImage[], zipped: boolean): Blueprint
 export async function exportBlueprintImages(
   request: BlueprintShareRequest & { composed?: BlueprintShareSet | null }, hooks: BlueprintShareHooks,
 ): Promise<BlueprintShareOutcome> {
-  if (!SUPPORTS_DOWNLOADS) return { status: 'unavailable' };
+  if (!SUPPORTS_DOWNLOADS || fileHeldBack()) return { status: 'unavailable' };
   const { signal } = hooks;
   const template = openTemplate();
   const { records, title } = goingOut(request);
   if (!template || records.length === 0) return STOPPED;
   const reused = request.composed && composedFor(request.composed, request) ? request.composed : null;
-  const zipped = (reused?.images.length ?? records.length) > 1;
+  const zipped = (reused ? sharedImages(reused) : records.length) > 1;
   const step = pressMeter(checksMs(records) + (reused ? 0 : STEP_MS.compose) + (zipped ? STEP_MS.zip : 0), hooks.progress);
   const held = await cleared(records, title, template, hooks, step);
   if (held) return held;
@@ -347,10 +396,12 @@ export async function exportBlueprintImages(
     }
     step(0);
     const { images, fileParts } = set;
+    // A set of several images is a zip whatever passed, each picture under its own number in the set.
+    const several = sharedImages(set) > 1;
     const carriesCode = images.some((image) => image.carriesCode);
-    const pictures = images.map((image, i) => ({ name: pictureFileName(fileParts, i, images.length), blob: image.blob }));
+    const pictures = images.map((image) => ({ name: pictureFileName(fileParts, image.index, sharedImages(set)), blob: image.blob }));
     // Only images that carry a code are imported, so only their zip is held to what the import reads.
-    const refused = images.length > 1 && carriesCode ? pictureZipRefusal(pictures) : null;
+    const refused = several && carriesCode ? pictureZipRefusal(pictures) : null;
     if (refused) {
       showToast(refused === 'too-many'
         ? translate('blueprint.share_zip_too_many', { max: BLUEPRINT_FILE_MAX_RECORDS })
@@ -358,19 +409,19 @@ export async function exportBlueprintImages(
       return { status: 'failed' };
     }
     if (!await hooks.confirmNotice(carriesCode) || signal.aborted) return STOPPED;
-    if (images.length === 1) {
+    if (!several) {
       downloadBlob(images[0]!.blob, exportFileName(fileParts, 'png'));
-      return announce(images, false);
+      return announce(set, false);
     }
     step(STEP_MS.zip);
     const zip = await zipPictures(pictures);
     if (signal.aborted) return STOPPED;
     downloadBlob(zip, exportFileName(fileParts, 'zip'));
-    return announce(images, true);
+    return announce(set, true);
   } catch (e) {
     if (signal.aborted) return STOPPED;
     console.error('[export] blueprint images failed', e);
-    showToast(translate('toast.export_image_failed'), 'error');
+    showToast(translate(e instanceof PictureFaultError ? 'toast.export_image_unusable' : 'toast.export_image_failed'), 'error');
     return { status: 'failed' };
   }
 }

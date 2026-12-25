@@ -150,7 +150,10 @@ export class BodyOutlines3D {
       if (body === undefined) continue;
       let triangles: Float32Array;
       if (body) {
-        const geometry = body.geometry.index ? body.geometry.toNonIndexed() : body.geometry.clone();
+        // Only the positions are read, so only they are copied: a model's other arrays are released
+        // once uploaded, and a copy of the whole geometry would lay each out again.
+        const bare = new THREE.BufferGeometry().setAttribute('position', body.geometry.getAttribute('position')).setIndex(body.geometry.index);
+        const geometry = bare.index ? bare.toNonIndexed() : bare.clone();
         geometry.applyMatrix4(body.matrix);
         // What the ground hides is no part of the outline.
         triangles = new Float32Array(clipTrianglesAbove(geometry.getAttribute('position').array, floor));

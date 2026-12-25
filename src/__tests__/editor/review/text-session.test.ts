@@ -15,6 +15,7 @@ vi.mock('../../../editor/review/edition-review', async (load) => ({
 import { createReviewedTextSession, createTextReviewSession } from '../../../editor/review/text-session';
 import { TextReviewer, type ReviewResult, type TextPart } from '../../../editor/review/text-review';
 import { ReviewTooLong } from '../../../pipelines/moderation';
+import { REVIEW_TIME_LIMIT_MS } from '../../../pipelines/moderation/text-check';
 
 const title = (text: string): TextPart[] => [{ field: 'title', text }];
 const held = (text: string, more: { open?: boolean; composing?: boolean; committed?: boolean } = {}) => (
@@ -129,6 +130,111 @@ describe('a text review session', () => {
     answers[1]!.say({ allowed: true });
     await settle();
     expect(session.snapshot()).toMatchObject({ allowed: true, paused: false });
+  });
+
+  it('checks the watched text after a check of other words took the place of its wait', async () => {
+    const answers = answeredByHand();
+    const session = createTextReviewSession();
+    session.watch({ open: true, parts: [...title('Garden'), { field: 'footer', text: 'by the sea' }], composing: false });
+    const other = session.check(title('Garden'));
+    await settle();
+    expect(answers).toHaveLength(1);
+    answers[0]!.say({ allowed: true });
+    await other;
+    await vi.advanceTimersByTimeAsync(2000);
+    expect(answers).toHaveLength(2);
+    expect(session.snapshot().pending).toBe(true);
+    answers[1]!.say({ allowed: true });
+    await settle();
+    expect(session.snapshot()).toMatchObject({ pending: false, allowed: true });
+  });
+
+  it('runs a check of other words after the one on its way, where neither changes a field the other holds', async () => {
+    const answers = answeredByHand();
+    const session = createTextReviewSession();
+    const window = [...title('a garden'), { field: 'footer' as const, text: 'by me' }];
+    session.watch({ open: true, parts: window, composing: false });
+    const link = session.check(title('a garden'));
+    await settle();
+    session.retry();
+    const file = session.check(window);
+    await settle();
+    expect(answers).toHaveLength(1);
+    expect(answers[0]!.signal.aborted).toBe(false);
+    answers[0]!.say({ allowed: true });
+    await expect(link).resolves.toEqual({ allowed: true });
+    await settle();
+    expect(answers).toHaveLength(2);
+    answers[1]!.say({ allowed: true });
+    await expect(file).resolves.toEqual({ allowed: true });
+    await settle();
+    expect(session.snapshot()).toMatchObject({ pending: false, allowed: true });
+  });
+
+  it('starts a check of other words once the one on its way has had the check\'s time limit', async () => {
+    const answers = answeredByHand();
+    const session = createTextReviewSession(4);
+    void session.check(title('a garden')).catch(() => undefined);
+    const file = session.check([...title('a garden'), { field: 'footer', text: 'by me' }]);
+    await settle();
+    expect(answers).toHaveLength(1);
+    await vi.advanceTimersByTimeAsync(REVIEW_TIME_LIMIT_MS - 1);
+    expect(answers).toHaveLength(1);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(answers).toHaveLength(2);
+    answers[1]!.say({ allowed: true });
+    await expect(file).resolves.toEqual({ allowed: true });
+  });
+
+  it('times each check ahead from when it began, so a third check never starts while the second runs within its limit', async () => {
+    const answers = answeredByHand();
+    const session = createTextReviewSession(4);
+    void session.check(title('a garden')).catch(() => undefined);
+    await vi.advanceTimersByTimeAsync(5_000);
+    void session.check([...title('a garden'), { field: 'footer', text: 'by me' }]).catch(() => undefined);
+    await vi.advanceTimersByTimeAsync(5_000);
+    void session.check([...title('a garden'), { field: 'description', text: 'by the sea' }]).catch(() => undefined);
+    await vi.advanceTimersByTimeAsync(REVIEW_TIME_LIMIT_MS - 10_000);
+    expect(answers).toHaveLength(2);
+    await vi.advanceTimersByTimeAsync(REVIEW_TIME_LIMIT_MS - 1);
+    expect(answers).toHaveLength(2);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(answers).toHaveLength(3);
+    session.release();
+  });
+
+  it('lets go of a check waiting behind another as soon as the surface stops its checks', async () => {
+    answeredByHand();
+    const session = createTextReviewSession(4);
+    void session.check(title('a garden')).catch(() => undefined);
+    const file = session.check([...title('a garden'), { field: 'footer', text: 'by me' }]).then(() => 'answered', () => 'stopped');
+    await settle();
+    session.cancel();
+    await settle();
+    await expect(file).resolves.toBe('stopped');
+  });
+
+  it('keeps one result where a surface checks one set of words, so going back to a refused text checks it again', async () => {
+    mocks.reviewText.mockImplementation(async (parts: TextPart[]) => (
+      parts[0]!.text === 'bad' ? { allowed: false, reason: 'content', fields: ['title'] } : { allowed: true }));
+    const session = createTextReviewSession();
+    for (const text of ['bad', 'good', 'bad']) await session.check(title(text));
+    expect(mocks.reviewText).toHaveBeenCalledTimes(3);
+    const several = createTextReviewSession(4);
+    for (const text of ['bad', 'good', 'bad']) await several.check(title(text));
+    expect(mocks.reviewText).toHaveBeenCalledTimes(5);
+  });
+
+  it('stops a check on its way for a newer check of the same field', async () => {
+    const answers = answeredByHand();
+    const session = createTextReviewSession();
+    const older = session.check(title('a garden'));
+    await settle();
+    void session.check(title('a garden by the sea'));
+    await settle();
+    expect(answers[0]!.signal.aborted).toBe(true);
+    expect(answers).toHaveLength(2);
+    void older;
   });
 
   it('pauses a text whose wait was stopped before its check began', async () => {

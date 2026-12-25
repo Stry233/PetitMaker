@@ -20,6 +20,7 @@ import { pt, unique, type Side } from '../sides';
 import type { KitContext } from '../context';
 import { createCheck } from './check';
 import { createRelief } from './relief';
+import { SCRIPT_LOOK_ATTACHED } from '../../../core/loop/request/nudges';
 
 export interface Entry { side: Side; rect: Rect; wide: number; paving: string }
 
@@ -210,7 +211,7 @@ export function createReading(ctx: KitContext) {
     const said = result.image ? result.content.replace(/ view_map layer "ground" shows[^.]*\./, '') : result.content;
     return new Outcome({
       ok: !result.isError, picture: result.image !== undefined, falls,
-      text: `view ${r.toString()}${layer ? ` ${layer}` : ''}: ${result.image ? 'picture attached to this result. ' : ''}${said}`,
+      text: `view ${r.toString()}${layer ? ` ${layer}` : ''}: ${result.image ? `${SCRIPT_LOOK_ATTACHED} ` : ''}${said}`,
     });
   }
 

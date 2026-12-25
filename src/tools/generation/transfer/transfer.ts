@@ -179,6 +179,8 @@ export function buildTransfer(source: GridState, target: MapTemplate): BuiltTran
   // generation recipe does not: it named a map on another template, and this one no longer replays
   // from it.
   if (source.notes) dest.notes = { ...source.notes };
+  // The design notes the map was opened with are the build's too.
+  if (source.designNotes) dest.designNotes = source.designNotes;
   const notes = carriedNotes(source.annotations, offset, target);
   if (notes.annotations) dest.annotations = notes.annotations;
 

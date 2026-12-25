@@ -108,6 +108,12 @@ export const standsOn = (item: CatalogItem | undefined | null, surface: Standing
  *  undefined for an item that is no table. */
 export const tableTopHeight = (item: CatalogItem | undefined | null): number | undefined => findTrait(item, 'tableTop')?.height;
 
+/** The part of a table's footprint that is its top where the top is not all of it (`tableTop.over`), in
+ *  cells from the footprint's top-left corner at rotation 0; undefined for a top over the whole footprint
+ *  and for an item that is no table. */
+export const tableTopPart = (item: CatalogItem | undefined | null): { x: number; y: number; w: number; h: number } | undefined =>
+  findTrait(item, 'tableTop')?.over;
+
 /** Whether the item is a table, whose top other items may stand on; false for a missing item. */
 export const isTable = (item: CatalogItem | undefined | null): boolean => !!item && hasTrait(item, 'tableTop');
 
@@ -168,6 +174,10 @@ export const standsOnCoating = (item: CatalogItem | undefined | null, coating: C
 /** Coatings replace only their own layer; omitted layer is ordinary pavement. */
 export const coatingLayer = (item: CatalogItem | undefined | null): number => findTrait(item, 'surfaceCoating')?.layer ?? 0;
 export const isSurfacePrint = (item: CatalogItem | undefined | null): boolean => isCoatingItem(item) && coatingLayer(item) > 0;
+
+/** Whether tiles of the coating hold no corner cut, since the surface draws every tile whole
+ *  (`surfaceCoating.uncut`); false for a missing item. */
+export const staysUncut = (item: CatalogItem | undefined | null): boolean => findTrait(item, 'surfaceCoating')?.uncut === true;
 
 /** Repainting replaces its own layer; compatible solids preserve the coatings beneath them. Farmland
  *  gives way only to another coating: any other solid is refused on it (V-FARM-01), never laid over it. */

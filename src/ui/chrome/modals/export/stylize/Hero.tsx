@@ -3,6 +3,7 @@
  * model list is read off the key (`use-stylize-connection.ts`); every row stands from the first frame
  * and Start creating stays disabled rather than absent, so a refusal never moves a control.
  */
+import { SHARES_ORIGIN } from '../../../../../platform/build/edition';
 import { cursors, font, radii, UNAVAILABLE, shadows } from '../../../../design/styles';
 import { useEffect, useRef, useState, type CSSProperties, type MouseEvent as ReactMouseEvent, type ReactNode } from 'react';
 import { AnimatePresence, motion, useAnimationControls, useMotionValue, useReducedMotionConfig, useSpring, useTransform, type MotionValue } from 'framer-motion';
@@ -20,7 +21,7 @@ import { amplitude, framerMotion, staggerDelay } from '../../../../design/motion
 
 import type { StylizeConnection } from './use-stylize-connection';
 import { visualRect } from '../../../../design/visual-rect';
-import { clientPoint } from '../../../../../platform/device/viewport-space';
+import { clientPoint } from '../../../../../platform/device/viewport/viewport-space';
 import { useInteractionProfiles } from '../../../../design/input-mode';
 import { STACKED_PREVIEW_HEIGHT, useWindowColumns } from '../../use-window-columns';
 import { WindowBody } from '../../../../primitives/window/Window';
@@ -288,7 +289,7 @@ export function Hero({ conn, onStart, onDismiss }: {
       </Row>
 
       <Row index={4}>
-        <span style={{ ...roleFont('caption'), color: skin.muted, lineHeight: 1.4 }}>{t('stylize.disclosure')}</span>
+        <span style={{ ...roleFont('caption'), color: skin.muted, lineHeight: 1.4 }}>{t(SHARES_ORIGIN ? 'stylize.disclosure_visit' : 'stylize.disclosure')}</span>
       </Row>
     </>
   );

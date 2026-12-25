@@ -25,6 +25,7 @@ import { planetFixture } from '../../_support/planet';
 import { builtMap } from '../../spec/files/_files';
 import { setToastPresenter, type ToastAction } from '../../../platform/channels/toast-bus';
 import { translations } from '../../_support/locale-tables';
+import { slotSink } from '../../_support/slot-sink';
 
 let stops: (() => void)[] = [];
 const install = (): void => { stops.push(installEditorSession({ frameFlashMs: 0 })); };
@@ -36,7 +37,7 @@ const settle = (): void => { vi.advanceTimersByTime(AUTOSAVE_DEBOUNCE_MS); };
 /** A session an earlier visit left in this browser: a built map, autosaved with `camera`. */
 function waitingSession(camera?: PersistedCamera): string {
   const w = builtMap();
-  createAutosave({ camera: () => camera, history: () => undefined }).schedule(w.state);
+  createAutosave({ sink: slotSink, camera: () => camera, history: () => undefined }).schedule(w.state);
   settle();
   return stored()!;
 }
@@ -89,7 +90,7 @@ describe('installEditorSession autosave triggers', () => {
       act(() => store().setMapNotes({ title: 'Garden' }));
       settle();
       expect(said.map((toast) => toast.text)).toEqual([translations.en['autosave.fault_full']]);
-      expect(said[0]!.action?.label).toBe(translations.en['menu.export']);
+      expect(said[0]!.action).toMatchObject({ label: translations.en['menu.export'], shelf: true });
       said[0]!.action!.run();
       expect(store().modals.share).toBe(true);
 

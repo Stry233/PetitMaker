@@ -10,6 +10,7 @@ import { makeToolDeps } from '../../../agent/exec/tool-deps';
 import { createExecutor } from '../../../agent/exec/executor';
 import { describeToolSubject } from '../../../agent/tools/describe';
 import { ALL_COMMANDS, listCommands, runCommand } from '../../../editor/commands/run';
+import { handFileIn, takeFileOut } from '../../../editor/live/handed-file';
 import { blueprintFolderName, blueprintFolders, shownBlueprints } from '../../../editor/editing/blueprint';
 import { newMap } from '../../../editor/operations';
 import { __resetArrivals, subscribeArrival, type Arrival } from '../../../editor/opening/arrival';
@@ -170,6 +171,30 @@ describe('the blueprint library by command', () => {
     }
     expect(accepting.exportNotice).toHaveBeenCalledTimes(2);
     expect(download.downloadJSON).not.toHaveBeenCalled();
+  });
+
+  spec('ASST-138', 'blueprints go out to a caller beside the call only once the notice is accepted, and a file of them comes back into the library as the import adds it', async () => {
+    const noticed = (accepted: boolean) => ({ toggleMenu: () => {}, exportNotice: vi.fn(async () => accepted) });
+    const body: BlueprintRecord['body'] = { w: 1, h: 1, cells: [null, null, null, null], objects: [{ catalogId: 'path-blue-board', x: 0, y: 0, rotation: 0, rise: 0 }] };
+    await lib().save({ ...record('a', 'Harbour', 'Docks', 4), body });
+    await lib().save({ ...record('d', 'Pier', 'Docks', 1), body });
+    takeFileOut();
+    expect(await runCommand('files.export_blueprints', { folder: 'Docks' }, noticed(false))).toMatchObject({ ok: false });
+    expect(takeFileOut(), 'nothing handed out past a declined notice').toBeNull();
+    expect(await runCommand('files.export_blueprints', { folder: 'Docks' }, noticed(true))).toMatchObject({ ok: true });
+    const file = takeFileOut()!;
+    expect((JSON.parse(file) as { records: { name: string }[] }).records.map((r) => r.name)).toEqual(['Harbour', 'Pier']);
+    expect(download.downloadJSON, 'no download in the page').not.toHaveBeenCalled();
+
+    // Taken back in after they were deleted: the file's blueprints return to their folder.
+    await ran('blueprints.remove', { ids: 'a,d' });
+    expect(lib().records().filter((r) => r.folder === 'Docks')).toEqual([]);
+    await refused('files.import_blueprints', {});
+    handFileIn('{"not":"blueprints"}');
+    await refused('files.import_blueprints', {});
+    handFileIn(file);
+    expect(await ran('files.import_blueprints')).toContain('2 blueprints');
+    expect(lib().records().filter((r) => r.folder === 'Docks').map((r) => r.name).sort()).toEqual(['Harbour', 'Pier']);
   });
 
   spec('ASST-34', 'a folder is created and opened as New folder does, numbered where its name is shown, and a blank or refused name makes none', async () => {

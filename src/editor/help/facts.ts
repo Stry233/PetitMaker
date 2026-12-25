@@ -10,7 +10,7 @@
 import { illustrationProviderName, providerName } from '../../i18n/terms/providers';
 import type { HelpFactsOf } from './page-schema';
 import { NOTE_LIMITS } from '../../core/model/notes';
-import { PLANET_PROFILE, CHUNK_LOAD_LIMIT, FARM_PLOTS, farmPlotsAt, ELEVATION_MAX, BASE_SUPPORT, DOOR, LANDMARKS, layerNumber, type LayerNumber } from '../../core/game/profile';
+import { PLANET_PROFILE, CHUNK_LOAD_LIMIT, FARM_PLOTS, farmPlotsAt, ELEVATION_MAX, BASE_SUPPORT, LANDMARKS, layerNumber, type LayerNumber } from '../../core/game/profile';
 import { hasGate } from '../../state/objects/object-geometry';
 import { ANNOTATION_COLORS } from '../../config/annotation-palette';
 import { getAllItems, getCatalogItem, getPlaceableByRole, getPlaceableWhere, itemRole } from '../../state/catalog/catalog';
@@ -168,8 +168,6 @@ function ownFacts(locale: Locale): HelpFacts {
     bridgeMax: span.max,
     treeGapCells: cells(spacing.radius, locale),
     houseGapCells: cells(houseGap, locale),
-    doorDrop: formatNumber(locale, DOOR.dropDepth),
-    doorRise: formatNumber(locale, DOOR.riseDepth),
     sandFacilities: joinList(locale, sandNonHouses.map((item) => localizedName(item.name, locale))),
     roadCount: roads.length,
     plantableRoads: joinList(locale, roads.filter((road) => hasTrait(road, 'plantable')).map((road) => localizedName(road.name, locale))),

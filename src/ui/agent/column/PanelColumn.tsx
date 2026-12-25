@@ -6,10 +6,11 @@
 import { memo, useCallback, useEffect, useMemo, useState, useSyncExternalStore, type CSSProperties, type ReactNode, type Ref } from 'react';
 import { AnimatePresence } from 'framer-motion';
 import {
-  helperOf, PROVIDER_SIGN_INS, type AskRecord, type OpRow, type ProviderId, type RepairAct,
+  composerRoute, helperOf, PROVIDER_SIGN_INS, type AskRecord, type OpRow, type ProviderId, type RepairAct,
 } from '../../../agent/panel';
 import {
-  answerStandingGate, clearJobs, gateCellCount, jobsByMap, liveHandSteps, outsideLink, recallNote, runRepair, takeBackJob, takeBackTo,
+  answerStandingGate, clearJobs, gateCellCount, jobsByMap, liveHandSteps, modelReadsPictures, ORDER_PICTURE_ACCEPT, ORDER_PICTURE_MAX_MB, ORDER_PICTURES_MAX,
+  outsideLink, pictureFromFile, pictureOfView, recallNote, runRepair, takeBackJob, takeBackTo,
 } from '../../../agent/panel-runtime';
 import {
   connectionReady, connectionStamp, helperViews, isConnected, panelView, runnerSettings, useAgentConnection, useAgentSession,
@@ -28,6 +29,7 @@ import { answersWaiting } from '../derive/request';
 import { answersCellHeight } from '../foot/metrics';
 import { askingHeight, holdingHeight } from '../panel-window';
 import { usePanelRegion } from './use-panel-region';
+import { useOrderPicture, type PictureMaker } from './use-order-picture';
 import { usePanelRunner } from './use-panel-runner';
 import { useUndoDepth } from '../../session/readings/use-undo-depth';
 import { useCharacterChannel } from '../character/intent';
@@ -51,6 +53,11 @@ interface PanelColumnProps {
   /** Whether the panel should follow the frame's veil transition. */
   veiled?: boolean;
 }
+
+/** The harness's making of an order's picture, as the picture hook is handed it. */
+const PICTURES: PictureMaker = {
+  accept: ORDER_PICTURE_ACCEPT, maxMb: ORDER_PICTURE_MAX_MB, max: ORDER_PICTURES_MAX, fromFile: pictureFromFile, ofView: pictureOfView,
+};
 
 /** The sign-in a held key can be replaced by, with when it was issued if it came from one. */
 function signInOf(provider: ProviderId, at: number | undefined): { provider: ProviderId; at?: number } {
@@ -88,7 +95,15 @@ function PanelColumn({ open, hosted = false, veiled = false }: PanelColumnProps)
 
   const armed = runnerSettings(settings);
   const runner = usePanelRunner(armed, model, connected);
-  const send = useCallback((text: string) => { runner?.send(text); }, [runner]);
+  // A picture is offered where the connected model takes one, and goes with an order alone.
+  const picture = useOrderPicture(connected && modelReadsPictures(armed, model), PICTURES, t);
+  const { held: heldPicture, clear: clearPicture } = picture;
+  const ordering = composerRoute(view.phase) === 'order';
+  // The picture leaves the field only once an order went with it: words that came back unsent keep it there.
+  const send = useCallback((text: string) => {
+    const pictures = ordering ? heldPicture : undefined;
+    if (runner?.send(text, pictures) && pictures) clearPicture();
+  }, [runner, ordering, heldPicture, clearPicture]);
   const stop = useCallback(() => { runner?.stop(); }, [runner]);
   const end = useCallback(() => { runner?.end(); }, [runner]);
   const resume = useCallback(() => { runner?.resume(); }, [runner]);
@@ -213,6 +228,7 @@ function PanelColumn({ open, hosted = false, veiled = false }: PanelColumnProps)
               ...(unknownMap.size > 0 ? { unknownMap } : {}),
             }}
             region={{ ...panelRegion.region, ...(gateCells !== undefined ? { gateCells } : {}) }}
+            attach={picture.attach}
             dock={{
               pinned: placement.pinned,
               edge: placement.edge,

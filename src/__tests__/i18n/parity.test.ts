@@ -99,20 +99,4 @@ describe('i18n locale parity', () => {
     }
   });
 
-  it('the image export note says in every locale that embedding will not reliably remove the map', () => {
-    const CAVEAT_SUBSTRING: Record<Locale, string> = {
-      en: 'will not reliably remove',
-      zh: '未必能移除',
-      ja: '取り除けるとは限りません',
-      ko: '확실히 제거되지는 않습니다',
-      ru: 'не гарантируют удаление',
-      id: 'belum tentu menghilangkan',
-      th: 'อาจไม่สามารถลบ',
-      fr: 'ne supprime pas forcément',
-      vi: 'không đảm bảo loại bỏ',
-    };
-    for (const loc of LOCALES) {
-      expect(translations[loc]['export.importable_sub'], `${loc} caveat`).toContain(CAVEAT_SUBSTRING[loc]);
-    }
-  });
 });

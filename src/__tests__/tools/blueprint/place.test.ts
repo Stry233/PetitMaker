@@ -6,13 +6,16 @@ import { ELEVATION_MAX } from '../../../core/game/profile';
 import { trimRoadCommand, trimTerrainCommand } from '../../../core/model/command-build';
 import { isBuildableZone } from '../../../core/game/zones';
 import { isLegalMap } from '../../../rules/legality';
+import { CORNER_POS } from '../../../core/model/corners';
+import { roadCellShape, roadCutOnMap } from '../../../core/domain/edge-cut/road-cut-states';
+import { roadLookup } from '../../../state/objects/object-index';
 import { getCatalogItem } from '../../../state/catalog/catalog';
 import type { MacroCoord, PlacedObject, TerrainCell } from '../../../core/model/types';
 import { getPlacedObjectSize } from '../../../state/objects/object-geometry';
 import { rect, TerrainType, world, type SpecWorld } from '../../spec/_world';
 import { placeItem, plateau } from '../../spec/editing/_editing';
 
-const ROAD = 'path-blue-board';
+const ROAD = 'path-overgrown-dirt';
 const STALL = 'other-medium-trading-rack';
 const RAMP = 'ramp-grassy';
 const TREE = 'tree-apple';
@@ -260,15 +263,27 @@ describe('placeBlueprint', () => {
     // A block whose south-west corner is rounded toward the body's plateau, one row above it.
     expect(w.stroke(rect(shift(at, 3, 0), 2, 2), TerrainType.Mountain, 1).ok).toBe(true);
     expect(w.sandbox.execute(trimTerrainCommand(at.x + 3, at.y + 1, ['square', 'square', 'fan', 'square'])).success).toBe(true);
-    // A lone road with its east corners cut, west of the body's plateau, and one beside the body's road.
+    // Two road ends joined on their south with the upper left corner cut round: one west of the body's
+    // plateau, one beside the body's road, which makes it a corner tile whose outer corner that is.
     const road = put(w, ROAD, shift(at, 0, 4));
+    put(w, ROAD, shift(at, 0, 5));
     const other = put(w, ROAD, shift(at, 1, 10));
-    expect(w.sandbox.execute(trimRoadCommand(other, other.position.x, other.position.y, ['square', 'fan', 'square', 'fan'])).success).toBe(true);
-    expect(w.sandbox.execute(trimRoadCommand(road, road.position.x, road.position.y, ['square', 'fan', 'square', 'fan'])).success).toBe(true);
+    put(w, ROAD, shift(at, 1, 11));
+    for (const end of [road, other]) {
+      expect(w.sandbox.execute(trimRoadCommand(end, end.position.x, end.position.y, ['square', 'square', 'square', 'fan'])).success).toBe(true);
+    }
+    const shown = (id: string): string => {
+      const shape = roadCellShape(roadLookup(w.state), w.object(id)!);
+      const cut = roadCutOnMap(shape.state, shape.conn);
+      return cut ? `${CORNER_POS[cut.corner]} ${cut.kind}` : 'whole';
+    };
+    expect([shown(road.id), shown(other.id)]).toEqual(['TL round', 'TL round']);
     const before = existing(w);
 
     placeBlueprint(w.sandbox.door(), body, { at, quarters: 0 });
-    for (const o of before.objects) expect(w.object(o.id), o.catalogId).toEqual(o);
+    // A road's stored corners are markers in the frame of its joined side, so the cut is compared as it shows.
+    for (const o of before.objects) expect({ ...w.object(o.id), corners: undefined }, o.catalogId).toEqual({ ...o, corners: undefined });
+    expect([shown(road.id), shown(other.id)]).toEqual(['TL round', 'TL round']);
     for (const [key, t] of before.terrain) expect(existing(w).terrain.get(key), key).toEqual(t);
     expect(isLegalMap(w.state, w.sandbox.kit.registry)).toBe(true);
   });

@@ -70,6 +70,9 @@ export interface EngineSlice {
   /** Writes the title and description onto the live map as typed, within the limits; blank fields
    *  clear the record. */
   setMapNotes: (notes: MapNotes) => void;
+  /** Takes the design notes the map was opened with off the live map, for good; it counts as a
+   *  change of the map's notes (`mapNotesEpoch`), so the map is saved without them. */
+  removeDesignNotes: () => void;
   initMap: (template: MapTemplate, registry: RuleDispatcher) => void;
   loadMap: (state: GridState, registry: RuleDispatcher) => void;
   /** Reinstates a parked map with its own executor, selection, layer state and annotation lanes; constructs nothing. */
@@ -137,11 +140,11 @@ export function selectionAside(read: () => BlockRef[], restore: (refs: BlockRef[
   };
 }
 
-/** Whether the map holds edits made since its last export: the undo depth moved past the mark
- *  `markExported` set (`exportedAt`), or there are edits and no export yet. */
+/** Whether the map is not as it was last exported: the undo depth is off the mark `markExported`
+ *  set (`exportedAt`), or the map was never exported since it opened. A caller asks the map's
+ *  content whether that leaves anything to lose. */
 export function hasUnsavedEdits(undoDepth: number | undefined, exportedAt: number | null): boolean {
-  const depth = undoDepth ?? 0;
-  return depth > 0 && depth !== exportedAt;
+  return (undoDepth ?? 0) !== exportedAt;
 }
 
 /** What every map swap resets: every map-owned transient (`mapSessionReset`), with the bump that
@@ -218,6 +221,13 @@ export const createEngineSlice: StateCreator<EngineSlice & Deps, [], [], EngineS
       set({ gridState, mapNotesEpoch: get().mapNotesEpoch + 1 });
     },
 
+    removeDesignNotes: () => {
+      const gridState = get().gridState;
+      if (!gridState?.designNotes) return;
+      delete gridState.designNotes;
+      set({ gridState, mapNotesEpoch: get().mapNotesEpoch + 1 });
+    },
+
     initMap: (template, registry) => get().loadMap(createGridState(template), registry),
 
     loadMap: (gridState, registry) => {
@@ -235,7 +245,8 @@ export const createEngineSlice: StateCreator<EngineSlice & Deps, [], [], EngineS
       const { eventBus } = get();
       const swapped = swappedSession(get());
       const executor = createExecutor(gridState, registry, eventBus);
-      set({ gridState, commandExecutor: executor, loadLimitNotice: overloaded, planetLevel, farmLimitNotice: pastLevel, ...swapped });
+      // The export mark is the map's that was open: a map just opened has none.
+      set({ gridState, commandExecutor: executor, exportedAt: null, loadLimitNotice: overloaded, planetLevel, farmLimitNotice: pastLevel, ...swapped });
     },
 
     // The parked map keeps its own policy: the planet session offers no load switch.
@@ -247,6 +258,7 @@ export const createEngineSlice: StateCreator<EngineSlice & Deps, [], [], EngineS
         ...swapped,
         selection: parked.selection,
         regions: parked.regions,
+        exportedAt: parked.exportedAt ?? null,
         ...parkedFields(parked),
       });
     },

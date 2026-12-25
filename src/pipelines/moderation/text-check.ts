@@ -3,5 +3,5 @@
 export {
   type ReviewProgress, type ReviewResult, type TextPart,
 } from './text/policy';
-export { ReviewTooLong, ReviewWorkerLease, reviewText } from './text/run/reviewer';
+export { REVIEW_TIME_LIMIT_MS, ReviewTooLong, ReviewWorkerLease, reviewText } from './text/run/reviewer';
 export { createBackgroundReview } from './text/run/background-review';

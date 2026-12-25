@@ -17,7 +17,7 @@ import { traitPlacementRule } from './placement/placement';
 import { getCatalogItem } from '../state/catalog/catalog';
 import { objectRect } from '../state/objects/object-geometry';
 import { entriesCovering, getObjectIndex } from '../state/objects/object-index';
-import { viewWithout } from '../state/objects/view-without';
+import { readingWithout } from '../state/objects/view-without';
 
 /** The map rects of the cells `v` names as evidence, on the grid it names them on. */
 export function evidenceBoxes(v: ValidationError): Rect[] {
@@ -110,7 +110,8 @@ export function standingViolations(state: GridState, rules: RuleDispatcher, ids:
     const over = item && isCoating(item)
       ? entriesCovering(index, r).filter((e) => !e.coating && e.obj.id !== id && rectsOverlap(e.rect, r)).map((e) => e.obj)
       : [];
-    const probe = over.length > 0 ? viewWithout(state, over) : state;
+    // Nothing here writes `state`, so the probe reads through to its objects rather than copying them.
+    const probe = over.length > 0 ? readingWithout(state, over) : state;
     // Judged where it stands as the rules judge an object re-described in place: lifted by its own
     // stroke, so it is no overlap with itself and its load is credited as a move's. A standing object
     // resolves to itself, so one the resolve step snaps elsewhere (a ramp or bridge whose site no

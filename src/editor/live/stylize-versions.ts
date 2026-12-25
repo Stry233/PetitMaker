@@ -1,11 +1,13 @@
 // The session's illustration takes, never persisted. A map edit retires every take captured before
-// it; React observes the store through useSyncExternalStore. The studio's jobs mint takes, and a take
+// it, and so does another map in the store's place, since a take is a picture of the map it was made
+// from; React observes the store through useSyncExternalStore. The studio's jobs mint takes, and a take
 // is chosen or retired through its command (`editor/commands/export.ts`).
 import type { EventBus } from '../../core/commands/event-bus';
 import type { EditorEvents } from '../../state/editing/events';
 import { onMapEdited } from '../../core/commands/map-edits';
 import type { NeuralWait, StylizeDirection } from '../../pipelines/stylize';
 import { createSignal } from '../../core/base/signal';
+import { useEditorStore } from '../../state/store';
 
 /** What produced a version's pixels. `model` covers provider and on-device neural output and
  *  receives the AI disclosure when composed; `proc` is drawn by a non-neural local procedure. */
@@ -130,9 +132,13 @@ export const versionStore = {
     return mapEdit;
   },
   bindMapEvents(bus: EventBus<EditorEvents>): () => void {
-    return onMapEdited(bus, () => {
+    const retire = (): void => {
       mapEdit += 1;
       invalidateStale();
-    });
+    };
+    const offEdits = onMapEdited(bus, retire);
+    // Installing a map emits no edit: the store holds another map, or a parked one given back.
+    const offInstalls = useEditorStore.subscribe((next, previous) => { if (next.gridState !== previous.gridState) retire(); });
+    return () => { offEdits(); offInstalls(); };
   },
 };

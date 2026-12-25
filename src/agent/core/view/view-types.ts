@@ -1,7 +1,7 @@
 /** The panel's view of the session log: the types `deriveView` folds the log into. */
 import type { CellBox, ToolFacts } from '../tool-facts';
 import type {
-  ErrorClass, GateOption, GateScope, JobOutcome, OrderRegion, PlanStage, ToolResultDetail,
+  ErrorClass, GateOption, GateScope, JobOutcome, OrderPicture, OrderRegion, PlanStage, ToolResultDetail,
 } from '../types';
 import type { FailedOn, JobStopCause, NestedCallRef, SkillRef } from '../types';
 import { PHASE_TRAITS, type JobHold, type OpenGate, type SessionPhase } from '../phase/session-phase';
@@ -85,8 +85,19 @@ export interface AskRecord {
   offersRest?: true;
 }
 
+/** A picture the user gave with an order, as the page still holds it. */
+export interface GivenPicture { from: OrderPicture['from']; src: string }
+
 export interface JobView {
   orderSeq: number; orderText: string;
+  /** The pictures the user gave with the order, while the page holds them: none after a reload, and
+   *  none on an order the app's own check refused. */
+  pictures?: readonly GivenPicture[];
+  /** The job stopped sending its order's pictures: a provider refused a request for its `size`, or the
+   *  device's `check` did not pass one a continued job would have sent, which then leaves the record. */
+  picturesUnsent?: 'size' | 'check';
+  /** How many pictures the order was given, which a stored record keeps as well. */
+  picturesGiven?: number;
   /** Timestamp used by the history record. */
   orderAt: number;
   /** Template ID stamped on the order. Missing IDs cannot pass the rollback map guard. */
@@ -95,6 +106,8 @@ export interface JobView {
   region?: OrderRegion;
   /** On a job a caller outside the app worked: the name that caller gave itself. No user typed its order. */
   outside?: string;
+  /** The job came with a map file: it ran in another browser, and no entry of the open map's history is its own. */
+  carried?: true;
   plan?: { stages: PlanStage[]; currentIndex: number; doneCount: number; revision: number };
   /** Every ask this job made, in the order it made them, each carrying its verdict once answered. */
   asks: AskRecord[];

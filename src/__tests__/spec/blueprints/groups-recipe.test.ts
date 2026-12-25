@@ -18,6 +18,7 @@ import { standingBody, turnBody, type BlueprintBody } from '../../../tools/bluep
 import type { BlueprintRecord } from '../../../io/blueprint';
 import { TerrainType } from '../_world';
 import { blueprintEditor, open, ROAD, roads, scene, shift } from './_blueprints';
+import { slotSink } from '../../_support/slot-sink';
 
 blueprintEditor();
 const s = () => useEditorStore.getState();
@@ -171,7 +172,7 @@ spec('BLUE-07', 'a map file and the autosave keep what a group still has to lay,
   expect(holds(s().gridState!)).toEqual({ objects: 2, cells: 9 });
 
   // Resumed from the autosave.
-  const autosave = createAutosave({ camera: () => undefined, history: () => undefined });
+  const autosave = createAutosave({ sink: slotSink, camera: () => undefined, history: () => undefined });
   autosave.schedule(sc.w.state);
   autosave.flush();
   const offer = readRestorableAutosave();
