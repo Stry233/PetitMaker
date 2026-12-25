@@ -1,0 +1,151 @@
+# Pull requests and manual dispatch smoke-test linux/amd64 and linux/arm64 images on native
+# runners; source checks run in public-ci.yml. Container publishing is a separate manually
+# dispatched workflow (container-release.yml).
+name: Container CI
+
+on:
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  smoke:
+    name: Container smoke (${{ matrix.platform }})
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: linux/amd64
+            arch: amd64
+            runner: ubuntu-24.04
+          - platform: linux/arm64
+            arch: arm64
+            runner: ubuntu-24.04-arm
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+
+      - name: Set up Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .node-version
+
+      - name: Read build identity
+        id: identity
+        run: |
+          set -eu
+          meta="$(node scripts/stamp-build.mts --identity)"
+          echo "version=$(jq -r '.version' <<<"$meta")" >> "$GITHUB_OUTPUT"
+          echo "build_number=$(jq -r '.buildNumber' <<<"$meta")" >> "$GITHUB_OUTPUT"
+          echo "sha=$(jq -r '.sha' <<<"$meta")" >> "$GITHUB_OUTPUT"
+          echo "date=$(jq -r '.date' <<<"$meta")" >> "$GITHUB_OUTPUT"
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+
+      - name: Build container image
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          platforms: ${{ matrix.platform }}
+          load: true
+          tags: petitmaker:smoke
+          provenance: false
+          cache-from: type=gha,scope=smoke-${{ matrix.arch }}
+          cache-to: type=gha,mode=max,scope=smoke-${{ matrix.arch }}
+          build-args: |
+            APP_VERSION=${{ steps.identity.outputs.version }}
+            BUILD_NUMBER=${{ steps.identity.outputs.build_number }}
+            BUILD_SHA=${{ steps.identity.outputs.sha }}
+            BUILD_DATE=${{ steps.identity.outputs.date }}
+
+      - name: Smoke test container
+        env:
+          VERSION: ${{ steps.identity.outputs.version }}
+          BUILD_NUMBER: ${{ steps.identity.outputs.build_number }}
+          BUILD_SHA: ${{ steps.identity.outputs.sha }}
+          BUILD_DATE: ${{ steps.identity.outputs.date }}
+        run: |
+          set -eu
+          container=petitmaker-smoke
+          cleanup() {
+            docker logs "$container" >&2 || true
+            docker rm -f "$container" >/dev/null 2>&1 || true
+          }
+          trap cleanup EXIT
+          docker run --rm -d --name "$container" -p 127.0.0.1:8080:8080 petitmaker:smoke
+
+          ready=false
+          for _ in $(seq 1 30); do
+            if curl -fs -D /tmp/petitmaker-root.headers -o /tmp/petitmaker-index.html http://127.0.0.1:8080/; then
+              ready=true
+              break
+            fi
+            sleep 1
+          done
+          if [ "$ready" != true ]; then
+            echo "Container did not serve the home page within 30 seconds" >&2
+            exit 1
+          fi
+
+          tr -d '\r' < /tmp/petitmaker-root.headers > /tmp/petitmaker-root.headers.clean
+          if ! head -n 1 /tmp/petitmaker-root.headers.clean | grep -qE '^HTTP/[0-9.]+ 200'; then
+            echo "Home page did not return HTTP 200" >&2
+            exit 1
+          fi
+          for header in content-security-policy x-frame-options x-content-type-options referrer-policy \
+            permissions-policy strict-transport-security cross-origin-opener-policy cross-origin-resource-policy; do
+            if ! grep -qi "^${header}:" /tmp/petitmaker-root.headers.clean; then
+              echo "Missing security header: ${header}" >&2
+              exit 1
+            fi
+          done
+
+          grep -oE '(src|href)="/[^"]+"' /tmp/petitmaker-index.html | cut -d= -f2- | tr -d '"' | sort -u > /tmp/petitmaker-assets.txt
+          if [ ! -s /tmp/petitmaker-assets.txt ]; then
+            echo "No local static assets were referenced by the home page" >&2
+            exit 1
+          fi
+          while IFS= read -r asset; do
+            code="$(curl -fsS -D /tmp/petitmaker-asset.headers -o /dev/null -w '%{http_code}' "http://127.0.0.1:8080${asset}")"
+            if [ "$code" != "200" ]; then
+              echo "Static asset ${asset} returned HTTP ${code}" >&2
+              exit 1
+            fi
+            case "$asset" in
+              /assets/*)
+                tr -d '\r' < /tmp/petitmaker-asset.headers > /tmp/petitmaker-asset.headers.clean
+                if ! grep -qi '^cache-control:.*immutable' /tmp/petitmaker-asset.headers.clean; then
+                  echo "Hashed asset ${asset} is missing immutable cache-control" >&2
+                  exit 1
+                fi
+                ;;
+            esac
+          done < /tmp/petitmaker-assets.txt
+
+          labels="$(docker image inspect --format '{{json .Config.Labels}}' petitmaker:smoke)"
+          for pair in \
+            "org.opencontainers.image.version=$VERSION" \
+            "org.opencontainers.image.revision=$BUILD_SHA" \
+            "org.opencontainers.image.created=$BUILD_DATE" \
+            "com.petitmaker.build-number=$BUILD_NUMBER"; do
+            key="${pair%%=*}"
+            expected="${pair#*=}"
+            actual="$(jq -r --arg key "$key" '.[$key] // empty' <<<"$labels")"
+            if [ "$actual" != "$expected" ]; then
+              echo "Image label ${key} is '${actual}', expected '${expected}'" >&2
+              exit 1
+            fi
+          done

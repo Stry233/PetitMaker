@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { LEGAL, memberUrl } from '../../legal/config';
 
 // The public root documents: the facts they carry come from `legal/config.ts`, their links reach
@@ -115,7 +115,10 @@ describe('docs/ASSET_LICENSES.zh-CN.md', () => {
   });
 });
 
-describe('the changelogs', () => {
+// The staged sections belong to the source checkout; the public snapshot ships released history.
+const SOURCE_REPO = existsSync('scripts/internal');
+
+describe.skipIf(!SOURCE_REPO)('the changelogs', () => {
   const EN = read('docs/CHANGELOG.md');
   const ZH = read('docs/CHANGELOG.zh-CN.md');
   // The staged section only: the Chinese file carries released history the English one keeps in

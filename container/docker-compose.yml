@@ -1,0 +1,8 @@
+services:
+  petitmaker:
+    container_name: petitmaker
+    image: petitmaker:latest
+    pull_policy: never
+    network_mode: bridge
+    ports:
+      - "${HOST_PORT:-8080}:8080"

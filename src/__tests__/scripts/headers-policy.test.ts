@@ -16,6 +16,7 @@ import {
   rewriteIndexHtmlCsp,
   toEsaDoc,
   toHeadersFile,
+  toNginxHeaders,
 } from '../../../scripts/generate-headers-core.mts';
 import { MODEL_CATALOG_URL, PROVIDER_IDS, providerBaseUrls } from '../../agent/providers/defaults';
 import { STYLIZE_PROVIDERS } from '../../pipelines/stylize/providers';
@@ -239,6 +240,10 @@ describe('generated files — standing drift guard', () => {
     expect(readFileSync('public/_headers', 'utf8')).toBe(toHeadersFile());
   });
 
+  it('container/nginx/security-headers.conf matches toNginxHeaders()', () => {
+    expect(readFileSync('container/nginx/security-headers.conf', 'utf8')).toBe(toNginxHeaders());
+  });
+
   it("index.html's CSP <meta> matches rewriteIndexHtmlCsp() applied to itself (idempotent)", () => {
     const html = readFileSync('index.html', 'utf8');
     expect(rewriteIndexHtmlCsp(html, HEADERS_POLICY)).toBe(html);
@@ -296,16 +301,23 @@ describe('Quicksand woff2 name tables — renamed per OFL-1.1 clause 3 (Reserved
 describe('headerOutputs', () => {
   const indexHtml = readFileSync('index.html', 'utf8');
 
-  it('renders the host file, the operator copy and the index CSP in the private tree', () => {
+  it('renders the host file, the nginx headers, the operator copy and the index CSP in the private tree', () => {
     const outputs = headerOutputs(HEADERS_POLICY, { internalDocs: true, indexHtml });
-    expect(outputs.map((o) => o.path)).toEqual(['public/_headers', 'docs/internal/deployment/esa-headers.md', 'index.html']);
-    expect(outputs[1]!.content).toBe(toEsaDoc(HEADERS_POLICY));
+    expect(outputs.map((o) => o.path)).toEqual([
+      'public/_headers',
+      'container/nginx/security-headers.conf',
+      'docs/internal/deployment/esa-headers.md',
+      'index.html',
+    ]);
+    expect(outputs[1]!.content).toBe(toNginxHeaders(HEADERS_POLICY));
+    expect(outputs[2]!.content).toBe(toEsaDoc(HEADERS_POLICY));
   });
 
   it('leaves the operator copy out where docs/internal is absent, as in the public repository', () => {
     const outputs = headerOutputs(HEADERS_POLICY, { internalDocs: false, indexHtml });
-    expect(outputs.map((o) => o.path)).toEqual(['public/_headers', 'index.html']);
+    expect(outputs.map((o) => o.path)).toEqual(['public/_headers', 'container/nginx/security-headers.conf', 'index.html']);
     expect(outputs[0]!.content).toBe(toHeadersFile(HEADERS_POLICY));
-    expect(outputs[1]!.content).toBe(rewriteIndexHtmlCsp(indexHtml, HEADERS_POLICY));
+    expect(outputs[1]!.content).toBe(toNginxHeaders(HEADERS_POLICY));
+    expect(outputs[2]!.content).toBe(rewriteIndexHtmlCsp(indexHtml, HEADERS_POLICY));
   });
 });
