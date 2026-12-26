@@ -54,6 +54,7 @@ function setOffer(next: RestoredAutosave | null, waits = false): void {
     offerTakesOver = false;
     offeredElsewhere = false;
   }
+  if (offeredRead && offeredRead.opened !== next) offeredRead = null;
   answerOnly = waits;
   if (!next && afterUnleft === 'offer') setAfterUnleft(null);
   stopEngagedWatch();
@@ -91,6 +92,11 @@ export function standReadNote(): void {
   if (noteAlone) stopEngagedWatch = watchVisitorEngaged(declineRestoreOffer);
   offerMoved.emit();
 }
+
+/** What the standing offer of a stored map was read from: the record's text and what it restored.
+ *  The offer's Resume reads the record again under the map's lock and hands this over, so a text
+ *  that still stands is not read into a second map (`MapLibrary.read`). Null with no such offer. */
+let offeredRead: { id: string; save: string; opened: RestoredAutosave } | null = null;
 
 /** The stored map the standing offer was read from, null for an offer read from the one slot. The
  *  offer holds no lock on it: every tab that would be offered the map shows it, the tab that
@@ -247,10 +253,11 @@ export function acceptRestoreOffer(byItself = false): boolean | Promise<boolean>
   if (!taken) return false;
   const id = offeredMap;
   const takesOver = offerTakesOver && !byItself;
+  const known = offeredRead && offeredRead.id === id && offeredRead.opened === taken ? offeredRead : undefined;
   offeredMap = null;
   setOffer(null);
   // One opening at a time, as for every stored map: a second begun meanwhile would let this one's hold go.
-  if (id !== null) return oneOpening(() => resumeStored(id, takesOver)).then((opened) => opened === true);
+  if (id !== null) return oneOpening(() => resumeStored(id, takesOver, known)).then((opened) => opened === true);
   restoreSession(taken, null);
   offerAgainUnlessOpened(taken, null);
   return true;
@@ -258,11 +265,12 @@ export function acceptRestoreOffer(byItself = false): boolean | Promise<boolean>
 
 /** Takes stored map `id` for this tab and opens it: the lock decides between two tabs that resume
  *  at once, the tab that has it tells the others, whose offers of the map are withdrawn, and the
- *  map is read again under the lock, so what opens is what is stored now and never what an offer
- *  read earlier. Where `takesOver` and another tab holds the map, the map is taken from that tab
+ *  record is read again under the lock, so what opens is what is stored now and never what an offer
+ *  read earlier; `known`, the offer's own read, spares reading a text that still stands into a
+ *  second map. Where `takesOver` and another tab holds the map, the map is taken from that tab
  *  (`TabMap.takeToOpen`). False, with nothing opened, where another tab holds the map and it is not
  *  taken, it cannot be read, or the store refused to take in what the journal holds of it. */
-async function resumeStored(id: string, takesOver = false): Promise<boolean> {
+async function resumeStored(id: string, takesOver = false, known?: { save: string; opened: RestoredAutosave }): Promise<boolean> {
   const tab = liveTabMap();
   try {
     const taken = takesOver && (await tab.heldElsewhere()).has(id) ? await takeForResume(tab, id) : await tab.reserve(id);
@@ -285,7 +293,7 @@ async function resumeStored(id: string, takesOver = false): Promise<boolean> {
     }
     if (taken !== 'reserved') return false;
     tab.tell();
-    const read = await liveMaps().read(id);
+    const read = await liveMaps().read(id, known);
     if (typeof read === 'string' || mapHeld(useEditorStore.getState())) {
       tab.unreserve();
       tab.tell();
@@ -350,6 +358,7 @@ export async function standStoredOffer(
   offeredMap = id;
   offerTakesOver = takesOver;
   offeredElsewhere = elsewhere;
+  offeredRead = { id, save: read.save, opened: read.opened };
   setOffer(read.opened, waits);
   // An offer stood again on such a page, as after a cancelled repair, is the same start's offer.
   if (afterStart || (waits && unleftVisits() > 0)) setAfterUnleft('offer');

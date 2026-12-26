@@ -226,7 +226,9 @@ export function clearUnderLandmarks(
     affected.push({ object: clonePlacedObject(o), issue: 'covered', landmark: laid[at]!.id, rule });
   }
   // A cell the rules refuse as it stands goes back to the base.
-  for (const c of illegalTerrain(state, rules)) {
+  const judgedAt = state.cellsVersion;
+  const refusedTerrain = illegalTerrain(state, rules);
+  for (const c of refusedTerrain) {
     if (!held.has(cellKey(c.x, c.y))) giveBack(state.cells[c.y]![c.x]!, c.x, c.y);
   }
 
@@ -268,8 +270,10 @@ export function clearUnderLandmarks(
     takeOff(o);
     affected.push({ object: clonePlacedObject(o), issue: landmark ? 'covered' : issueOf(rule), ...(landmark ? { landmark } : {}), rule });
   });
-  // Every object stands legally now (`takeRefused`); what is left to fail is the terrain.
-  if (rules.validatePostStroke(state, { firstOnly: true }).length > 0 || illegalTerrain(state, rules).length > 0) {
+  // Every object stands legally now (`takeRefused`); what is left to fail is the terrain, which reads
+  // the cells alone: while none changed (each change above bumps their version) the first reading holds.
+  const stillRefused = (): MacroCoord[] => (state.cellsVersion === judgedAt ? refusedTerrain : illegalTerrain(state, rules));
+  if (rules.validatePostStroke(state, { firstOnly: true }).length > 0 || stillRefused().length > 0) {
     cleared.reset = true;
     state.cells.forEach((row, y) => row.forEach((cell, x) => {
       if (holdsBase(state.template, x, y, cell)) return;

@@ -65,6 +65,7 @@ const stage = vi.hoisted(() => {
     adoptCamera(other: Scene): void { this.angle = other.angle; }
     pause(): void { this.running = false; }
     resume(): void { this.running = true; }
+    restCanvas(): void {}
     destroy(): void { this.destroyed = true; this.running = false; }
     setShown(): void {}
     setSceneLens(): void {}

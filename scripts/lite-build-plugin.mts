@@ -323,6 +323,9 @@ export function liteBuildPlugin(host: LiteHost): Plugin[] {
   ];
 }
 
+/** The package's file name for the host's album script (`LiteHost.albumScript`). */
+const ALBUM_SCRIPT = 'album-tap.js';
+
 function liteShellPlugin(host: LiteHost): Plugin {
   // A host's SDK runs ahead of the app, so its bridge stands before the app's first line.
   const sdk = host.sdkScript ? `<script src="${host.sdkScript}"></script>` : '';
@@ -389,6 +392,7 @@ function liteShellPlugin(host: LiteHost): Plugin {
         this.emitFile({ type: 'asset', fileName: BOOT_LOADER, source: readFileSync('src/lite/boot.js') });
       }
       this.emitFile({ type: 'asset', fileName: 'compat.js', source: readFileSync('src/lite/compat.js') });
+      if (host.albumScript) this.emitFile({ type: 'asset', fileName: ALBUM_SCRIPT, source: readFileSync(host.albumScript) });
       for (const [fileName, source] of assets) this.emitFile({ type: 'asset', fileName, source });
       for (const item of Object.values(bundle)) {
         if (item.type !== 'chunk') continue;
@@ -402,7 +406,7 @@ function liteShellPlugin(host: LiteHost): Plugin {
     // Vite discovers the entry as a module; the emitted bundle is a single classic IIFE.
     async writeBundle(options) {
       const path = join(options.dir!, 'index.html');
-      let html = readFileSync(path, 'utf8').replace('<body>', '<body><script src="./compat.js"></script>').replace(/ type="module"/g, ' defer').replace(/ crossorigin/g, '').replace(/<link rel="modulepreload"[^>]*>/g, '');
+      let html = readFileSync(path, 'utf8').replace('<body>', `<body><script src="./compat.js"></script>${host.albumScript ? `<script src="./${ALBUM_SCRIPT}"></script>` : ''}`).replace(/ type="module"/g, ' defer').replace(/ crossorigin/g, '').replace(/<link rel="modulepreload"[^>]*>/g, '');
       if (boot) {
         // The loader fetches the app's script in the page's place, after the root it renders into stands.
         const files = bootFiles.map((name) => ({ name, bytes: statSync(join(options.dir!, name)).size }));
@@ -412,7 +416,7 @@ function liteShellPlugin(host: LiteHost): Plugin {
     },
     transformIndexHtml: {
       order: 'pre',
-      handler: () => `<!doctype html><html lang="zh-CN"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">${development ? `<meta http-equiv="Content-Security-Policy" content="${liteCsp(host.sdkScript).replace("script-src 'self'", "script-src 'self' 'unsafe-inline'").replace("connect-src 'none'", "connect-src 'self' ws: wss:")}">${sdk}` : ''}<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Crect width=%2732%27 height=%2732%27 rx=%278%27 fill=%27%2374914a%27/%3E%3Cpath d=%27M8 24V8h9a6 6 0 0 1 0 12h-4v4zM13 12v4h4a2 2 0 0 0 0-4z%27 fill=%27%23fdfbe0%27/%3E%3C/svg%3E"><title>PetitMaker (Lite)</title><style>html,body,#root{margin:0;width:100%;height:100%;overflow:hidden;background:#dfe7b5}button:disabled{opacity:.5;cursor:default}img[data-art-missing]{background:rgba(128,128,128,.16);color:transparent}#root{position:absolute;top:0;right:0;bottom:0;left:0;width:100%;height:100%}[data-lite-focus-fallback][data-focus-source="keyboard"] :focus{outline:3px solid var(--focus-ring,#fb923c)!important;outline-offset:2px!important;box-shadow:0 0 0 7px var(--focus-halo,transparent)}[data-lite-focus-fallback][data-focus-source="pointer"] :focus,[data-lite-focus-fallback][data-focus-source="program"] :focus{outline:none!important}</style></head><body><div id="root"></div><script type="module" src="${host.containerStorage ? '/src/lite/main-container.tsx' : '/src/lite/main.tsx'}"></script></body></html>`,
+      handler: () => `<!doctype html><html lang="zh-CN"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">${development ? `<meta http-equiv="Content-Security-Policy" content="${liteCsp(host.sdkScript).replace("script-src 'self'", "script-src 'self' 'unsafe-inline'").replace("connect-src 'none'", "connect-src 'self' ws: wss:")}">${sdk}` : ''}<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Crect width=%2732%27 height=%2732%27 rx=%278%27 fill=%27%2374914a%27/%3E%3Cpath d=%27M8 24V8h9a6 6 0 0 1 0 12h-4v4zM13 12v4h4a2 2 0 0 0 0-4z%27 fill=%27%23fdfbe0%27/%3E%3C/svg%3E"><title>PetitMaker (Lite)</title><style>html,body,#root{margin:0;width:100%;height:100%;overflow:hidden;background:#dfe7b5}button:disabled{opacity:.5;cursor:default}img[data-art-missing]{background:rgba(128,128,128,.16);color:transparent}#root{position:absolute;top:0;right:0;bottom:0;left:0;width:100%;height:100%}[data-lite-focus-fallback][data-focus-source="keyboard"] :focus{outline:3px solid var(--focus-ring,#fb923c)!important;outline-offset:2px!important;box-shadow:0 0 0 7px var(--focus-halo,transparent)}[data-lite-focus-fallback][data-focus-source="pointer"] :focus,[data-lite-focus-fallback][data-focus-source="program"] :focus{outline:none!important}</style></head><body>${development && host.albumScript ? `<script src="/${host.albumScript}"></script>` : ''}<div id="root"></div><script type="module" src="${host.containerStorage ? '/src/lite/main-container.tsx' : '/src/lite/main.tsx'}"></script></body></html>`,
     },
   };
 }

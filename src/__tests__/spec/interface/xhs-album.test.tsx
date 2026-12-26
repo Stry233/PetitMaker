@@ -29,6 +29,8 @@ import { openSave } from '../../../io/save/open-save';
 import { getMapTemplate } from '../../../config/maps';
 import { runImageExport } from '../../../io/export/run/run-image-export';
 import { LiteShareWindow } from '../../../ui/lite/LiteShareWindow';
+// The package's classic script that holds the album write, as the entry page loads it ahead of the app.
+import '../../../lite/album-tap.js';
 
 const SAVE = translateFor('en', 'lite.save_album');
 const TAP = translateFor('en', 'export.tap_to_save');

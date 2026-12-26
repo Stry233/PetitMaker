@@ -1,0 +1,3377 @@
+{
+ "release": "2.6.1578",
+ "covers": [
+  "2.6.1578"
+ ],
+ "buildNumber": 13772,
+ "saveVersion": 3,
+ "templates": [
+  "hexia",
+  "tafa"
+ ],
+ "cases": [
+  {
+   "id": "annotations-locks",
+   "planet": "hexia",
+   "steps": [
+    {
+     "op": "generate",
+     "kind": "island",
+     "seed": 51,
+     "richness": 50
+    },
+    {
+     "op": "annotate",
+     "customTags": [
+      "Orchard row",
+      "Pier"
+     ]
+    },
+    {
+     "op": "lockLayer",
+     "layer": 2
+    },
+    {
+     "op": "notes",
+     "title": "Harbor town",
+     "description": "A planned harbor with a market street."
+    }
+   ],
+   "log": [
+    "generate island seed 51: placed=4397 removedCells=0 removedObjects=0 cancelled=false"
+   ],
+   "live": {
+    "digest": {
+     "cells": "d31450fe2be4a60d",
+     "objects": "1236f4ff96716f63",
+     "annotations": "3bd90ff1f191315d",
+     "notes": "835ff351338e93d4",
+     "counts": {
+      "terrainCells": 8870,
+      "objects": 4938,
+      "annotations": 11
+     }
+    },
+    "undoDepth": 1
+   },
+   "exports": {
+    "json-full": {
+     "file": "annotations-locks.json-full.json.gz",
+     "reference": {
+      "status": "imported",
+      "warnings": [],
+      "digest": {
+       "cells": "d31450fe2be4a60d",
+       "objects": "1236f4ff96716f63",
+       "annotations": "3bd90ff1f191315d",
+       "notes": "835ff351338e93d4",
+       "counts": {
+        "terrainCells": 8870,
+        "objects": 4938,
+        "annotations": 11
+       }
+      },
+      "undoDepth": 1
+     }
+    },
+    "json-min": {
+     "file": "annotations-locks.json-min.json.gz",
+     "reference": {
+      "status": "imported",
+      "warnings": [],
+      "digest": {
+       "cells": "d31450fe2be4a60d",
+       "objects": "1236f4ff96716f63",
+       "annotations": "e3b0c44298fc1c14",
+       "notes": "44136fa355b3678a",
+       "counts": {
+        "terrainCells": 8870,
+        "objects": 4938,
+        "annotations": 0
+       }
+      },
+      "undoDepth": 0
+     }
+    },
+    "share": {
+     "payload": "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",
+     "reference": {
+      "status": "imported",
+      "warnings": [],
+      "digest": {
+       "cells": "d31450fe2be4a60d",
+       "objects": "1236f4ff96716f63",
+       "annotations": "3bd90ff1f191315d",
+       "notes": "835ff351338e93d4",
+       "counts": {
+        "terrainCells": 8870,
+        "objects": 4938,
+        "annotations": 11
+       }
+      }
+     }
+    },
+    "png": {
+     "file": "annotations-locks.png",
+     "reference": {
+      "status": "imported",
+      "warnings": [],
+      "digest": {
+       "cells": "d31450fe2be4a60d",
+       "objects": "1236f4ff96716f63",
+       "annotations": "3bd90ff1f191315d",
+       "notes": "835ff351338e93d4",
+       "counts": {
+        "terrainCells": 8870,
+        "objects": 4938,
+        "annotations": 11
+       }
+      },
+      "undoDepth": 0
+     }
+    }
+   }
+  },
+  {
+   "id": "assistant",
+   "planet": "hexia",
+   "steps": [
+    {
+     "op": "assistant"
+    }
+   ],
+   "log": [
+    "agent place_object error: All commands rejected:\n[V-PLACE-OVERLAP] Placement: overlaps with an existing object at footprint (76,72)-(77,73) footprint (75,72)-(76,73). Hint: Solid footpri",
+    "find_bridge_sites: 2/3 placed; Legal bridge-plank anchors (pass x,y straight to place_object): (76,71) rot=90 span=6 elev=2 (75,71) rot=90 span=6 elev=2 (75,72) rot=0 span=4 elev=2 (71,71) rot=90 span=6 elev=2",
+    "agent place_object error: All commands rejected:\n[V-PLACE-OVERLAP] Placement: overlaps with an existing object at footprint (76,67)-(79,68). Hint: Solid footprints may not overlap, excep",
+    "find_ramp_sites: 2/3 placed; Validated ramp anchors (aim place_object at the anchor cell — the heightDrop snap will orient the ramp): (79,67) ramp-park-steps: elev 1 -> elev 0 (81,64) ramp-park-steps: elev 1 -> elev 0 (79,66) ram"
+   ],
+   "live": {
+    "digest": {
+     "cells": "0b7425386ba65718",
+     "objects": "c4934a2da5118fd1",
+     "annotations": "e3b0c44298fc1c14",
+     "notes": "44136fa355b3678a",
+     "counts": {
+      "terrainCells": 1186,
+      "objects": 56,
+      "annotations": 0
+     }
+    },
+    "undoDepth": 11
+   },
+   "exports": {
+    "json-full": {
+     "file": "assistant.json-full.json.gz",
+     "reference": {
+      "status": "imported",
+      "warnings": [],
+      "digest": {
+       "cells": "0b7425386ba65718",
+       "objects": "c4934a2da5118fd1",
+       "annotations": "e3b0c44298fc1c14",
+       "notes": "44136fa355b3678a",
+       "counts": {
+        "terrainCells": 1186,
+        "objects": 56,
+        "annotations": 0
+       }
+      },
+      "undoDepth": 11
+     }
+    },
+    "json-min": {
+     "file": "assistant.json-min.json.gz",
+     "reference": {
+      "status": "imported",
+      "warnings": [],
+      "digest": {
+       "cells": "0b7425386ba65718",
+       "objects": "c4934a2da5118fd1",
+       "annotations": "e3b0c44298fc1c14",
+       "notes": "44136fa355b3678a",
+       "counts": {
+        "terrainCells": 1186,
+        "objects": 56,
+        "annotations": 0
+       }
+      },
+      "undoDepth": 0
+     }
+    },
+    "share": {
+     "payload": "UDIKzhnffLlNVg10pUZTQt+kAqb+LwuKMd+uP8oPcaRawcHyHteD0b93MrCTNV/0YQmLGAOlczK9Qnk1LedtFiceCGaPsZA4OhdmhVc1SSDerS+Q3rQs2ynq4VOmun4xURMe0tMxiFxnjrz8lq9cP756sRZgGpNICbk/dcs75h0X0Tp6TgeMH06MgfBGbkVsy99E4XYwl5mfWu1E+a65AHbxPHykFqjxE2wjLRUTHMluuLadWIDF1lWq4ZulnhZX8i2+N1KxZ6bcIV6b5H+FB6jPPUbym51/XbSd9xTPpOKPkT+aspw=",
+     "reference": {
+      "status": "imported",
+      "warnings": [],
+      "digest": {
+       "cells": "0b7425386ba65718",
+       "objects": "c4934a2da5118fd1",
+       "annotations": "e3b0c44298fc1c14",
+       "notes": "44136fa355b3678a",
+       "counts": {
+        "terrainCells": 1186,
+        "objects": 56,
+        "annotations": 0
+       }
+      }
+     }
+    },
+    "autosave": {
+     "file": "assistant.autosave.json.gz",
+     "reference": {
+      "status": "imported",
+      "digest": {
+       "cells": "0b7425386ba65718",
+       "objects": "c4934a2da5118fd1",
+       "annotations": "e3b0c44298fc1c14",
+       "notes": "44136fa355b3678a",
+       "counts": {
+        "terrainCells": 1186,
+        "objects": 56,
+        "annotations": 0
+       }
+      },
+      "history": 11
+     }
+    }
+   }
+  },
+  {
+   "id": "custom-drawn-designed",
+   "planet": "hexia",
+   "steps": [
+    {
+     "op": "planet",
+     "name": "Compat Ridge",
+     "rx": 40,
+     "ry": 30
+    },
+    {
+     "op": "generate",
+     "kind": "island",
+     "seed": 91,
+     "richness": 70
+    }
+   ],
+   "log": [
+    "planet Compat Ridge: grass=true plaza=true saved=true",
+    "generate island seed 91: placed=1160 removedCells=0 removedObjects=0 cancelled=false"
+   ],
+   "live": {
+    "digest": {
+     "cells": "8e6a4a38cb3e98ad",
+     "objects": "3306fe0c88431f6e",
+     "annotations": "e3b0c44298fc1c14",
+     "notes": "44136fa355b3678a",
+     "counts": {
+      "terrainCells": 727,
+      "objects": 1237,
+      "annotations": 0
+     }
+    },
+    "undoDepth": 1
+   },
+   "exports": {
+    "json-min": {
+     "file": "custom-drawn-designed.json-min.json.gz",
+     "reference": {
+      "status": "imported",
+      "warnings": [],
+      "digest": {
+       "cells": "8e6a4a38cb3e98ad",
+       "objects": "3306fe0c88431f6e",
+       "annotations": "e3b0c44298fc1c14",
+       "notes": "44136fa355b3678a",
+       "counts": {
+        "terrainCells": 727,
+        "objects": 1237,
+        "annotations": 0
+       }
+      },
+      "undoDepth": 0
+     }
+    },
+    "share": {
+     "payload": "UDIKTlj61U3W5zPCKxx7Fa3TwXFxkzha+couBVGRel2iP63Kz6OYHlcNqC+BhBRMncL+4jeUHe7wbhxTgMPeq/WVBiSGiIpz9Cn9c1pR+X+qbWFWsYmxEg6lXHmRBluyOPqnUTrNdOvnLSXHpvyi+5PVCLoveAnjuhQChfQofoO/93X6aSchwow1Wsc61ilcOKm1wrBH2/jBffKBS0tWmlw73PqzTUCeUt1tsHzmvtu9Px/MxGpAg5NVgyVo7Vt4TI5Z4f0mrPpuifdlzs7NBm0GWLjb40REqgIHid7pxnu+1gJ8Tcy+3jvMUKeXL/aXJ16cD+WgTT+wqmGHvS3BTNgthaBhjbq11ttSkBBG9GDub4NhcecGx+llsOjtWfg3pnUGAodLwQgeooQQ1h9D6ZqKfwT/pKHMqM+NnGB3T+sr6ZmrlB+Bzl8CS2Xsh+CH1B2wCSledWWDs0jA9suXLloDr0fz5ZzCBp79wviAm9g5ZZoixXPyN/6OtYzvArCKEyQvDKQNyeJ1EYtC4vm3Av3MChWJtvizuxya+070CvcavL4/iqZzL/Tn/utae+xOK96GvV/95uRzwkHkcrQlAfjjs8n2BDAHTZIwKotLinaasdZkCaWhN3VOUFVPQDNZSusspJ9JqMhcmONdZcANcHORywIOdVaSUalZzmYA4yNSDQ7Osa9z4RIn6fBKAKpymSsfcA81O/14ZJ6Jr45u5U75NhS0uDN4QI4oyGrlgprHGo1W2oXOOA+SHhHrSu7m9nPbkXbxMRhnKQ5n3KqaavbwrWRYiY0Ce4SEgS2rPZI+bAxRHNBKyGnZrMGKg7Ry/w2A8Ghgqe9/gyhrPzWfk5I5WRhNFdmq6pw/8YzDkMcN77etH/UhB8rCqj8F7+BVMcFQz1t24MOa5qP/dYzCXLJuzLeLm54UZeoi3wcXHi1j5Ngdlvn6SIcUbwY1C5nQpG6BanSD2h0/GAh86RsC4j7/RAWdfKt8MrUoUi3v4tps9ZsE8dnYtD1yWO7eTBpYkm5cpd836G93yVmeoirK6yu3y4ps2ZNPkb2+kgS1ogRjHp3vLIyoO8g97mka1Ux/SS6rc2embcPus324hz6SViVxBfd/GvfD/gxpSCBMyY3mUZromaZWXDNctFrBlzHiA3m0zg4XXHiu63huN4s/X1A9A+O69Xvl6KDx3UOeVFcOf1yobAt/PB/KEihmZIYea1Vd9H0PGtzvszPQt3hM0r2Bgvi+BzmcHPrLjOEIhPZrwtL0NJQl0pckOeOSknkIc0k1iQhCnMGdAxxdYZK0nFXY5hmd4NFWueaBRyN4yG/wbQ4nVy9C5+lG+4wZS1K5m0vn7+pUuDFkDljDnlTP2/wz/e2uruuL",
+     "reference": {
+      "status": "imported",
+      "warnings": [],
+      "digest": {
+       "cells": "8e6a4a38cb3e98ad",
+       "objects": "3306fe0c88431f6e",
+       "annotations": "e3b0c44298fc1c14",
+       "notes": "44136fa355b3678a",
+       "counts": {
+        "terrainCells": 727,
+        "objects": 1237,
+        "annotations": 0
+       }
+      }
+     }
+    },
+    "png": {
+     "file": "custom-drawn-designed.png",
+     "reference": {
+      "status": "imported",
+      "warnings": [],
+      "digest": {
+       "cells": "8e6a4a38cb3e98ad",
+       "objects": "3306fe0c88431f6e",
+       "annotations": "e3b0c44298fc1c14",
+       "notes": "44136fa355b3678a",
+       "counts": {
+        "terrainCells": 727,
+        "objects": 1237,
+        "annotations": 0
+       }
+      },
+      "undoDepth": 0
+     }
+    },
+    "planet": {
+     "file": "custom-drawn-designed.planet.json.gz",
+     "reference": {
+      "status": "imported",
+      "name": "Compat Ridge",
+      "planet": "565718152f09d109"
+     }
+    }
+   }
+  },
+  {
+   "id": "custom-drawn-empty",
+   "planet": "hexia",
+   "steps": [
+    {
+     "op": "planet",
+     "name": "Compat Isle"
+    }
+   ],
+   "log": [
+    "planet Compat Isle: grass=true plaza=true saved=true"
+   ],
+   "live": {
+    "digest": {
+     "cells": "e05e34b3e4a4777e",
+     "objects": "e3b0c44298fc1c14",
+     "annotations": "e3b0c44298fc1c14",
+     "notes": "44136fa355b3678a",
+     "counts": {
+      "terrainCells": 0,
+      "objects": 0,
+      "annotations": 0
+     }
+    },
+    "undoDepth": 0
+   },
+   "exports": {
+    "json-full": {
+     "file": "custom-drawn-empty.json-full.json.gz",
+     "reference": {
+      "status": "imported",
+      "warnings": [],
+      "digest": {
+       "cells": "e05e34b3e4a4777e",
+       "objects": "e3b0c44298fc1c14",
+       "annotations": "e3b0c44298fc1c14",
+       "notes": "44136fa355b3678a",
+       "counts": {
+        "terrainCells": 0,
+        "objects": 0,
+        "annotations": 0
+       }
+      },
+      "undoDepth": 0
+     }
+    },
+    "json-min": {
+     "file": "custom-drawn-empty.json-min.json.gz",
+     "reference": {
+      "status": "imported",
+      "warnings": [],
+      "digest": {
+       "cells": "e05e34b3e4a4777e",
+       "objects": "e3b0c44298fc1c14",
+       "annotations": "e3b0c44298fc1c14",
+       "notes": "44136fa355b3678a",
+       "counts": {
+        "terrainCells": 0,
+        "objects": 0,
+        "annotations": 0
+       }
+      },
+      "undoDepth": 0
+     }
+    },
+    "share": {
+     "payload": "UDIKzpckarsD5kanhLBFAZ6rfm/rXWwRDj6WKPcL8texAToptaeWCJa/OESYUhcaZgFygLThcdHtX6TSPBcGoC/Vlh6l0468hR4QAIUqfrtrK35nv/7pDSCuFXXslHVSVoNxOEEB8EsBvVHtpjIrqAicVNuXsKczTA3+d0Hf8XSymfu8CA+y5s0lLsdXD85mqsF9o8BbNXMrjGwJpZ4mC/B61eXcrCbxViRmGHip3Ryx7SwcJBXvILvDeIECciJ7goq41jFM8lrwb9G5qmhHmSAzveBMDq7G5QlKQ9wjTcalIVnjaIe1inQTA1yGb8i8C22LyMygX/foNysbCQ0pVsaAfniWb/wAKJTCUfu0a0RSUnXq6iZ0seiJ6V/pE39C0TncRDFHB1bBqe3YgkR2AvJMgA==",
+     "reference": {
+      "status": "imported",
+      "warnings": [],
+      "digest": {
+       "cells": "e05e34b3e4a4777e",
+       "objects": "e3b0c44298fc1c14",
+       "annotations": "e3b0c44298fc1c14",
+       "notes": "44136fa355b3678a",
+       "counts": {
+        "terrainCells": 0,
+        "objects": 0,
+        "annotations": 0
+       }
+      }
+     }
+    },
+    "autosave": {
+     "file": "custom-drawn-empty.autosave.json.gz",
+     "reference": {
+      "status": "imported",
+      "digest": {
+       "cells": "e05e34b3e4a4777e",
+       "objects": "e3b0c44298fc1c14",
+       "annotations": "e3b0c44298fc1c14",
+       "notes": "44136fa355b3678a",
+       "counts": {
+        "terrainCells": 0,
+        "objects": 0,
+        "annotations": 0
+       }
+      },
+      "history": 0
+     }
+    },
+    "planet": {
+     "file": "custom-drawn-empty.planet.json.gz",
+     "reference": {
+      "status": "imported",
+      "name": "Compat Isle",
+      "planet": "74fa74faac28c445"
+     }
+    }
+   }
+  },
+  {
+   "id": "custom-drawn-manual",
+   "planet": "hexia",
+   "steps": [
+    {
+     "op": "planet",
+     "name": "Compat Pond",
+     "rotate": 1,
+     "pond": true
+    },
+    {
+     "op": "terrain"
+    },
+    {
+     "op": "cuts"
+    },
+    {
+     "op": "roads"
+    },
+    {
+     "op": "objects",
+     "perCategory": 1
+    },
+    {
+     "op": "annotate"
+    },
+    {
+     "op": "notes",
+     "title": "Custom planet",
+     "description": "Drawn in the planet editor."
+    }
+   ],
+   "log": [
+    "planet Compat Pond: grass=true plaza=true saved=true",
+    "terrain ladder: m1 m2 m3 m4 m5 m6 w0 w1 w3",
+    "edge cuts: 40 trims, 12 gammas",
+    "agent build_road error: Arguments: catalogId must be one of path-overgrown-dirt, path-rustic-dirt, path-tilled-soil, path-blue-board, path-classic-basketweave-brick, path-classic-mosai",
+    "roads: 30 materials",
+    "objects: 5/15"
+   ],
+   "live": {
+    "digest": {
+     "cells": "ff68ab6dba6d7865",
+     "objects": "f126b9278e84a36a",
+     "annotations": "6b565c9631810a04",
+     "notes": "02f42237b441bb06",
+     "counts": {
+      "terrainCells": 425,
+      "objects": 213,
+      "annotations": 11
+     }
+    },
+    "undoDepth": 96
+   },
+   "exports": {
+    "json-full": {
+     "file": "custom-drawn-manual.json-full.json.gz",
+     "reference": {
+      "status": "imported",
+      "warnings": [],
+      "digest": {
+       "cells": "ff68ab6dba6d7865",
+       "objects": "f126b9278e84a36a",
+       "annotations": "6b565c9631810a04",
+       "notes": "02f42237b441bb06",
+       "counts": {
+        "terrainCells": 425,
+        "objects": 213,
+        "annotations": 11
+       }
+      },
+      "undoDepth": 96
+     }
+    },
+    "json-min": {
+     "file": "custom-drawn-manual.json-min.json.gz",
+     "reference": {
+      "status": "imported",
+      "warnings": [],
+      "digest": {
+       "cells": "ff68ab6dba6d7865",
+       "objects": "f126b9278e84a36a",
+       "annotations": "e3b0c44298fc1c14",
+       "notes": "44136fa355b3678a",
+       "counts": {
+        "terrainCells": 425,
+        "objects": 213,
+        "annotations": 0
+       }
+      },
+      "undoDepth": 0
+     }
+    },
+    "share": {
+     "payload": "UDIKzhnffLlNVg10c+qPr9f0TVUM2+y8IK8our+q1SM+R25pMOfAsfhFxUhvxiuX99cPb5gNxI0mCwmSAqOMTxF3D7pquzyGRDfJDC9+uxDRcpEQUxcduuEEDldyPw70YX9VKBbSn58f8UWwXriknBZOIQhtWux78eIracdkrn9SeWI9HXKeKq8UE1INIfsWUl/Ydy+rg60TGKIwkGe86h/Ls1x2M4b64URSHGXnipRZv2CCYu0xpEf3hj0wi/q4bcXQ5rUlbvu5+gRbTygbqNk4cabwplg42DbWUQTuE0YRp4QJUJXBTDAmqfdUGHNzyKeSrx8Kl9ZaEc11f2ZqKcaimnfd4osuWONDQfkBxxTCfPt8gVwS162KaOhu5VrNXnQayIgn97jEsCpVZVuVowyui640Wf1qQ53HkROyIrvsmuaMl6Xd3xIpUaoInXmMq2Jnq0f11v89UXlFSpN88IZrSskrP7u937bE52DTZnjDvf/31jZdr4V1mOj++g6QO0uQnewil/yjF2rfyybzwgc3gAMQW/HF0J0uMxAdbhbpUnAL+fDnyJ2iGewJTYPVtkaqh47OaeysndSMb7o7RKkFDG6k0xCdqikX6aToFw79moGWqPIMwnmJfBnJav3Cz++3cgD0kuXYHn0IGPS8BTWZrmxdbe/CfeobsKFi4eIh0sOkvTfyWPU9EyX3rkeInbS6pTivnZHPWWad2emR8BqueLPHrHKlXefm0yPJkQCOgNPZBDoir/M/RvPchwSPVt190hfiB2R1lU7x8laTQqaaV8PD9pQUwT/lZCkxES31oO75zJqCBW3/V0qGK3s7/TyBTl+O11vx8bPTUoBXs453WiGI3qYGStXU0YVZajg04fUJGEDai+OT4GXtsyaGJd0/8e/lr3p+qkextuYUtdNFhwOQ+/jEDh3u+mdYQRo7c5OhNftFU5/Jcw2w3hoX6DIOVXMx38aVHOtuUGrigjoZ2hEDhk7qu5fojcLmYn3CxK5ZhfedjisXYaEyBq8=",
+     "reference": {
+      "status": "imported",
+      "warnings": [],
+      "digest": {
+       "cells": "ff68ab6dba6d7865",
+       "objects": "f126b9278e84a36a",
+       "annotations": "6b565c9631810a04",
+       "notes": "02f42237b441bb06",
+       "counts": {
+        "terrainCells": 425,
+        "objects": 213,
+        "annotations": 11
+       }
+      }
+     }
+    },
+    "autosave": {
+     "file": "custom-drawn-manual.autosave.json.gz",
+     "reference": {
+      "status": "imported",
+      "digest": {
+       "cells": "ff68ab6dba6d7865",
+       "objects": "f126b9278e84a36a",
+       "annotations": "6b565c9631810a04",
+       "notes": "02f42237b441bb06",
+       "counts": {
+        "terrainCells": 425,
+        "objects": 213,
+        "annotations": 11
+       }
+      },
+      "history": 60
+     }
+    },
+    "planet": {
+     "file": "custom-drawn-manual.planet.json.gz",
+     "reference": {
+      "status": "imported",
+      "name": "Compat Pond",
+      "planet": "c3968b7c765dc787"
+     }
+    },
+    "blueprint": {
+     "file": "custom-drawn-manual.blueprint.json.gz",
+     "reference": {
+      "status": "imported",
+      "blueprints": [
+       "180f3037c5fcd4d0",
+       "7ec4a32603a6e494",
+       "9998d27457f669fa"
+      ],
+      "integrity": "ok"
+     }
+    }
+   }
+  },
+  {
+   "id": "custom-drawn-maze",
+   "planet": "hexia",
+   "steps": [
+    {
+     "op": "planet",
+     "name": "Compat Maze",
+     "rx": 30,
+     "ry": 30
+    },
+    {
+     "op": "generate",
+     "kind": "maze",
+     "seed": 92,
+     "corridorWidth": 2,
+     "maxElevation": 2
+    }
+   ],
+   "log": [
+    "planet Compat Maze: grass=true plaza=true saved=true",
+    "generate maze seed 92: placed=1478 removedCells=0 removedObjects=0 cancelled=false"
+   ],
+   "live": {
+    "digest": {
+     "cells": "c4282e93a4a4b5a6",
+     "objects": "e3b0c44298fc1c14",
+     "annotations": "e3b0c44298fc1c14",
+     "notes": "44136fa355b3678a",
+     "counts": {
+      "terrainCells": 739,
+      "objects": 0,
+      "annotations": 0
+     }
+    },
+    "undoDepth": 1
+   },
+   "exports": {
+    "json-min": {
+     "file": "custom-drawn-maze.json-min.json.gz",
+     "reference": {
+      "status": "imported",
+      "warnings": [],
+      "digest": {
+       "cells": "c4282e93a4a4b5a6",
+       "objects": "e3b0c44298fc1c14",
+       "annotations": "e3b0c44298fc1c14",
+       "notes": "44136fa355b3678a",
+       "counts": {
+        "terrainCells": 739,
+        "objects": 0,
+        "annotations": 0
+       }
+      },
+      "undoDepth": 0
+     }
+    },
+    "share": {
+     "payload": "UDIKzlhx3ICifJSV0nj9EZYrwXBTv3TnpUpmgqsA+ee7AbuuyXrZoOzjuQmAnonTJR3G8lWehLl/dWIWwbELEc4BC6ge+aYsEh3afBw7Gg/aR239mpTrutaT2zDPfc2984pBNmArwhAnIgFU3JgPgDlLKRqJv4D2aqMckyoDQwn9tI0AzbmOawv9BNOKZTYJLoOV/LB1PnUJzcloLcApN5GC5iTS6Ik2aiLoVeTLqlFYhA2SOlBUKgpgip9ziBDOHSMUtFqrTgBvOuaKfnBxp1KWK3QaXK+Dl+X5p9I+VmGIyQXNBciGQRKeqG6gEVtswT0GUvHvXxCFC4Gd6QlXcne6utX6fWgSWaL3p+mZUrq6whje3hx2Oai2YtKqBe8jMfhgF531oEdi1OceREIyrkVtv9i6mhEppM2hThxJtJj+5Uhp3eLLm79TEiSS0oy3DZiZtkrZI886zy+kJi4XCpFbwAvfWHqe/0pKJLFFq3H45/FNj1fShEkPXlyRN6c8TMib8zVZdsw+yyEhmPUOOrwA++DBy7n1aF0pSvmZWkXPPKXrh6Aswmko7lT533drt9MFDyT2pqoMZNO5tWVz",
+     "reference": {
+      "status": "imported",
+      "warnings": [],
+      "digest": {
+       "cells": "c4282e93a4a4b5a6",
+       "objects": "e3b0c44298fc1c14",
+       "annotations": "e3b0c44298fc1c14",
+       "notes": "44136fa355b3678a",
+       "counts": {
+        "terrainCells": 739,
+        "objects": 0,
+        "annotations": 0
+       }
+      }
+     }
+    },
+    "planet": {
+     "file": "custom-drawn-maze.planet.json.gz",
+     "reference": {
+      "status": "imported",
+      "name": "Compat Maze",
+      "planet": "eeba673f2f97ecf5"
+     }
+    }
+   }
+  },
+  {
+   "id": "edge-objects",
+   "planet": "hexia",
+   "steps": [
+    {
+     "op": "edgeObjects"
+    }
+   ],
+   "log": [
+    "edge objects: 24"
+   ],
+   "live": {
+    "digest": {
+     "cells": "3ed694d0e0034999",
+     "objects": "77a80a529c17e4cb",
+     "annotations": "e3b0c44298fc1c14",
+     "notes": "44136fa355b3678a",
+     "counts": {
+      "terrainCells": 588,
+      "objects": 24,
+      "annotations": 0
+     }
+    },
+    "undoDepth": 24
+   },
+   "exports": {
+    "json-full": {
+     "file": "edge-objects.json-full.json.gz",
+     "reference": {
+      "status": "imported",
+      "warnings": [],
+      "digest": {
+       "cells": "3ed694d0e0034999",
+       "objects": "77a80a529c17e4cb",
+       "annotations": "e3b0c44298fc1c14",
+       "notes": "44136fa355b3678a",
+       "counts": {
+        "terrainCells": 588,
+        "objects": 24,
+        "annotations": 0
+       }
+      },
+      "undoDepth": 24
+     }
+    },
+    "json-min": {
+     "file": "edge-objects.json-min.json.gz",
+     "reference": {
+      "status": "imported",
+      "warnings": [],
+      "digest": {
+       "cells": "3ed694d0e0034999",
+       "objects": "77a80a529c17e4cb",
+       "annotations": "e3b0c44298fc1c14",
+       "notes": "44136fa355b3678a",
+       "counts": {
+        "terrainCells": 588,
+        "objects": 24,
+        "annotations": 0
+       }
+      },
+      "undoDepth": 0
+     }
+    },
+    "share": {
+     "payload": "UDIKzpckarsD5kantgnNUK/bt6xisw05VwBuhlmBGuFBpIz/4mC0Kwl4cOaQCzl3iPvKJQWthrW13UcQTjeGQX9ieoeZCtaKGfRp47QgUVcCQtSxPkxLtRDrvDY=",
+     "reference": {
+      "status": "imported",
+      "warnings": [],
+      "digest": {
+       "cells": "3ed694d0e0034999",
+       "objects": "77a80a529c17e4cb",
+       "annotations": "e3b0c44298fc1c14",
+       "notes": "44136fa355b3678a",
+       "counts": {
+        "terrainCells": 588,
+        "objects": 24,
+        "annotations": 0
+       }
+      }
+     }
+    },
+    "autosave": {
+     "file": "edge-objects.autosave.json.gz",
+     "reference": {
+      "status": "imported",
+      "digest": {
+       "cells": "3ed694d0e0034999",
+       "objects": "77a80a529c17e4cb",
+       "annotations": "e3b0c44298fc1c14",
+       "notes": "44136fa355b3678a",
+       "counts": {
+        "terrainCells": 588,
+        "objects": 24,
+        "annotations": 0
+       }
+      },
+      "history": 24
+     }
+    }
+   }
+  },
+  {
+   "id": "everything",
+   "planet": "tafa",
+   "steps": [
+    {
+     "op": "generate",
+     "kind": "island",
+     "seed": 81,
+     "richness": 80
+    },
+    {
+     "op": "terrain"
+    },
+    {
+     "op": "cuts"
+    },
+    {
+     "op": "roads"
+    },
+    {
+     "op": "objects",
+     "perCategory": 1
+    },
+    {
+     "op": "annotate"
+    },
+    {
+     "op": "notes",
+     "title": "Everything",
+     "description": "All features at once."
+    },
+    {
+     "op": "history",
+     "strokes": 20,
+     "undo": 2,
+     "redo": 1
+    }
+   ],
+   "log": [
+    "generate island seed 81: placed=3803 removedCells=0 removedObjects=0 cancelled=false",
+    "terrain ladder: ",
+    "edge cuts: 40 trims, 12 gammas",
+    "roads: 30 materials",
+    "objects: 11/15",
+    "long history: 16 strokes"
+   ],
+   "live": {
+    "digest": {
+     "cells": "6d34d344a56ca173",
+     "objects": "d35280af761836b0",
+     "annotations": "3bd90ff1f191315d",
+     "notes": "c351541e6567ab5f",
+     "counts": {
+      "terrainCells": 12359,
+      "objects": 4227,
+      "annotations": 11
+     }
+    },
+    "undoDepth": 90
+   },
+   "exports": {
+    "json-min": {
+     "file": "everything.json-min.json.gz",
+     "reference": {
+      "status": "imported",
+      "warnings": [],
+      "digest": {
+       "cells": "6d34d344a56ca173",
+       "objects": "d35280af761836b0",
+       "annotations": "e3b0c44298fc1c14",
+       "notes": "44136fa355b3678a",
+       "counts": {
+        "terrainCells": 12359,
+        "objects": 4227,
+        "annotations": 0
+       }
+      },
+      "undoDepth": 0
+     }
+    },
+    "share": {
+     "payload": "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",
+     "reference": {
+      "status": "imported",
+      "warnings": [],
+      "digest": {
+       "cells": "6d34d344a56ca173",
+       "objects": "d35280af761836b0",
+       "annotations": "3bd90ff1f191315d",
+       "notes": "c351541e6567ab5f",
+       "counts": {
+        "terrainCells": 12359,
+        "objects": 4227,
+        "annotations": 11
+       }
+      }
+     }
+    },
+    "autosave": {
+     "file": "everything.autosave.json.gz",
+     "reference": {
+      "status": "imported",
+      "digest": {
+       "cells": "6d34d344a56ca173",
+       "objects": "d35280af761836b0",
+       "annotations": "3bd90ff1f191315d",
+       "notes": "c351541e6567ab5f",
+       "counts": {
+        "terrainCells": 12359,
+        "objects": 4227,
+        "annotations": 11
+       }
+      },
+      "history": 60
+     }
+    },
+    "blueprint": {
+     "file": "everything.blueprint.json.gz",
+     "reference": {
+      "status": "imported",
+      "blueprints": [
+       "5518b6c0e090a4a5",
+       "46f9b5838c0a3dfd",
+       "9e0dc358c3bfaac4"
+      ],
+      "integrity": "ok"
+     }
+    }
+   }
+  },
+  {
+   "id": "full-load",
+   "planet": "tafa",
+   "steps": [
+    {
+     "op": "fullLoad",
+     "limit": 12000
+    }
+   ],
+   "log": [
+    "full load: 1192 objects"
+   ],
+   "live": {
+    "digest": {
+     "cells": "3ed694d0e0034999",
+     "objects": "7e1f8980ecef145a",
+     "annotations": "e3b0c44298fc1c14",
+     "notes": "44136fa355b3678a",
+     "counts": {
+      "terrainCells": 588,
+      "objects": 1192,
+      "annotations": 0
+     }
+    },
+    "undoDepth": 1192
+   },
+   "exports": {
+    "json-min": {
+     "file": "full-load.json-min.json.gz",
+     "reference": {
+      "status": "imported",
+      "warnings": [],
+      "digest": {
+       "cells": "3ed694d0e0034999",
+       "objects": "7e1f8980ecef145a",
+       "annotations": "e3b0c44298fc1c14",
+       "notes": "44136fa355b3678a",
+       "counts": {
+        "terrainCells": 588,
+        "objects": 1192,
+        "annotations": 0
+       }
+      },
+      "undoDepth": 0
+     }
+    },
+    "share": {
+     "payload": "UDIKzpckarsD5kansCgTT7cIA+VbvXnWsRSecVp/Q2SaVICOOqczezEe/S3E8Rds8zfT7uR0EeBoLjFYGzd6Ftpd10sEwAms9Se99btzvXVAsKoCT5BHVfNt+cXYNVtGKnj3xjC3/RypjyFJrEhiwCTJbXB1BUzFupKiizVIq6V4c/6vDoxiU7aEHDAz+dqX1J0rvJiTgi6Y0HIWRksH94JdvQqZlWJKez+nQDRLQuVAElZcQLcu3lo4omQpbq5Pa0zV2s0iq8rnzQjHCYoNnJ5ftJ3PERgRhR5H88vBeYmA52xjfJmuBKyTh+bdseBWyNofmtXXdqvqNC4nFRflc7yzlOIUEqy63HIzFuL0I2+XSSVxUFXJpQ2yV7pjFu3NiWJAETM2sFnDYUCNNfob/cUjBiZuho6CSBU+1hGXEosa8LGx29gs90WjtuOGL0MCtTWfq4v40dYo6h5GZYtUF6jFBQWTGh3kiBZ2a66oYoHYJ0DAcwVw4hW1+iTnRu+5XRHMu9UD3iq62J3K42lVKQsWrEaVRRy9eP5Oi8PaElcOEqNooOSowSV2LOq1Zho10uky3ad6V/cRqei3196p+xHdqUFh55t0j7RTcXe/iqX2QJ7sksuokoQ3+1zs51D6n5jBJCOgE3RuJfti03NJzPGFjlq9MNSEBKrEV6N6snq50aNc1+E6JCTTu+2Wm6pFV77lCdQWusaABQ==",
+     "reference": {
+      "status": "imported",
+      "warnings": [],
+      "digest": {
+       "cells": "3ed694d0e0034999",
+       "objects": "7e1f8980ecef145a",
+       "annotations": "e3b0c44298fc1c14",
+       "notes": "44136fa355b3678a",
+       "counts": {
+        "terrainCells": 588,
+        "objects": 1192,
+        "annotations": 0
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "hexia-designed-11-r0",
+   "planet": "hexia",
+   "steps": [
+    {
+     "op": "generate",
+     "kind": "island",
+     "seed": 11,
+     "richness": 0
+    }
+   ],
+   "log": [
+    "generate island seed 11: placed=4687 removedCells=0 removedObjects=0 cancelled=false"
+   ],
+   "live": {
+    "digest": {
+     "cells": "2f1e4f976c7f2ed3",
+     "objects": "f5e7ae65aea673d9",
+     "annotations": "e3b0c44298fc1c14",
+     "notes": "44136fa355b3678a",
+     "counts": {
+      "terrainCells": 8101,
+      "objects": 5239,
+      "annotations": 0
+     }
+    },
+    "undoDepth": 1
+   },
+   "exports": {
+    "json-min": {
+     "file": "hexia-designed-11-r0.json-min.json.gz",
+     "reference": {
+      "status": "imported",
+      "warnings": [],
+      "digest": {
+       "cells": "2f1e4f976c7f2ed3",
+       "objects": "f5e7ae65aea673d9",
+       "annotations": "e3b0c44298fc1c14",
+       "notes": "44136fa355b3678a",
+       "counts": {
+        "terrainCells": 8101,
+        "objects": 5239,
+        "annotations": 0
+       }
+      },
+      "undoDepth": 0
+     }
+    },
+    "share": {
+     "payload": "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",
+     "reference": {
+      "status": "imported",
+      "warnings": [],
+      "digest": {
+       "cells": "2f1e4f976c7f2ed3",
+       "objects": "f5e7ae65aea673d9",
+       "annotations": "e3b0c44298fc1c14",
+       "notes": "44136fa355b3678a",
+       "counts": {
+        "terrainCells": 8101,
+        "objects": 5239,
+        "annotations": 0
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "hexia-designed-12-r35",
+   "planet": "hexia",
+   "steps": [
+    {
+     "op": "generate",
+     "kind": "island",
+     "seed": 12,
+     "richness": 35
+    }
+   ],
+   "log": [
+    "generate island seed 12: placed=4562 removedCells=0 removedObjects=0 cancelled=false"
+   ],
+   "live": {
+    "digest": {
+     "cells": "380ac7fc8b6a19e4",
+     "objects": "7a92c96c97414bc6",
+     "annotations": "e3b0c44298fc1c14",
+     "notes": "44136fa355b3678a",
+     "counts": {
+      "terrainCells": 8561,
+      "objects": 5150,
+      "annotations": 0
+     }
+    },
+    "undoDepth": 1
+   },
+   "exports": {
+    "json-min": {
+     "file": "hexia-designed-12-r35.json-min.json.gz",
+     "reference": {
+      "status": "imported",
+      "warnings": [],
+      "digest": {
+       "cells": "380ac7fc8b6a19e4",
+       "objects": "7a92c96c97414bc6",
+       "annotations": "e3b0c44298fc1c14",
+       "notes": "44136fa355b3678a",
+       "counts": {
+        "terrainCells": 8561,
+        "objects": 5150,
+        "annotations": 0
+       }
+      },
+      "undoDepth": 0
+     }
+    },
+    "share": {
+     "payload": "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",
+     "reference": {
+      "status": "imported",
+      "warnings": [],
+      "digest": {
+       "cells": "380ac7fc8b6a19e4",
+       "objects": "7a92c96c97414bc6",
+       "annotations": "e3b0c44298fc1c14",
+       "notes": "44136fa355b3678a",
+       "counts": {
+        "terrainCells": 8561,
+        "objects": 5150,
+        "annotations": 0
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "hexia-designed-13-r70",
+   "planet": "hexia",
+   "steps": [
+    {
+     "op": "generate",
+     "kind": "island",
+     "seed": 13,
+     "richness": 70
+    }
+   ],
+   "log": [
+    "generate island seed 13: placed=5011 removedCells=0 removedObjects=0 cancelled=false"
+   ],
+   "live": {
+    "digest": {
+     "cells": "ab7d6c27b40e88fd",
+     "objects": "09d7236702fcbeb0",
+     "annotations": "e3b0c44298fc1c14",
+     "notes": "44136fa355b3678a",
+     "counts": {
+      "terrainCells": 8834,
+      "objects": 5370,
+      "annotations": 0
+     }
+    },
+    "undoDepth": 1
+   },
+   "exports": {
+    "json-min": {
+     "file": "hexia-designed-13-r70.json-min.json.gz",
+     "reference": {
+      "status": "imported",
+      "warnings": [],
+      "digest": {
+       "cells": "ab7d6c27b40e88fd",
+       "objects": "09d7236702fcbeb0",
+       "annotations": "e3b0c44298fc1c14",
+       "notes": "44136fa355b3678a",
+       "counts": {
+        "terrainCells": 8834,
+        "objects": 5370,
+        "annotations": 0
+       }
+      },
+      "undoDepth": 0
+     }
+    },
+    "share": {
+     "payload": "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",
+     "reference": {
+      "status": "imported",
+      "warnings": [],
+      "digest": {
+       "cells": "ab7d6c27b40e88fd",
+       "objects": "09d7236702fcbeb0",
+       "annotations": "e3b0c44298fc1c14",
+       "notes": "44136fa355b3678a",
+       "counts": {
+        "terrainCells": 8834,
+        "objects": 5370,
+        "annotations": 0
+       }
+      }
+     }
+    },
+    "png": {
+     "file": "hexia-designed-13-r70.png",
+     "reference": {
+      "status": "imported",
+      "warnings": [],
+      "digest": {
+       "cells": "ab7d6c27b40e88fd",
+       "objects": "09d7236702fcbeb0",
+       "annotations": "e3b0c44298fc1c14",
+       "notes": "44136fa355b3678a",
+       "counts": {
+        "terrainCells": 8834,
+        "objects": 5370,
+        "annotations": 0
+       }
+      },
+      "undoDepth": 0
+     }
+    }
+   }
+  },
+  {
+   "id": "hexia-designed-14-r100",
+   "planet": "hexia",
+   "steps": [
+    {
+     "op": "generate",
+     "kind": "island",
+     "seed": 14,
+     "richness": 100
+    }
+   ],
+   "log": [
+    "generate island seed 14: placed=3755 removedCells=0 removedObjects=0 cancelled=false"
+   ],
+   "live": {
+    "digest": {
+     "cells": "fc98b8cacb7535e1",
+     "objects": "1505105bd8da2c71",
+     "annotations": "e3b0c44298fc1c14",
+     "notes": "44136fa355b3678a",
+     "counts": {
+      "terrainCells": 16011,
+      "objects": 4098,
+      "annotations": 0
+     }
+    },
+    "undoDepth": 1
+   },
+   "exports": {
+    "json-min": {
+     "file": "hexia-designed-14-r100.json-min.json.gz",
+     "reference": {
+      "status": "imported",
+      "warnings": [],
+      "digest": {
+       "cells": "fc98b8cacb7535e1",
+       "objects": "1505105bd8da2c71",
+       "annotations": "e3b0c44298fc1c14",
+       "notes": "44136fa355b3678a",
+       "counts": {
+        "terrainCells": 16011,
+        "objects": 4098,
+        "annotations": 0
+       }
+      },
+      "undoDepth": 0
+     }
+    },
+    "share": {
+     "payload": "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",
+     "reference": {
+      "status": "imported",
+      "warnings": [],
+      "digest": {
+       "cells": "fc98b8cacb7535e1",
+       "objects": "1505105bd8da2c71",
+       "annotations": "e3b0c44298fc1c14",
+       "notes": "44136fa355b3678a",
+       "counts": {
+        "terrainCells": 16011,
+        "objects": 4098,
+        "annotations": 0
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "hexia-empty",
+   "planet": "hexia",
+   "steps": [],
+   "log": [
+    "autosave made no record"
+   ],
+   "live": {
+    "digest": {
+     "cells": "3ed694d0e0034999",
+     "objects": "e3b0c44298fc1c14",
+     "annotations": "e3b0c44298fc1c14",
+     "notes": "44136fa355b3678a",
+     "counts": {
+      "terrainCells": 588,
+      "objects": 0,
+      "annotations": 0
+     }
+    },
+    "undoDepth": 0
+   },
+   "exports": {
+    "json-full": {
+     "file": "hexia-empty.json-full.json.gz",
+     "reference": {
+      "status": "imported",
+      "warnings": [],
+      "digest": {
+       "cells": "3ed694d0e0034999",
+       "objects": "e3b0c44298fc1c14",
+       "annotations": "e3b0c44298fc1c14",
+       "notes": "44136fa355b3678a",
+       "counts": {
+        "terrainCells": 588,
+        "objects": 0,
+        "annotations": 0
+       }
+      },
+      "undoDepth": 0
+     }
+    },
+    "json-min": {
+     "file": "hexia-empty.json-min.json.gz",
+     "reference": {
+      "status": "imported",
+      "warnings": [],
+      "digest": {
+       "cells": "3ed694d0e0034999",
+       "objects": "e3b0c44298fc1c14",
+       "annotations": "e3b0c44298fc1c14",
+       "notes": "44136fa355b3678a",
+       "counts": {
+        "terrainCells": 588,
+        "objects": 0,
+        "annotations": 0
+       }
+      },
+      "undoDepth": 0
+     }
+    },
+    "share": {
+     "payload": "UDIKzpckarsD5kantgnNUK/bt6xkLtCY2VY1hnneEr0d9BjaAtgE/Q==",
+     "reference": {
+      "status": "imported",
+      "warnings": [],
+      "digest": {
+       "cells": "3ed694d0e0034999",
+       "objects": "e3b0c44298fc1c14",
+       "annotations": "e3b0c44298fc1c14",
+       "notes": "44136fa355b3678a",
+       "counts": {
+        "terrainCells": 588,
+        "objects": 0,
+        "annotations": 0
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "hexia-image-flora",
+   "planet": "hexia",
+   "steps": [
+    {
+     "op": "generate",
+     "kind": "image",
+     "seed": 42,
+     "fill": "flora"
+    }
+   ],
+   "log": [
+    "generate image seed 42: placed=3200 removedCells=0 removedObjects=0 cancelled=false"
+   ],
+   "live": {
+    "digest": {
+     "cells": "3ed694d0e0034999",
+     "objects": "8966ba5c2e76e981",
+     "annotations": "e3b0c44298fc1c14",
+     "notes": "44136fa355b3678a",
+     "counts": {
+      "terrainCells": 588,
+      "objects": 3200,
+      "annotations": 0
+     }
+    },
+    "undoDepth": 1
+   },
+   "exports": {
+    "json-min": {
+     "file": "hexia-image-flora.json-min.json.gz",
+     "reference": {
+      "status": "imported",
+      "warnings": [],
+      "digest": {
+       "cells": "3ed694d0e0034999",
+       "objects": "8966ba5c2e76e981",
+       "annotations": "e3b0c44298fc1c14",
+       "notes": "44136fa355b3678a",
+       "counts": {
+        "terrainCells": 588,
+        "objects": 3200,
+        "annotations": 0
+       }
+      },
+      "undoDepth": 0
+     }
+    },
+    "share": {
+     "payload": "UDIKzpckarsD5kantgnNUK/bt6xd9dFPc8h2+mV92CBH/4P/LkiPpZy3XGc5N1zeZQ4HrKEeTKJotd4gNI5GLuP4RZHLBVKphMf/NyXAgH5Xp21xp1Zw/2nV1kZwgf7C3ANC6YsG0U4CCPd+/MzoraVxYiuIjmyhPZ2I5eNe+JZTnV08LoM4VHJlTQpV8FE/39oHkkCzhmIJw6599hkxFI66gksFSDp6f4DKzmJXcOkPYrI/dsY/va4L9el+ZpruMgR/3y62dZ9CeSPD77SkDPvUOLzN+6e7c1CVJaopLYhERpROFG8CSgHXcIWQmxK/AnBWLTHMD1hJHS/EZyHTcnc7q034Ew/9+Kzajyi0BfNYVSsAuXzSeC5ky7PDV6ZVqaGWAJ+Z9WO2s7j4upGWebLo7aocyqf6/xt+J48gzuyOkGAm3O3dp24A0wasdRdnDWDGjT7IfCB0KqHxzEWkIbi0QWTmq0kkYI53MJBbKm9uQDnqmFxjo7aTJ0dy2mnbZFGgYbWtQsEPa7GazoDpzIxC4xaNBhNAjmjQuOvVe+whJo+uEScP5UoJR1PYUuC5QkdNsgKSbk02XS7WO18RH9yF8DBIQRN7teTORuTVYe6Qofc3W6o+uPTiAPNBRgocoz1Nz7JGjO+wCOcvsomlCrtszdP5l8QAHmzXMMO086RjgKl/b1cnI9S/SDyzfjZS+4c12/RXNPH6BFG+afishgoKT5HJZCKV4Se5FIT0eLDHUGqmA21iIFD2sq431DfnhJyaHAkab/8uZ3gr81qt8lQd1qQXvastAgC4wpCQrhtXva5LYoue7NNBfYsIZBHBHfuBqEGN29A8miM2eGRamyS6zJJNwSUX0UUvNWY7ba07//pKmL9dozCJYgUn2smqtahyFJ0mhaAS9Scg2XmvEZ4b1cJ8xmGsXq0gtalCtpsCrkrX7TdFYAlDhxI5PLohQ3+EjRWf8wUxRU/ylufR4VmQwRv301NMRor4L5pmCForB6dyrDCuMj9P+1mqgBq57vEc4xRgf2MWYPYC4fmfR3A6vAi6HRKxAufS8t2d6Kl+kLxCB0j8VGxtzV6CdjcPk/CEm5kslIfGdBFT3nko41jbjtc16aJwqsG1DOOKkrU3dSDR6f72CkuqrGa/TYuY6jlY92b54nQJujrWmgklUcHvruLFTWLt2JrdRyREB4c9KVcNEQZ5SfmSip+ZhiiEca0cEuMsf5Km96287R5ry8rgHkawyxnDNW60Qrl2VJV3e76Hy0OXHmWtgbiHShq8XEe3OBwsFdudCEJeZKC1nZqn01vOcRtVTHYI7irXr7ZiNFfRoQDK9hAfVRCffu17WgXUdOMtQ5qgoDYpva0zHK30hawVqU5FSvZ+6Q2THRbsF9xqeA2IX2vrf/8SzLg/qh3aoj9RDjspEt39AQvp42VkJv4aIQQ2cYsILZv8Jc4wDJ2OH4QQRRg4nmQl5t1uu3mSwFQEnzsVMcMDnjK0nHJIhmHvGhGzCdm6NQejuA/6UbN6m/HvdEV5R85YwFFRSnAXyh2FR4R5ZB07KElwhKNeG1sKJOchejzgPLeP5VSB8FNRl9zfLGPPlzqjEOdOmzgVRvAvdSQdOhUTnF4Mo1kQ1uWBYzZyBHxoMve3CqI/9WcUTAv/0fykTrob8kA0t08CApmHNScOoqQottOvk+m8aGhzib5CInfQ19Vd",
+     "reference": {
+      "status": "imported",
+      "warnings": [],
+      "digest": {
+       "cells": "3ed694d0e0034999",
+       "objects": "8966ba5c2e76e981",
+       "annotations": "e3b0c44298fc1c14",
+       "notes": "44136fa355b3678a",
+       "counts": {
+        "terrainCells": 588,
+        "objects": 3200,
+        "annotations": 0
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "hexia-image-road",
+   "planet": "hexia",
+   "steps": [
+    {
+     "op": "generate",
+     "kind": "image",
+     "seed": 43,
+     "fill": "road"
+    }
+   ],
+   "log": [
+    "generate image seed 43: placed=13750 removedCells=0 removedObjects=0 cancelled=false"
+   ],
+   "live": {
+    "digest": {
+     "cells": "3ed694d0e0034999",
+     "objects": "c5a210eceae863d0",
+     "annotations": "e3b0c44298fc1c14",
+     "notes": "44136fa355b3678a",
+     "counts": {
+      "terrainCells": 588,
+      "objects": 13341,
+      "annotations": 0
+     }
+    },
+    "undoDepth": 1
+   },
+   "exports": {
+    "json-min": {
+     "file": "hexia-image-road.json-min.json.gz",
+     "reference": {
+      "status": "imported",
+      "warnings": [],
+      "digest": {
+       "cells": "3ed694d0e0034999",
+       "objects": "c5a210eceae863d0",
+       "annotations": "e3b0c44298fc1c14",
+       "notes": "44136fa355b3678a",
+       "counts": {
+        "terrainCells": 588,
+        "objects": 13341,
+        "annotations": 0
+       }
+      },
+      "undoDepth": 0
+     }
+    },
+    "share": {
+     "payload": "UDIKzpckarsD5kantgnNUK/bt6xm5avxfoUZwzIOuWyfggDLVPXCzl5/djdewBr3pe5gewJRRFSdOXOTL9gO+8/+cSue4aULQBc6bqbMlSW0/ZYfQ+S15MCqD6oH7m4GQMmXLbBXTLPFlniVTscO2x/L7MEhSAWzjPGLHZpAGtVMFWXowbCgGJPNxI++21XMhoMWU26tbPsz7WB7GR4lBPm7gJxP2+Uiq+wp75IVS++/W2o3jD6DMmiLntpDIErlyJJUoBSgHEyFY6CZZrvWWpbNEZiWiJvWXDVJWLpn3uYcCRvjroReD7ZRVR6/h9oJvE/6M6GcTqr8AP9cO4KTAmvl6jL5jzjNKc/wNWRiBydZXH4zPinhzCqwQvnDX1V3qat4InXzCeODcRVauNSwHGzhezU6U+E1vV0AfTIJGRJWKcKZw0OTaxnPzAPUL+MucDnEuMjZaSjLQMhC22XuQqJr5wOQ2pwHmpSNAYB5sE1P/ilBG5Ps73f9KDaK8fMwRORw6+OJuUU6/q1hfIrgK/poYAnFZRDdIcgKSO2ZTMwbnabm62otNrXWIgFED08qBVqQ+3vPBBFWEiTLBDBMSYZJlcU+u5f3IsyxI2nxe5M1iK76DMLSaz1Qx6Ea9VzdD3/yuhOavQ+32u2ApQlYa/CkxeuLhMvtilfZJOewYcoznOcpKXm0uwlNQxhuQ2D8gXLRTe4ixOa6dDEx81OpSgoWGsSZGkx4Ll5yHG6NRxcfb8IhCnC5SUxxvpQTRtLMVLnGszuISn3z8sWzRF/rcwTk0ZeJ4Lnn7r1q9aAoP8pPx0NkX3hlXDC4gDjOZCiDMzIFg5HRluQ+eU62bBMoqRsK98O8iFT6n82q7AkQ1YJcYhj6oUpg188lK2HZ+KN2R3gZhI7uFT2nQ87GDy/kBio/2tGCJbPp2wknHbt/fFZWd81u/OCMdLEkkVxEAZn+dAudSnKOvixrcKe48V1f/7BacoocwunJKATk0/Rr7D3HKVX2OPyyAwnKL5nzj38z2H9MAjbUZ5nHj8MYjmNHZ8FL2IUUVGpkjfQG9mi0919HnxRWTbgRWUDoQa8MuzXxTo7s6QReVMlrIo1r4vpRLbujIxnHou1/2UxmrCWWR5Ej8jSIVvMJuEh2j6ITB5NSCbVzIwM0+tF/XneslwWO2WEf60sh8onh72iiN7zqocO5aWHjkbxuZsO53R+WO1Mk9ZJk/RaOqmo1w5LqsFtCRRoqHknFoll5Sjtvy14XwcG60vwz3iCIaC3aEjAFvdYUrvHGudfFCit/UQteilSBD2sCRHP3zDDVKRmWFD5U/Wrgvrtk2AHOaYsdV+k9+TpdUCsVCaqNdJ6GDThGjH+z/N0CdfX6YHNa+/rbF6qAj2MaO8pJeA==",
+     "reference": {
+      "status": "imported",
+      "warnings": [],
+      "digest": {
+       "cells": "3ed694d0e0034999",
+       "objects": "c5a210eceae863d0",
+       "annotations": "e3b0c44298fc1c14",
+       "notes": "44136fa355b3678a",
+       "counts": {
+        "terrainCells": 588,
+        "objects": 13341,
+        "annotations": 0
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "hexia-image-terrain",
+   "planet": "hexia",
+   "steps": [
+    {
+     "op": "generate",
+     "kind": "image",
+     "seed": 41,
+     "fill": "mountain"
+    }
+   ],
+   "log": [
+    "generate image seed 41: placed=35540 removedCells=0 removedObjects=0 cancelled=false"
+   ],
+   "live": {
+    "digest": {
+     "cells": "8d56ed92b36b20e2",
+     "objects": "e3b0c44298fc1c14",
+     "annotations": "e3b0c44298fc1c14",
+     "notes": "44136fa355b3678a",
+     "counts": {
+      "terrainCells": 14278,
+      "objects": 0,
+      "annotations": 0
+     }
+    },
+    "undoDepth": 1
+   },
+   "exports": {
+    "json-min": {
+     "file": "hexia-image-terrain.json-min.json.gz",
+     "reference": {
+      "status": "imported",
+      "warnings": [],
+      "digest": {
+       "cells": "8d56ed92b36b20e2",
+       "objects": "e3b0c44298fc1c14",
+       "annotations": "e3b0c44298fc1c14",
+       "notes": "44136fa355b3678a",
+       "counts": {
+        "terrainCells": 14278,
+        "objects": 0,
+        "annotations": 0
+       }
+      },
+      "undoDepth": 0
+     }
+    },
+    "share": {
+     "payload": "UDIKzlhx3ICifJSWBCm+m/FDLMpUMxnqD2AgZs+Y6E5SbsqP4XQYPYJcmD+C6AjDfHlWXOhIcESBPlEMNL645EZ89vGjgzZ97b9OMZn5J+stZxLkd+ho2RYGXOtuM0ST4PHRZmZUYaKfSumkpUUQ3xVW6SsCDmKnzL6Np/DNbh+pTgfeAMAb+2+tXRw3780EiFuD8E5QQS4wWVGVqMMjepvWGE3U1QeS9ymBTAmkfUZtf9onovGIdumknywmNIGMq43NIA8qkAHM/N9H5h3P7v4LGQyn/w+IDPs2Ol/HxCrQyaz7c2ONlaNvnQvTwlxO+rK1pkVMBTQd3OPHefvENU0U+AFwlu1lGelBQKNljEbzQ63Y/7T+6VQ/ft1Vp6muEPpfbY0mscu5bxQe2h7wqP5j+f+f+lJBnCj0aQ5GDZq+1EBH2B7CEd++1JwiGaxog6+GOt1o1ajTZWQ1s7IEph0PzEEdBHkwzA/3+r25RBIxMPvGjrslGJOBtFGQIugH0OHbm5OjI7Yulp0mnnwOn44UkA3xosJx6yzRIzHR9ph7ZNYIzi+CtKl8UwQcdRdYlB+U8ZbJ5yHkRlXWHB1LVrlidvJSpVAH8eDkbs0qlZZwP/HKolPNyLZLh68Zu638lr2e7W2tAM4GGFzXjpWZOHIPA7jS/ae0D3CzQREGyT1Pd5/mHjO9pl4za+ZcYQzrOIyR26u92xTjWcPTKy6rC/cTL/UbhEuQLrMRcrWB13A/6zEqJY42q1GTTBSoIjtPAWl6XignhEsCnLJfb1AE2pA1ksdffZ1pfsIshOvwJ/V4+fXNVlbeVrH9GLvm31N9EK7S/valA8RGAFI/ItPv7SCUzSHEPYoct1FZ6ssi3IPYjdJ7MpOQAYy+h1LAjnOy/+1x3SpqRhhyyNXGva/0i/qmFZJ+hhRgCyN3m1caiPGUu1EMuMzG6IVIMqWNRJ8r4Y/BW8xk+ZuhsNWtOQTFzP7SHZ58/4yF/BtNQPhBIBQIjCwUYsw+SUpJEOch6mA18L1vwgY5Pl7KN4orBks=",
+     "reference": {
+      "status": "imported",
+      "warnings": [],
+      "digest": {
+       "cells": "8d56ed92b36b20e2",
+       "objects": "e3b0c44298fc1c14",
+       "annotations": "e3b0c44298fc1c14",
+       "notes": "44136fa355b3678a",
+       "counts": {
+        "terrainCells": 14278,
+        "objects": 0,
+        "annotations": 0
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "hexia-maze-w1",
+   "planet": "hexia",
+   "steps": [
+    {
+     "op": "generate",
+     "kind": "maze",
+     "seed": 21,
+     "corridorWidth": 1,
+     "maxElevation": 3
+    }
+   ],
+   "log": [
+    "generate maze seed 21: placed=23127 removedCells=0 removedObjects=0 cancelled=false"
+   ],
+   "live": {
+    "digest": {
+     "cells": "ed21b95dc5baeb2d",
+     "objects": "e3b0c44298fc1c14",
+     "annotations": "e3b0c44298fc1c14",
+     "notes": "44136fa355b3678a",
+     "counts": {
+      "terrainCells": 8297,
+      "objects": 0,
+      "annotations": 0
+     }
+    },
+    "undoDepth": 1
+   },
+   "exports": {
+    "json-min": {
+     "file": "hexia-maze-w1.json-min.json.gz",
+     "reference": {
+      "status": "imported",
+      "warnings": [],
+      "digest": {
+       "cells": "ed21b95dc5baeb2d",
+       "objects": "e3b0c44298fc1c14",
+       "annotations": "e3b0c44298fc1c14",
+       "notes": "44136fa355b3678a",
+       "counts": {
+        "terrainCells": 8297,
+        "objects": 0,
+        "annotations": 0
+       }
+      },
+      "undoDepth": 0
+     }
+    },
+    "share": {
+     "payload": "UDIKzlhx3ICifJSWBCm+m/FDLMpczsnZaNT+c9ba4pcq8Srpu1XYifwFjkqEu0+hgfPYS6GOtMsICL93K4G3PccGjDHUsrHVBee/AOLJqqClB111u8IzNQURMYTsa/Vx84Tv1Zjt2HX/v8Rwkuu/GHr1kmnsosrzIyVHbpCSrvcTn68MDvcBMtbUQixJ1uLXSSlGlQIDH91ubNuU/WBUtevgRLA7rWwkXsumjDBwSK8hlpec5Pixp+OUd0zZYbaWLX0spP5Y6tF+M6O+rATsMndXRH+mEZcBx5lmUU5VWjK5m5CEgJHr9eHg+8sEzstS9rJRtdapj1ll53L3MxKzChSZhj7YBpUyE0R0R40sgIUOP7+Cdo+mbdkHos3nJSj0gk1bmyf7eSY3KYrJe8UBRny5ZzCA+O+pqSONGLoqFiqMWOrffHqLWFUX/3a4XwVT4C4DxHlnramO8r5YzqSx9WB1qZ2Qn8IW7eE/wMKgffZsKjQDju8QyjLdcW9GFZEtnTM3cQ+yyzfGC1LVLl6epKEVmGa6opPcjJxWxMtS/aJ5F5DexBEIcFPDluyo3SEkuoUUWK2xF6xGx/7dkdDp6HtfDgZvU2+T69WnKTuNZkidfOyKfGVoxv/xa2ntOLDu5/hVw9LIGGHJ3JPtQUR7L8oJzJSD42QkdItc+sgmByFubJgtHvHMmiVXy7crecDBEDHxM0CwDTvxwkZM3TUZndcof22tRNU6ISDBBE1PoCk3/jsMGrjWy52B/L5+U7rVU+FaEco3W8niMKx4ckQS3DBfB63X1r9FfuDfB69YTbo2BDHm+bAi/Dq7esOuoxe4yYUikZ28wPVPsXRGYiKh1SlXRqKJ8XWV2LgbLafJS7oGDv7eJNZWom/HPPNN3qdT0Bziwmo//1kBZGwkTBETaL0hzVy1iT9iyoIMpgziikZbrr0VSA+JmJ5e0c7YET48mu7rtetJqZpT+uFx2zwFVcIqdwo15DKk5yWvmjUROq2tJ2AZBrDBTgJAUnbxCGPoneQKExj3jvsmvKm3KL04vYIJ0tQzayz7nboVD39ykjNGiZIoM9nZ",
+     "reference": {
+      "status": "imported",
+      "warnings": [],
+      "digest": {
+       "cells": "ed21b95dc5baeb2d",
+       "objects": "e3b0c44298fc1c14",
+       "annotations": "e3b0c44298fc1c14",
+       "notes": "44136fa355b3678a",
+       "counts": {
+        "terrainCells": 8297,
+        "objects": 0,
+        "annotations": 0
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "hexia-maze-w3",
+   "planet": "hexia",
+   "steps": [
+    {
+     "op": "generate",
+     "kind": "maze",
+     "seed": 22,
+     "corridorWidth": 3,
+     "maxElevation": 2
+    }
+   ],
+   "log": [
+    "generate maze seed 22: placed=8054 removedCells=0 removedObjects=0 cancelled=false"
+   ],
+   "live": {
+    "digest": {
+     "cells": "3a9452a0771abfe8",
+     "objects": "e3b0c44298fc1c14",
+     "annotations": "e3b0c44298fc1c14",
+     "notes": "44136fa355b3678a",
+     "counts": {
+      "terrainCells": 4615,
+      "objects": 0,
+      "annotations": 0
+     }
+    },
+    "undoDepth": 1
+   },
+   "exports": {
+    "json-min": {
+     "file": "hexia-maze-w3.json-min.json.gz",
+     "reference": {
+      "status": "imported",
+      "warnings": [],
+      "digest": {
+       "cells": "3a9452a0771abfe8",
+       "objects": "e3b0c44298fc1c14",
+       "annotations": "e3b0c44298fc1c14",
+       "notes": "44136fa355b3678a",
+       "counts": {
+        "terrainCells": 4615,
+        "objects": 0,
+        "annotations": 0
+       }
+      },
+      "undoDepth": 0
+     }
+    },
+    "share": {
+     "payload": "UDIKzlhx3ICifJSWBCm+m/FDLMpbdjzTkM1JedIN70kWUtHE76ujhJplBvB6D0ZzKYPKbzYOOQJrx3kE2ThUfaBiiz3XKxBPP4Fpvw3crswpkCBil06FGY1kIuKD4f91eNlVNPLuEq6M1+IfcQCbfBX7u81YtqNT67dcTCXVeAxlpym/tQZhs/RkvXT31He6EF7ZY2bC6f1OZVUlQjCsElPgqL+in/g/ZzYK0gl6azKXxJ8ov6cXR127HoP/a5X6FoiZPU3cUK558IGw6jni2M2HbNn/LmbTI/O3PR1hlZmEXRPUcf+OxcRzjbCOFrWF7phQG//rUk+EIH9NlyWx0ZXsPgP1kf/CxWfTd7OF66pzR7eHQv76ClOd0V1BC/y+D7061T3gYEN4O++BOEeOX25WEL0r+cn591DPclrpqT6HmTGKkVg0cAL7ZAeGmvP7pAiu0XT7ec2ELHI5xdKTW1Qk5Z7/0gW0JHJ9ve6VrJYTEFMFG1UUwwPNcI5P9Q8p+xMuE5btrFz/9Sxs9EXPP1VGMH8GKg/dBVHr+H2i9s7Y1JGpc5i5IiEbNDDF13KFeMQcwuKFGDfJ+z/MpyzdS2PB1AxXXPXtGe70QEcwtu4r",
+     "reference": {
+      "status": "imported",
+      "warnings": [],
+      "digest": {
+       "cells": "3a9452a0771abfe8",
+       "objects": "e3b0c44298fc1c14",
+       "annotations": "e3b0c44298fc1c14",
+       "notes": "44136fa355b3678a",
+       "counts": {
+        "terrainCells": 4615,
+        "objects": 0,
+        "annotations": 0
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "hexia-original",
+   "planet": "hexia",
+   "steps": [
+    {
+     "op": "original"
+    }
+   ],
+   "log": [
+    "autosave made no record"
+   ],
+   "live": {
+    "digest": {
+     "cells": "d8338bc9d1680ca0",
+     "objects": "e3b0c44298fc1c14",
+     "annotations": "e3b0c44298fc1c14",
+     "notes": "44136fa355b3678a",
+     "counts": {
+      "terrainCells": 12042,
+      "objects": 0,
+      "annotations": 0
+     }
+    },
+    "undoDepth": 0
+   },
+   "exports": {
+    "json-full": {
+     "file": "hexia-original.json-full.json.gz",
+     "reference": {
+      "status": "imported",
+      "warnings": [],
+      "digest": {
+       "cells": "d8338bc9d1680ca0",
+       "objects": "e3b0c44298fc1c14",
+       "annotations": "e3b0c44298fc1c14",
+       "notes": "44136fa355b3678a",
+       "counts": {
+        "terrainCells": 12042,
+        "objects": 0,
+        "annotations": 0
+       }
+      },
+      "undoDepth": 0
+     }
+    },
+    "json-min": {
+     "file": "hexia-original.json-min.json.gz",
+     "reference": {
+      "status": "imported",
+      "warnings": [],
+      "digest": {
+       "cells": "d8338bc9d1680ca0",
+       "objects": "e3b0c44298fc1c14",
+       "annotations": "e3b0c44298fc1c14",
+       "notes": "44136fa355b3678a",
+       "counts": {
+        "terrainCells": 12042,
+        "objects": 0,
+        "annotations": 0
+       }
+      },
+      "undoDepth": 0
+     }
+    },
+    "share": {
+     "payload": "UDIKzpckarsD5kantgnNUK/bt6xriL2DKFPp0S5XK8dbfJZKrlqLyXiijR14POYet9w8yE4H2OYBm14or3aGT6zTWr3iK8nt/MfKoWsWRNdLrjCkNOEW8gibPkPOuo9YjTDiN+/3UPxEBPuIUt2G92jFVdM+276ytr2qMkaBAi/HdynfRQT/ZGR7A7q3EDPGBkPE7GgTeWHfLOcv1YAY8SxTsAmYwiJcw1oxnV9d4Da/gYB9oHICC37xcRUPgxhlLCZRYS/P9BKRvzV3DxDV1pPxjKNuO9DCeCSs4ivXAYKhDIcMk/ct8MDKF05xIYmdLfV0bJQ9BdiB86RQbrLqkRgTclSuH/w7PdCDG+2J0PHcEwT7fCHODsRt0TVzIKJLtP/E5+tofpRKPdOSZiWFzOcme0wutNGHGZgwCW2xOrA0rOTVwF34wZXEngM4B2mYkVJiyegnY4jHXC2r8YznUrALgeEYA5OWJFxcQJpT8g5Rtq6+pUtBq6kW6iIhI4dHZv83Z5JGJJDnxOCUMS+EIYRJ5UDa17c9kizVXMBifzlTZUIl0DEct60zD408u346yJyIsi/wyLH0G+6XiS6X4ttL4EVWQaKBX+JybwcH6Sc7TD2oLU2qpmV1bBkBd370D8iOmLKAPMD1OXTT9AnFwQSccjIkGONkp1AIR20Qr+gilRXDFPBp/u7cMDsaAmS4Fr4/CJDZGNgRiSPBa74dhUc6N3E26N0wjWHu3IKFDpnvq1is4TJE7ZWL0nhqXsuJBe6qrCa6JiueXqrMrtGlVXSP+aSRWPqxmtBZy6cMoQSXLZstn75aJ89muSsA6geFGuJAEEHFZjM8onKZNnxsPzjUGWVXCkt3pXCD2N+AtqsMB8VotGdBpl0m5Ezs0u5ZoL4YGnbv7BD2fsWO4MxGTA/D8dJWvq/NBxiNnQWc2sbtpeKjwq62tqW2NOJwF1U0kMaCpT3SlS+WrsU2bkJeHN1Lri0srriAdJXwh1XNw9SE+1VGvaUZI5rxAzZUXQ1PsTLcrZfJqX2p+TsyuBY/Ur7xIPryp2C0tJ3+39JVWllhDdQ3j37rkwo11XEl55LzNBTk9mE62k+pauY0w6vc+MOc8QfrBx28NJtT0XGzFFb98b9lJvh3a41VfWweLJndlPjjGnKZ9oHxQDebFTUc/NVhq0CfQDH0XkNsqtIZPLdq4ycuGfSiuJEznvEmjoCNGR/h8t6JuSTitwg7SRYQCYbJuBSR/jRiJrhTtUuKJ3yTDG8qUi1QnXPv+lqVHHcffnI95T9edBQTWkWR7ul7D/K7Lto=",
+     "reference": {
+      "status": "imported",
+      "warnings": [],
+      "digest": {
+       "cells": "d8338bc9d1680ca0",
+       "objects": "e3b0c44298fc1c14",
+       "annotations": "e3b0c44298fc1c14",
+       "notes": "44136fa355b3678a",
+       "counts": {
+        "terrainCells": 12042,
+        "objects": 0,
+        "annotations": 0
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "hexia-text-mountain",
+   "planet": "hexia",
+   "steps": [
+    {
+     "op": "generate",
+     "kind": "text",
+     "seed": 31,
+     "text": "PM"
+    }
+   ],
+   "log": [
+    "generate text seed 31: placed=3489 removedCells=0 removedObjects=0 cancelled=false"
+   ],
+   "live": {
+    "digest": {
+     "cells": "f4a8a7050be55d32",
+     "objects": "e3b0c44298fc1c14",
+     "annotations": "e3b0c44298fc1c14",
+     "notes": "44136fa355b3678a",
+     "counts": {
+      "terrainCells": 4262,
+      "objects": 0,
+      "annotations": 0
+     }
+    },
+    "undoDepth": 1
+   },
+   "exports": {
+    "json-min": {
+     "file": "hexia-text-mountain.json-min.json.gz",
+     "reference": {
+      "status": "imported",
+      "warnings": [
+       {
+        "kind": "landmark-cleared",
+        "objects": 0,
+        "cells": 4
+       }
+      ],
+      "digest": {
+       "cells": "cc74ae407dd29331",
+       "objects": "e3b0c44298fc1c14",
+       "annotations": "e3b0c44298fc1c14",
+       "notes": "44136fa355b3678a",
+       "counts": {
+        "terrainCells": 4262,
+        "objects": 0,
+        "annotations": 0
+       }
+      },
+      "undoDepth": 0
+     },
+     "current": {
+      "migrations": [],
+      "warnings": [
+       "landmark-cleared"
+      ]
+     }
+    },
+    "share": {
+     "payload": "UDIKzlhx3ICifJSWBCm+m/FDLMpcSPq632ffo5fCzD8ITkY3xX0HtD1AGbr/iHWJzbeyHZNBMuF74y7q1V1dyyujj5Fj8jtjEjBpuO+t3vin9Xifrj1oEQzserDLPEApTq8M04w75NcDE7hfBgHG4M/kpZZZt9O/mG8nHOc8W2pnFuOhAy3/tMyCVemV0/WeuDiLlzqsMhU+eqxtQ33oc/lCHF0WODMc0eFOaNZHunqIVViauRKaM8+rEMmD/ZUgzf35HihaI0lGBpOlN8GABe5DhVitBTeu9WauQCzIKiM0HZyGBP5fJkHxOfWPdyXSE3z2aHOAHqLi9OU75c1s3W2gGw5DpM3qprXWpqm+DEYRChVeDxn+hDIB8hs9l2PLejkRJkt6WQ78PY1zwQ==",
+     "reference": {
+      "status": "imported",
+      "warnings": [
+       {
+        "kind": "landmark-cleared",
+        "objects": 0,
+        "cells": 4
+       }
+      ],
+      "digest": {
+       "cells": "cc74ae407dd29331",
+       "objects": "e3b0c44298fc1c14",
+       "annotations": "e3b0c44298fc1c14",
+       "notes": "44136fa355b3678a",
+       "counts": {
+        "terrainCells": 4262,
+        "objects": 0,
+        "annotations": 0
+       }
+      }
+     },
+     "current": {
+      "migrations": [],
+      "warnings": [
+       "landmark-cleared"
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "hexia-text-water",
+   "planet": "hexia",
+   "steps": [
+    {
+     "op": "generate",
+     "kind": "text",
+     "seed": 32,
+     "sample": "G",
+     "fill": "water"
+    }
+   ],
+   "log": [
+    "generate text seed 32: placed=4132 removedCells=0 removedObjects=0 cancelled=false"
+   ],
+   "live": {
+    "digest": {
+     "cells": "366e504f73e1e9d9",
+     "objects": "e3b0c44298fc1c14",
+     "annotations": "e3b0c44298fc1c14",
+     "notes": "44136fa355b3678a",
+     "counts": {
+      "terrainCells": 4877,
+      "objects": 0,
+      "annotations": 0
+     }
+    },
+    "undoDepth": 1
+   },
+   "exports": {
+    "json-min": {
+     "file": "hexia-text-water.json-min.json.gz",
+     "reference": {
+      "status": "imported",
+      "warnings": [
+       {
+        "kind": "landmark-cleared",
+        "objects": 0,
+        "cells": 3
+       }
+      ],
+      "digest": {
+       "cells": "22590978f4d16bd5",
+       "objects": "e3b0c44298fc1c14",
+       "annotations": "e3b0c44298fc1c14",
+       "notes": "44136fa355b3678a",
+       "counts": {
+        "terrainCells": 4877,
+        "objects": 0,
+        "annotations": 0
+       }
+      },
+      "undoDepth": 0
+     },
+     "current": {
+      "migrations": [],
+      "warnings": [
+       "landmark-cleared"
+      ]
+     }
+    },
+    "share": {
+     "payload": "UDIKzlhx3ICifJSWBCm+m/FDLMpY56Ksl8pSkRpQ4qgpGrzrSGcxB5euEMgB3TCWJUl+jG3tjrSmk3oqc+wSPff9gkqQEJ6UrlnE98dVKsmsxq8EJLPG+u0IU2YA4YdzK22TyrlyLItz48RimuSk3Y0w7Nv+clUeykyUnhmgh5oghUnDzBfm+LRlMTPrrRkJCdfYQRi3TNp++hB/1d5fBb1ij7TqtegWhoE1e8b8wdmXQ2FrkLrHaTaGAbHk4QXNIQYwo8BldB1Hv1uBZA8F2oxMRjEMfhaKABapalwWk2Ac",
+     "reference": {
+      "status": "imported",
+      "warnings": [
+       {
+        "kind": "landmark-cleared",
+        "objects": 0,
+        "cells": 3
+       }
+      ],
+      "digest": {
+       "cells": "22590978f4d16bd5",
+       "objects": "e3b0c44298fc1c14",
+       "annotations": "e3b0c44298fc1c14",
+       "notes": "44136fa355b3678a",
+       "counts": {
+        "terrainCells": 4877,
+        "objects": 0,
+        "annotations": 0
+       }
+      }
+     },
+     "current": {
+      "migrations": [],
+      "warnings": [
+       "landmark-cleared"
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "manual-farm",
+   "planet": "hexia",
+   "steps": [
+    {
+     "op": "farm"
+    },
+    {
+     "op": "undo",
+     "n": 3
+    },
+    {
+     "op": "redo",
+     "n": 1
+    }
+   ],
+   "log": [
+    "farm: 18 plots by hand, 17/17 crops on them, 8 crops on bare ground, 1 taken away, 25 plots in all"
+   ],
+   "live": {
+    "digest": {
+     "cells": "3ed694d0e0034999",
+     "objects": "ff2c59d5c1587830",
+     "annotations": "e3b0c44298fc1c14",
+     "notes": "44136fa355b3678a",
+     "counts": {
+      "terrainCells": 588,
+      "objects": 45,
+      "annotations": 0
+     }
+    },
+    "undoDepth": 27
+   },
+   "exports": {
+    "json-full": {
+     "file": "manual-farm.json-full.json.gz",
+     "reference": {
+      "status": "imported",
+      "warnings": [],
+      "digest": {
+       "cells": "3ed694d0e0034999",
+       "objects": "ff2c59d5c1587830",
+       "annotations": "e3b0c44298fc1c14",
+       "notes": "44136fa355b3678a",
+       "counts": {
+        "terrainCells": 588,
+        "objects": 45,
+        "annotations": 0
+       }
+      },
+      "undoDepth": 27
+     }
+    },
+    "json-min": {
+     "file": "manual-farm.json-min.json.gz",
+     "reference": {
+      "status": "imported",
+      "warnings": [],
+      "digest": {
+       "cells": "3ed694d0e0034999",
+       "objects": "ff2c59d5c1587830",
+       "annotations": "e3b0c44298fc1c14",
+       "notes": "44136fa355b3678a",
+       "counts": {
+        "terrainCells": 588,
+        "objects": 45,
+        "annotations": 0
+       }
+      },
+      "undoDepth": 0
+     }
+    },
+    "share": {
+     "payload": "UDIKzpckarsD5kantgnNUK/bt6xe12yuAo4Mc9+VFMBQP52tQLz2Uy/LGcCffx9DtRlUqsLF49CM5HKdHb2NaTYPMGJRx0DLPHXarRDKpNKDA8uSUvwEKA==",
+     "reference": {
+      "status": "imported",
+      "warnings": [],
+      "digest": {
+       "cells": "3ed694d0e0034999",
+       "objects": "ff2c59d5c1587830",
+       "annotations": "e3b0c44298fc1c14",
+       "notes": "44136fa355b3678a",
+       "counts": {
+        "terrainCells": 588,
+        "objects": 45,
+        "annotations": 0
+       }
+      }
+     }
+    },
+    "autosave": {
+     "file": "manual-farm.autosave.json.gz",
+     "reference": {
+      "status": "imported",
+      "digest": {
+       "cells": "3ed694d0e0034999",
+       "objects": "ff2c59d5c1587830",
+       "annotations": "e3b0c44298fc1c14",
+       "notes": "44136fa355b3678a",
+       "counts": {
+        "terrainCells": 588,
+        "objects": 45,
+        "annotations": 0
+       }
+      },
+      "history": 27
+     }
+    },
+    "blueprint": {
+     "file": "manual-farm.blueprint.json.gz",
+     "reference": {
+      "status": "imported",
+      "blueprints": [
+       "de039ff11b400d92",
+       "67e0e0885c0b9c8f",
+       "2302f2361456275b"
+      ],
+      "integrity": "ok"
+     }
+    }
+   }
+  },
+  {
+   "id": "manual-objects",
+   "planet": "tafa",
+   "steps": [
+    {
+     "op": "terrain"
+    },
+    {
+     "op": "objects",
+     "perCategory": 3
+    }
+   ],
+   "log": [
+    "terrain ladder: m1 m2 m3 m4 m5 m6 m7 m8 m9 w0 w1 w3 w8",
+    "objects: 26/44"
+   ],
+   "live": {
+    "digest": {
+     "cells": "b5603fcbffedbfc4",
+     "objects": "44f2b290fddd21e5",
+     "annotations": "e3b0c44298fc1c14",
+     "notes": "44136fa355b3678a",
+     "counts": {
+      "terrainCells": 1985,
+      "objects": 29,
+      "annotations": 0
+     }
+    },
+    "undoDepth": 39
+   },
+   "exports": {
+    "json-full": {
+     "file": "manual-objects.json-full.json.gz",
+     "reference": {
+      "status": "imported",
+      "warnings": [],
+      "digest": {
+       "cells": "b5603fcbffedbfc4",
+       "objects": "44f2b290fddd21e5",
+       "annotations": "e3b0c44298fc1c14",
+       "notes": "44136fa355b3678a",
+       "counts": {
+        "terrainCells": 1985,
+        "objects": 29,
+        "annotations": 0
+       }
+      },
+      "undoDepth": 39
+     }
+    },
+    "json-min": {
+     "file": "manual-objects.json-min.json.gz",
+     "reference": {
+      "status": "imported",
+      "warnings": [],
+      "digest": {
+       "cells": "b5603fcbffedbfc4",
+       "objects": "44f2b290fddd21e5",
+       "annotations": "e3b0c44298fc1c14",
+       "notes": "44136fa355b3678a",
+       "counts": {
+        "terrainCells": 1985,
+        "objects": 29,
+        "annotations": 0
+       }
+      },
+      "undoDepth": 0
+     }
+    },
+    "share": {
+     "payload": "UDIKTphV7j9PqdMQoW4GAtCH4WSwiiuuxydtBwDs9cJpYvvszx978iDO1cosNdK0gv17ZLGhq5uqW7MSnK2szooaES4pvV3jAbJazD//tqpczvgkd+DbIIvR3vNsJCJWKc1oxNl2oUvCfHnpi3IcooGPJsUIs4OV6agsmI258fN3eYF3HjWy4F0arUVwlDSA7dxKd4M98eANYZ4I1Hiz/GjG4xFl6YvR5oj4zGPAqE3z9aZaxtDCm7XKUIXXjaSPzs40w9ClmzZM+hH4sw2nWVe0Jw==",
+     "reference": {
+      "status": "imported",
+      "warnings": [],
+      "digest": {
+       "cells": "b5603fcbffedbfc4",
+       "objects": "44f2b290fddd21e5",
+       "annotations": "e3b0c44298fc1c14",
+       "notes": "44136fa355b3678a",
+       "counts": {
+        "terrainCells": 1985,
+        "objects": 29,
+        "annotations": 0
+       }
+      }
+     }
+    },
+    "autosave": {
+     "file": "manual-objects.autosave.json.gz",
+     "reference": {
+      "status": "imported",
+      "digest": {
+       "cells": "b5603fcbffedbfc4",
+       "objects": "44f2b290fddd21e5",
+       "annotations": "e3b0c44298fc1c14",
+       "notes": "44136fa355b3678a",
+       "counts": {
+        "terrainCells": 1985,
+        "objects": 29,
+        "annotations": 0
+       }
+      },
+      "history": 39
+     }
+    },
+    "blueprint": {
+     "file": "manual-objects.blueprint.json.gz",
+     "reference": {
+      "status": "imported",
+      "blueprints": [
+       "9552f3c885f97de6",
+       "d204fdfd2891e857",
+       "a0e629d9a08e245a"
+      ],
+      "integrity": "ok"
+     }
+    }
+   }
+  },
+  {
+   "id": "manual-roads",
+   "planet": "hexia",
+   "steps": [
+    {
+     "op": "roads"
+    }
+   ],
+   "log": [
+    "agent build_road error: Arguments: catalogId must be one of path-overgrown-dirt, path-rustic-dirt, path-tilled-soil, path-blue-board, path-classic-basketweave-brick, path-classic-mosai",
+    "roads: 30 materials"
+   ],
+   "live": {
+    "digest": {
+     "cells": "3ed694d0e0034999",
+     "objects": "b679abfbcfd086e2",
+     "annotations": "e3b0c44298fc1c14",
+     "notes": "44136fa355b3678a",
+     "counts": {
+      "terrainCells": 588,
+      "objects": 208,
+      "annotations": 0
+     }
+    },
+    "undoDepth": 30
+   },
+   "exports": {
+    "json-full": {
+     "file": "manual-roads.json-full.json.gz",
+     "reference": {
+      "status": "imported",
+      "warnings": [],
+      "digest": {
+       "cells": "3ed694d0e0034999",
+       "objects": "b679abfbcfd086e2",
+       "annotations": "e3b0c44298fc1c14",
+       "notes": "44136fa355b3678a",
+       "counts": {
+        "terrainCells": 588,
+        "objects": 208,
+        "annotations": 0
+       }
+      },
+      "undoDepth": 30
+     }
+    },
+    "json-min": {
+     "file": "manual-roads.json-min.json.gz",
+     "reference": {
+      "status": "imported",
+      "warnings": [],
+      "digest": {
+       "cells": "3ed694d0e0034999",
+       "objects": "b679abfbcfd086e2",
+       "annotations": "e3b0c44298fc1c14",
+       "notes": "44136fa355b3678a",
+       "counts": {
+        "terrainCells": 588,
+        "objects": 208,
+        "annotations": 0
+       }
+      },
+      "undoDepth": 0
+     }
+    },
+    "share": {
+     "payload": "UDIKzhnffLlNVg10pUZTQt+kAqb+/ee5J+ATdnztoRJUkrjVDQ4Vcnu3oq+95QO/jEgzqQHFTtgn+OsAmJH3eh7ME6vwMcQOOErq/ejZO0oN3Uun/rJyR6QKvPgfNcxPCwdE0iXnRbs7kNQxUreCJjl9HJ40ZhsM3+dZOlZwcQ5Fxg==",
+     "reference": {
+      "status": "imported",
+      "warnings": [],
+      "digest": {
+       "cells": "3ed694d0e0034999",
+       "objects": "b679abfbcfd086e2",
+       "annotations": "e3b0c44298fc1c14",
+       "notes": "44136fa355b3678a",
+       "counts": {
+        "terrainCells": 588,
+        "objects": 208,
+        "annotations": 0
+       }
+      }
+     }
+    },
+    "autosave": {
+     "file": "manual-roads.autosave.json.gz",
+     "reference": {
+      "status": "imported",
+      "digest": {
+       "cells": "3ed694d0e0034999",
+       "objects": "b679abfbcfd086e2",
+       "annotations": "e3b0c44298fc1c14",
+       "notes": "44136fa355b3678a",
+       "counts": {
+        "terrainCells": 588,
+        "objects": 208,
+        "annotations": 0
+       }
+      },
+      "history": 30
+     }
+    }
+   }
+  },
+  {
+   "id": "manual-terrain-cuts",
+   "planet": "hexia",
+   "steps": [
+    {
+     "op": "terrain"
+    },
+    {
+     "op": "cuts"
+    },
+    {
+     "op": "notes",
+     "title": "Terraces",
+     "description": "Every height up to the top, with trimmed corners."
+    }
+   ],
+   "log": [
+    "terrain ladder: m1 m2 m3 m4 m5 m6 m7 m8 m9 w0 w1 w3 w8",
+    "edge cuts: 40 trims, 12 gammas"
+   ],
+   "live": {
+    "digest": {
+     "cells": "16438980e9f9ed45",
+     "objects": "e3b0c44298fc1c14",
+     "annotations": "e3b0c44298fc1c14",
+     "notes": "c0a48ef469865feb",
+     "counts": {
+      "terrainCells": 1985,
+      "objects": 0,
+      "annotations": 0
+     }
+    },
+    "undoDepth": 65
+   },
+   "exports": {
+    "json-full": {
+     "file": "manual-terrain-cuts.json-full.json.gz",
+     "reference": {
+      "status": "imported",
+      "warnings": [],
+      "digest": {
+       "cells": "16438980e9f9ed45",
+       "objects": "e3b0c44298fc1c14",
+       "annotations": "e3b0c44298fc1c14",
+       "notes": "c0a48ef469865feb",
+       "counts": {
+        "terrainCells": 1985,
+        "objects": 0,
+        "annotations": 0
+       }
+      },
+      "undoDepth": 65
+     }
+    },
+    "json-min": {
+     "file": "manual-terrain-cuts.json-min.json.gz",
+     "reference": {
+      "status": "imported",
+      "warnings": [],
+      "digest": {
+       "cells": "16438980e9f9ed45",
+       "objects": "e3b0c44298fc1c14",
+       "annotations": "e3b0c44298fc1c14",
+       "notes": "44136fa355b3678a",
+       "counts": {
+        "terrainCells": 1985,
+        "objects": 0,
+        "annotations": 0
+       }
+      },
+      "undoDepth": 0
+     }
+    },
+    "share": {
+     "payload": "UDIKzpckarsD5kantgnNUK/bt6xeKL2Ut1tzitSNfKlYmA7KCPpgdt0HFX874It+bDSQo436tj1QoIOccuA05IPw2sE2kP2N8hXBAsnMS+fOrdd7zFUlaFqsItIEL+Ngzuw7cgDbdpB6VGja6xhPR3nr4kweWrkStncXbTwQW7hF60KCvBWJ6YLlpqEnTLD5QfVKA1dbVBb2GHlmYnEN11zKN+3e58LV",
+     "reference": {
+      "status": "imported",
+      "warnings": [],
+      "digest": {
+       "cells": "16438980e9f9ed45",
+       "objects": "e3b0c44298fc1c14",
+       "annotations": "e3b0c44298fc1c14",
+       "notes": "c0a48ef469865feb",
+       "counts": {
+        "terrainCells": 1985,
+        "objects": 0,
+        "annotations": 0
+       }
+      }
+     }
+    },
+    "png": {
+     "file": "manual-terrain-cuts.png",
+     "reference": {
+      "status": "imported",
+      "warnings": [],
+      "digest": {
+       "cells": "16438980e9f9ed45",
+       "objects": "e3b0c44298fc1c14",
+       "annotations": "e3b0c44298fc1c14",
+       "notes": "c0a48ef469865feb",
+       "counts": {
+        "terrainCells": 1985,
+        "objects": 0,
+        "annotations": 0
+       }
+      },
+      "undoDepth": 0
+     }
+    },
+    "autosave": {
+     "file": "manual-terrain-cuts.autosave.json.gz",
+     "reference": {
+      "status": "imported",
+      "digest": {
+       "cells": "16438980e9f9ed45",
+       "objects": "e3b0c44298fc1c14",
+       "annotations": "e3b0c44298fc1c14",
+       "notes": "c0a48ef469865feb",
+       "counts": {
+        "terrainCells": 1985,
+        "objects": 0,
+        "annotations": 0
+       }
+      },
+      "history": 60
+     }
+    }
+   }
+  },
+  {
+   "id": "region-history",
+   "planet": "tafa",
+   "steps": [
+    {
+     "op": "generate",
+     "kind": "island",
+     "seed": 61,
+     "richness": 60
+    },
+    {
+     "op": "generate",
+     "kind": "island",
+     "seed": 62,
+     "richness": 90,
+     "region": [
+      40,
+      40,
+      70,
+      60
+     ]
+    },
+    {
+     "op": "history",
+     "strokes": 70,
+     "undo": 6,
+     "redo": 3
+    }
+   ],
+   "log": [
+    "generate island seed 61: placed=3890 removedCells=0 removedObjects=0 cancelled=false",
+    "generate island seed 62: placed=9 removedCells=0 removedObjects=0 cancelled=false",
+    "long history: 55 strokes"
+   ],
+   "live": {
+    "digest": {
+     "cells": "25270f637cad678b",
+     "objects": "882a8aa19f9d0c30",
+     "annotations": "e3b0c44298fc1c14",
+     "notes": "44136fa355b3678a",
+     "counts": {
+      "terrainCells": 15664,
+      "objects": 4151,
+      "annotations": 0
+     }
+    },
+    "undoDepth": 67
+   },
+   "exports": {
+    "json-full": {
+     "file": "region-history.json-full.json.gz",
+     "reference": {
+      "status": "imported",
+      "warnings": [],
+      "digest": {
+       "cells": "25270f637cad678b",
+       "objects": "882a8aa19f9d0c30",
+       "annotations": "e3b0c44298fc1c14",
+       "notes": "44136fa355b3678a",
+       "counts": {
+        "terrainCells": 15664,
+        "objects": 4151,
+        "annotations": 0
+       }
+      },
+      "undoDepth": 67
+     }
+    },
+    "json-min": {
+     "file": "region-history.json-min.json.gz",
+     "reference": {
+      "status": "imported",
+      "warnings": [],
+      "digest": {
+       "cells": "25270f637cad678b",
+       "objects": "882a8aa19f9d0c30",
+       "annotations": "e3b0c44298fc1c14",
+       "notes": "44136fa355b3678a",
+       "counts": {
+        "terrainCells": 15664,
+        "objects": 4151,
+        "annotations": 0
+       }
+      },
+      "undoDepth": 0
+     }
+    },
+    "share": {
+     "payload": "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",
+     "reference": {
+      "status": "imported",
+      "warnings": [],
+      "digest": {
+       "cells": "25270f637cad678b",
+       "objects": "882a8aa19f9d0c30",
+       "annotations": "e3b0c44298fc1c14",
+       "notes": "44136fa355b3678a",
+       "counts": {
+        "terrainCells": 15664,
+        "objects": 4151,
+        "annotations": 0
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "tafa-designed-11-r0",
+   "planet": "tafa",
+   "steps": [
+    {
+     "op": "generate",
+     "kind": "island",
+     "seed": 11,
+     "richness": 0
+    }
+   ],
+   "log": [
+    "generate island seed 11: placed=4981 removedCells=0 removedObjects=0 cancelled=false"
+   ],
+   "live": {
+    "digest": {
+     "cells": "3f1085dd988b3ccf",
+     "objects": "01e8b242dbed938b",
+     "annotations": "e3b0c44298fc1c14",
+     "notes": "44136fa355b3678a",
+     "counts": {
+      "terrainCells": 8052,
+      "objects": 5556,
+      "annotations": 0
+     }
+    },
+    "undoDepth": 1
+   },
+   "exports": {
+    "json-min": {
+     "file": "tafa-designed-11-r0.json-min.json.gz",
+     "reference": {
+      "status": "imported",
+      "warnings": [],
+      "digest": {
+       "cells": "3f1085dd988b3ccf",
+       "objects": "01e8b242dbed938b",
+       "annotations": "e3b0c44298fc1c14",
+       "notes": "44136fa355b3678a",
+       "counts": {
+        "terrainCells": 8052,
+        "objects": 5556,
+        "annotations": 0
+       }
+      },
+      "undoDepth": 0
+     }
+    },
+    "share": {
+     "payload": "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",
+     "reference": {
+      "status": "imported",
+      "warnings": [],
+      "digest": {
+       "cells": "3f1085dd988b3ccf",
+       "objects": "01e8b242dbed938b",
+       "annotations": "e3b0c44298fc1c14",
+       "notes": "44136fa355b3678a",
+       "counts": {
+        "terrainCells": 8052,
+        "objects": 5556,
+        "annotations": 0
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "tafa-designed-12-r35",
+   "planet": "tafa",
+   "steps": [
+    {
+     "op": "generate",
+     "kind": "island",
+     "seed": 12,
+     "richness": 35
+    }
+   ],
+   "log": [
+    "generate island seed 12: placed=5444 removedCells=0 removedObjects=0 cancelled=false"
+   ],
+   "live": {
+    "digest": {
+     "cells": "cbd31a1cecdcd560",
+     "objects": "e46517ae272e6a0b",
+     "annotations": "e3b0c44298fc1c14",
+     "notes": "44136fa355b3678a",
+     "counts": {
+      "terrainCells": 7905,
+      "objects": 5995,
+      "annotations": 0
+     }
+    },
+    "undoDepth": 1
+   },
+   "exports": {
+    "json-min": {
+     "file": "tafa-designed-12-r35.json-min.json.gz",
+     "reference": {
+      "status": "imported",
+      "warnings": [],
+      "digest": {
+       "cells": "cbd31a1cecdcd560",
+       "objects": "e46517ae272e6a0b",
+       "annotations": "e3b0c44298fc1c14",
+       "notes": "44136fa355b3678a",
+       "counts": {
+        "terrainCells": 7905,
+        "objects": 5995,
+        "annotations": 0
+       }
+      },
+      "undoDepth": 0
+     }
+    },
+    "share": {
+     "payload": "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",
+     "reference": {
+      "status": "imported",
+      "warnings": [],
+      "digest": {
+       "cells": "cbd31a1cecdcd560",
+       "objects": "e46517ae272e6a0b",
+       "annotations": "e3b0c44298fc1c14",
+       "notes": "44136fa355b3678a",
+       "counts": {
+        "terrainCells": 7905,
+        "objects": 5995,
+        "annotations": 0
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "tafa-designed-13-r70",
+   "planet": "tafa",
+   "steps": [
+    {
+     "op": "generate",
+     "kind": "island",
+     "seed": 13,
+     "richness": 70
+    }
+   ],
+   "log": [
+    "generate island seed 13: placed=4200 removedCells=0 removedObjects=0 cancelled=false"
+   ],
+   "live": {
+    "digest": {
+     "cells": "e452f781bf131b88",
+     "objects": "f17900eb2bf3f628",
+     "annotations": "e3b0c44298fc1c14",
+     "notes": "44136fa355b3678a",
+     "counts": {
+      "terrainCells": 10473,
+      "objects": 4635,
+      "annotations": 0
+     }
+    },
+    "undoDepth": 1
+   },
+   "exports": {
+    "json-min": {
+     "file": "tafa-designed-13-r70.json-min.json.gz",
+     "reference": {
+      "status": "imported",
+      "warnings": [],
+      "digest": {
+       "cells": "e452f781bf131b88",
+       "objects": "f17900eb2bf3f628",
+       "annotations": "e3b0c44298fc1c14",
+       "notes": "44136fa355b3678a",
+       "counts": {
+        "terrainCells": 10473,
+        "objects": 4635,
+        "annotations": 0
+       }
+      },
+      "undoDepth": 0
+     }
+    },
+    "share": {
+     "payload": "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",
+     "reference": {
+      "status": "imported",
+      "warnings": [],
+      "digest": {
+       "cells": "e452f781bf131b88",
+       "objects": "f17900eb2bf3f628",
+       "annotations": "e3b0c44298fc1c14",
+       "notes": "44136fa355b3678a",
+       "counts": {
+        "terrainCells": 10473,
+        "objects": 4635,
+        "annotations": 0
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "tafa-designed-14-r100",
+   "planet": "tafa",
+   "steps": [
+    {
+     "op": "generate",
+     "kind": "island",
+     "seed": 14,
+     "richness": 100
+    }
+   ],
+   "log": [
+    "generate island seed 14: placed=2953 removedCells=0 removedObjects=0 cancelled=false"
+   ],
+   "live": {
+    "digest": {
+     "cells": "9ce703673624d046",
+     "objects": "7b7e854c93cfea29",
+     "annotations": "e3b0c44298fc1c14",
+     "notes": "44136fa355b3678a",
+     "counts": {
+      "terrainCells": 16025,
+      "objects": 3215,
+      "annotations": 0
+     }
+    },
+    "undoDepth": 1
+   },
+   "exports": {
+    "json-min": {
+     "file": "tafa-designed-14-r100.json-min.json.gz",
+     "reference": {
+      "status": "imported",
+      "warnings": [],
+      "digest": {
+       "cells": "9ce703673624d046",
+       "objects": "7b7e854c93cfea29",
+       "annotations": "e3b0c44298fc1c14",
+       "notes": "44136fa355b3678a",
+       "counts": {
+        "terrainCells": 16025,
+        "objects": 3215,
+        "annotations": 0
+       }
+      },
+      "undoDepth": 0
+     }
+    },
+    "share": {
+     "payload": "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",
+     "reference": {
+      "status": "imported",
+      "warnings": [],
+      "digest": {
+       "cells": "9ce703673624d046",
+       "objects": "7b7e854c93cfea29",
+       "annotations": "e3b0c44298fc1c14",
+       "notes": "44136fa355b3678a",
+       "counts": {
+        "terrainCells": 16025,
+        "objects": 3215,
+        "annotations": 0
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "tafa-empty",
+   "planet": "tafa",
+   "steps": [],
+   "log": [
+    "autosave made no record"
+   ],
+   "live": {
+    "digest": {
+     "cells": "3ed694d0e0034999",
+     "objects": "e3b0c44298fc1c14",
+     "annotations": "e3b0c44298fc1c14",
+     "notes": "44136fa355b3678a",
+     "counts": {
+      "terrainCells": 588,
+      "objects": 0,
+      "annotations": 0
+     }
+    },
+    "undoDepth": 0
+   },
+   "exports": {
+    "json-full": {
+     "file": "tafa-empty.json-full.json.gz",
+     "reference": {
+      "status": "imported",
+      "warnings": [],
+      "digest": {
+       "cells": "3ed694d0e0034999",
+       "objects": "e3b0c44298fc1c14",
+       "annotations": "e3b0c44298fc1c14",
+       "notes": "44136fa355b3678a",
+       "counts": {
+        "terrainCells": 588,
+        "objects": 0,
+        "annotations": 0
+       }
+      },
+      "undoDepth": 0
+     }
+    },
+    "json-min": {
+     "file": "tafa-empty.json-min.json.gz",
+     "reference": {
+      "status": "imported",
+      "warnings": [],
+      "digest": {
+       "cells": "3ed694d0e0034999",
+       "objects": "e3b0c44298fc1c14",
+       "annotations": "e3b0c44298fc1c14",
+       "notes": "44136fa355b3678a",
+       "counts": {
+        "terrainCells": 588,
+        "objects": 0,
+        "annotations": 0
+       }
+      },
+      "undoDepth": 0
+     }
+    },
+    "share": {
+     "payload": "UDIKzpckarsD5kansCgTT7cIA+Vb6v9Uvc5G1tYPTgPH2jCjKFSe5YM=",
+     "reference": {
+      "status": "imported",
+      "warnings": [],
+      "digest": {
+       "cells": "3ed694d0e0034999",
+       "objects": "e3b0c44298fc1c14",
+       "annotations": "e3b0c44298fc1c14",
+       "notes": "44136fa355b3678a",
+       "counts": {
+        "terrainCells": 588,
+        "objects": 0,
+        "annotations": 0
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "tafa-image-terrain",
+   "planet": "tafa",
+   "steps": [
+    {
+     "op": "generate",
+     "kind": "image",
+     "seed": 41,
+     "fill": "mountain"
+    }
+   ],
+   "log": [
+    "generate image seed 41: placed=36687 removedCells=0 removedObjects=0 cancelled=false"
+   ],
+   "live": {
+    "digest": {
+     "cells": "6f323b45b4cee9e4",
+     "objects": "e3b0c44298fc1c14",
+     "annotations": "e3b0c44298fc1c14",
+     "notes": "44136fa355b3678a",
+     "counts": {
+      "terrainCells": 14539,
+      "objects": 0,
+      "annotations": 0
+     }
+    },
+    "undoDepth": 1
+   },
+   "exports": {
+    "json-min": {
+     "file": "tafa-image-terrain.json-min.json.gz",
+     "reference": {
+      "status": "imported",
+      "warnings": [],
+      "digest": {
+       "cells": "6f323b45b4cee9e4",
+       "objects": "e3b0c44298fc1c14",
+       "annotations": "e3b0c44298fc1c14",
+       "notes": "44136fa355b3678a",
+       "counts": {
+        "terrainCells": 14539,
+        "objects": 0,
+        "annotations": 0
+       }
+      },
+      "undoDepth": 0
+     }
+    },
+    "share": {
+     "payload": "UDIKzlhx3ICifJSV/lR3Ek6KYRc2vWqNWyrTjuzZECw57Tg5NzgJ9gN8UW1CG4gu9hDW3f/5QXd7Xd7UUoqCD9bJdO7cPUka2dOiP8t2bWAT210yOcpItSkO2gR9HH+cVW3BsrAN2JJlhG5rtzJjn8iGv6EB2prdAsGVj211VuXCtK4s5sTzDTZvGHgu0nskEwtiOfO5vXot5zPMCqNQRilWZL0LRlaKfPQOLX52l3iodLTKMQgM3lfyindauOdkxIYcIQ9g1oTY+/c7EmyyMaUIfY+jgCuv5UsrC2h5sUhVbANAmQz8qwVIhfSTnPY+qpWpe0JpFu9XNP3iJx9Dt0VkuY2NDgXDI68L2KNUIDnwbknqSkRbJapBhV0mG6JbC9WaUy1eEgOBN9WtPSlc513lIhg8PqMf06zIM38wQexGCaqCxNph2XSvQ6Iqhe0TeuGji1vHlGpFnRuVK3T1QKCTKE3PZnb/mjoqJUMOAvhN5szgjotiGpXiocVsV7ONv7v6MRa84jo296cTqGhtEjNghq2G6D83xEztgR6+mkj/7aIwI4CSamIUwWT7qccnJgQnKpY9F3xP7huyspMG96jCnF7VmzQS12JIodT0mI2zDivuJiF4P70vqhWgR/MJUkOn7Gfi92CJdRCx+x1Sm28d4JLuGDbQKPpk+4GHLwlxt/Io0VVSeB9UB4YUIED04bj1Tru+R9w5agn7Ad5dMrb2GU44wSzNLu0X6A5e2tSz9NnMJYDgDkG3C+JT4QTpdo4979J9fir8/KV9bKFmNzF4T33rY5p5dHncHaX0YxdCU9BLeYuT2Tw24Nstx8OLBtCw0W7WcY1n7g4xYU5BoN8bWzRRgqhbbNx+ep5lZTOoc2qF0f64P9F43XYbZiCi7ikGQe7i8XHMnpqLja/5E/OgIGlWw28QiuiS2ER6pmfiQXROrqXT+DzPiWHQ8pnqBulo9KH/6F7xmm2R9ikW1mwdlkRxSF9wvWEKoTjZI3cLLNkz3U5p2RFSSXlWuFQjWasivhn4cqwl7kzUVp7LYzZkF3fJj9L1fzw/yw==",
+     "reference": {
+      "status": "imported",
+      "warnings": [],
+      "digest": {
+       "cells": "6f323b45b4cee9e4",
+       "objects": "e3b0c44298fc1c14",
+       "annotations": "e3b0c44298fc1c14",
+       "notes": "44136fa355b3678a",
+       "counts": {
+        "terrainCells": 14539,
+        "objects": 0,
+        "annotations": 0
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "tafa-maze-w1",
+   "planet": "tafa",
+   "steps": [
+    {
+     "op": "generate",
+     "kind": "maze",
+     "seed": 21,
+     "corridorWidth": 1,
+     "maxElevation": 3
+    }
+   ],
+   "log": [
+    "generate maze seed 21: placed=23154 removedCells=0 removedObjects=0 cancelled=false"
+   ],
+   "live": {
+    "digest": {
+     "cells": "24e85716d34d62ed",
+     "objects": "e3b0c44298fc1c14",
+     "annotations": "e3b0c44298fc1c14",
+     "notes": "44136fa355b3678a",
+     "counts": {
+      "terrainCells": 8306,
+      "objects": 0,
+      "annotations": 0
+     }
+    },
+    "undoDepth": 1
+   },
+   "exports": {
+    "json-min": {
+     "file": "tafa-maze-w1.json-min.json.gz",
+     "reference": {
+      "status": "imported",
+      "warnings": [],
+      "digest": {
+       "cells": "24e85716d34d62ed",
+       "objects": "e3b0c44298fc1c14",
+       "annotations": "e3b0c44298fc1c14",
+       "notes": "44136fa355b3678a",
+       "counts": {
+        "terrainCells": 8306,
+        "objects": 0,
+        "annotations": 0
+       }
+      },
+      "undoDepth": 0
+     }
+    },
+    "share": {
+     "payload": "UDIKzlhx3ICifJSV/lR3Ek6KYRc1f/d0hGWiaDn6DE2qbT4wvcp/2C9vsnMk+ZO97ETIocDuS+j9g7Hn2a4uZZb938T9T2NfuebQeEAE7Ze+lkmxJdWLKQ28SnHk6eLkiLu2rlFSUyt3MPzc6x314+7leCUk0o6isyAgwaUVn4V9lRY6Mt/MDcM35o3Rr+wzFj0b/BR8c1Cwed+0gh3rB8T+lmDggIGDnqK2H1gPO+qEbE8EwJZ7ZTUJmRIJ0t6OpPUMG/KiTi+8+ipV1sNfe0WyF4Y9T7wV2ucJ0cvbi5hd7EMgWybY6mUAIjPTptqRfqFmV6BeTrdvV4RcMCnR893+EpWBtBsLwWhiK15vNE8eD2J2LhzkVS8KjiYzDSDsY16YLNdjPFxqp2DwZRJcsYvetgqbvVjDRa2GElJ+FgZDFBYqUSJxGC/9bWxMSIbPuxz3J3MEj9QQ+oXFqbihi4HzNRtUcNPkKB6Gw9LVPtG3XWRliJXMa7S7i72S8tXosW2E+lnbGS4C1ARK3QkIv7ZQnycWrvwdqvNfzo9TGDjveSqPQxKE8LOZF/fygcmG6IzHLrAiCPtU9x0QpUYpinensWATECTW4X1p1N7RxETfiyaaU4UPvEGfeRXACpg2xIRkLdUcTARQ/tsruLGgJyniQyB5OJ+hvVp1is9/sMIbuq9tKaK5CiMDu2U4aqCTlwnXe/M5/oQrvYMNYwU8h3ESP0vVGAdzoJ7OvMhzF1dBsD/GgEGCDEK39j/9GqB6w/e4ji9aWjWI2pxBcN7JHunqLTYgPYXXOdogOJJafFHzxK26SGRg032HNBSbxUPHsyXkYHqorlBOt1iOU+tHK8UMvmT00DRKPQ2zvcVk4O6Ek+lObZE7p8W0YrmWrRlaYJk4WUgMPvEvXsqkDBto64Z1ebrzMIq9sRgcmDJRIMp3JofDnDVXbsm6E/Taf8UwIcV5Z5vqyziKBmzlRwNP2Tovsz2LXIq5via885qvQu+kLYiAfk3ylk5EYIxFm5ZHEeS4p9vbj3qXlSeMXymST0FRR+HG2TDo2iFpqb1lGE1QlSg0IkQpT4nnVlfBFsU=",
+     "reference": {
+      "status": "imported",
+      "warnings": [],
+      "digest": {
+       "cells": "24e85716d34d62ed",
+       "objects": "e3b0c44298fc1c14",
+       "annotations": "e3b0c44298fc1c14",
+       "notes": "44136fa355b3678a",
+       "counts": {
+        "terrainCells": 8306,
+        "objects": 0,
+        "annotations": 0
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "tafa-maze-w3",
+   "planet": "tafa",
+   "steps": [
+    {
+     "op": "generate",
+     "kind": "maze",
+     "seed": 22,
+     "corridorWidth": 3,
+     "maxElevation": 2
+    }
+   ],
+   "log": [
+    "generate maze seed 22: placed=8024 removedCells=0 removedObjects=0 cancelled=false"
+   ],
+   "live": {
+    "digest": {
+     "cells": "f913f985985050ab",
+     "objects": "e3b0c44298fc1c14",
+     "annotations": "e3b0c44298fc1c14",
+     "notes": "44136fa355b3678a",
+     "counts": {
+      "terrainCells": 4600,
+      "objects": 0,
+      "annotations": 0
+     }
+    },
+    "undoDepth": 1
+   },
+   "exports": {
+    "json-min": {
+     "file": "tafa-maze-w3.json-min.json.gz",
+     "reference": {
+      "status": "imported",
+      "warnings": [],
+      "digest": {
+       "cells": "f913f985985050ab",
+       "objects": "e3b0c44298fc1c14",
+       "annotations": "e3b0c44298fc1c14",
+       "notes": "44136fa355b3678a",
+       "counts": {
+        "terrainCells": 4600,
+        "objects": 0,
+        "annotations": 0
+       }
+      },
+      "undoDepth": 0
+     }
+    },
+    "share": {
+     "payload": "UDIKzlhx3ICifJSV/lR3Ek6KYRc24j4CqY7sEEYBZTwZXp9/H+18EQG2CROpJNgGrmq4V09l7UUMWK1Gp1tXOTXwwMfpFuszOKjedAIh1gPScNP8PeLInKvk3QZAQTUW0mVEsTvHPi6aRcEflrOp1CMMkanq+h9+nscIDL/r7MxYA6QPjBu7MvEz32aAkKtzqB02aHjkhgIs7MVpH+t19b78kkIs7tx/fCHI0SMEqHP7VF3zsLKjlLrMpDGpfzhbw4VLsCE/z4XDj2OX6iZ56n7YdiWq95JZQ+0kYof/5CGhFFQRgxFn3JztNsBlDDnU580aLVqHVwS5RhxyZw84DK0D0jfUAjz/fN4TXeMC4E57K+m7nzfV2HVsLpHc5iGZlH8J6w30YqoXInDqoujP4QU6G334GA9baZ5cgPQ0ejg2ttnhGS4TgPazmmkG/aigp0OziFXShoLnMVG30JAkWKy7/pjeLHPNtq34rjixq7EboUusglD8CbCKqVlkPdHH3hMMGahwFLfcFFA+NBfTrSTYSKuApCD1VaJOyB76XVcd8QhTTT2ZaDosOP8Xa9NKWFvGI9JDC1VYMk1QnEFgpjmziqHb6wjeKw==",
+     "reference": {
+      "status": "imported",
+      "warnings": [],
+      "digest": {
+       "cells": "f913f985985050ab",
+       "objects": "e3b0c44298fc1c14",
+       "annotations": "e3b0c44298fc1c14",
+       "notes": "44136fa355b3678a",
+       "counts": {
+        "terrainCells": 4600,
+        "objects": 0,
+        "annotations": 0
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "tafa-original",
+   "planet": "tafa",
+   "steps": [
+    {
+     "op": "original"
+    }
+   ],
+   "log": [
+    "autosave made no record"
+   ],
+   "live": {
+    "digest": {
+     "cells": "e2b006da1ea0aede",
+     "objects": "e3b0c44298fc1c14",
+     "annotations": "e3b0c44298fc1c14",
+     "notes": "44136fa355b3678a",
+     "counts": {
+      "terrainCells": 11645,
+      "objects": 0,
+      "annotations": 0
+     }
+    },
+    "undoDepth": 0
+   },
+   "exports": {
+    "json-full": {
+     "file": "tafa-original.json-full.json.gz",
+     "reference": {
+      "status": "imported",
+      "warnings": [],
+      "digest": {
+       "cells": "e2b006da1ea0aede",
+       "objects": "e3b0c44298fc1c14",
+       "annotations": "e3b0c44298fc1c14",
+       "notes": "44136fa355b3678a",
+       "counts": {
+        "terrainCells": 11645,
+        "objects": 0,
+        "annotations": 0
+       }
+      },
+      "undoDepth": 0
+     }
+    },
+    "json-min": {
+     "file": "tafa-original.json-min.json.gz",
+     "reference": {
+      "status": "imported",
+      "warnings": [],
+      "digest": {
+       "cells": "e2b006da1ea0aede",
+       "objects": "e3b0c44298fc1c14",
+       "annotations": "e3b0c44298fc1c14",
+       "notes": "44136fa355b3678a",
+       "counts": {
+        "terrainCells": 11645,
+        "objects": 0,
+        "annotations": 0
+       }
+      },
+      "undoDepth": 0
+     }
+    },
+    "share": {
+     "payload": "UDIKzpckarsD5kansCgTT7cIA+VZXtGP9ujlGDL3cg+OAgy/Pfu06IMWqTvguqrLPB5CudaQqkyodqvMH24DRcx4DZZbD2q0hldIpnSvEiOIWczBYkCdkLpsEUW48dEmhOVsxK0vSRcfgtWsY3n2YgUpaBLcOfVstfmJq8B2YU7bbjdfLy/N2CFLcyBne9b8RaB7j7gC/+mfuyohIKQ9XKUL9qOCEi2tUe2Y2pQz5RyiztBan1CqlsocMlEw2AwbL9K3KeQOVKkWmSJNscKiI5Dg7y8SxoO8uCIa5rtlznTaFLkr1lkGlXuRvOg2rfXQmTE/f7r4qXZ+Reewtb1CLbbw4g60v247Rds1D3ZJzSSPtJP7Ql9zF8V2T4AFeh9xKoRzSlndr2PLxJWrPP69j0lc+mu3jOz542+vQB1fx/jVYBlLhDpVo2RsX0cGzfgLWnUnTmABXHQabD477KAErnk2+c4yQkx2xEH5hznfjCJL0fv5pvIOgQw1Cd9xyUkNn4LR2aau1V9mxknA54yG2+VP8GypRCOofD88MKCLXaTTgQOYsc0rn36ZvsMv7k5iujWj96wgahkH7lj7nJAKZoCPb7NTPlJv9lM1t9NZiIVo6dbWIFUkLyCcA/rDyrQOwiDah4lJvxnQpHu2o23a1zCu+KYCP5tNlb+4qSrNkaU/ODRJa0pMbpCG4F4XwEWP2SXSiXa9ORgeVYPSiZVCwr25/uiuyv/4EWC8o1JqfrgtAfTNBMBA9HXwldvOn89DJp3WS96LfNFMbjy7PoCHY4emmYFDfeLCGEJD5ivECr1BCpWRGOWfl0CbC//Sf9JIvsZcFythj25UtXnTVoNo3rXhe4yIf/5xn8J6w/V5NUoKJxWRJsR4ZFx/qQkF73OLg5Zy5QZ1X+GQOd7cLlD/shsKwrj2Kwkch3eFyH/LWMN/KHK8bZAq3LNIYSi82S3podr9jEPkYZ6OR6Z6lk2A290JZisO+vHgjkBb2TNdmKK2a+6+YYkb+9za5w1Huf2eVL9m69Xd+3vC3n8NiRL1Ld3yLAWj2DxPC2ATfKBS1DvjVM8bAs86eQ5saJvJrR+4G/WuZqDGwjvMYVLLIuImzw6aVaUjiYHRaI5wQweLkPNF682GxiD6yLTlosqqR51x0pzo1EuAYZwF9pA/t+5Rje8Z1oes+csxaPGDGmMELiCQRFq+mrswCKgIMGpYOKM/OfhUeUPKVJtmVSAKfkxE76vaFRpmmG//scSUHSNHzTHvh8PuTUVSi1T10YtkbZl1NqnSXMA5vZ6ovn0bBY+qIDAJKrHfjv/RrfqC3Y3yedq9agfly6msOe+68BwvQZx/sDDaNFkFUzIiAdb13yvjaCMK+qqzqB3qdGUosHbLCbiO5AHNszKacoTE4ad70hMG7gd6wmqUOKT1DQsdFjfDN0MuoS7Rm9hl5NoiPxAVLCn2ZRO09LGMDstbrBYxfXABx5LvicNflJCIhLzrxA==",
+     "reference": {
+      "status": "imported",
+      "warnings": [],
+      "digest": {
+       "cells": "e2b006da1ea0aede",
+       "objects": "e3b0c44298fc1c14",
+       "annotations": "e3b0c44298fc1c14",
+       "notes": "44136fa355b3678a",
+       "counts": {
+        "terrainCells": 11645,
+        "objects": 0,
+        "annotations": 0
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "tafa-text-mountain",
+   "planet": "tafa",
+   "steps": [
+    {
+     "op": "generate",
+     "kind": "text",
+     "seed": 31,
+     "text": "PM"
+    }
+   ],
+   "log": [
+    "generate text seed 31: placed=3490 removedCells=0 removedObjects=0 cancelled=false"
+   ],
+   "live": {
+    "digest": {
+     "cells": "7e07bd71905d5405",
+     "objects": "e3b0c44298fc1c14",
+     "annotations": "e3b0c44298fc1c14",
+     "notes": "44136fa355b3678a",
+     "counts": {
+      "terrainCells": 4261,
+      "objects": 0,
+      "annotations": 0
+     }
+    },
+    "undoDepth": 1
+   },
+   "exports": {
+    "json-min": {
+     "file": "tafa-text-mountain.json-min.json.gz",
+     "reference": {
+      "status": "imported",
+      "warnings": [
+       {
+        "kind": "landmark-cleared",
+        "objects": 0,
+        "cells": 4
+       }
+      ],
+      "digest": {
+       "cells": "0bc1c4c3607a7a2d",
+       "objects": "e3b0c44298fc1c14",
+       "annotations": "e3b0c44298fc1c14",
+       "notes": "44136fa355b3678a",
+       "counts": {
+        "terrainCells": 4261,
+        "objects": 0,
+        "annotations": 0
+       }
+      },
+      "undoDepth": 0
+     },
+     "current": {
+      "migrations": [],
+      "warnings": [
+       "landmark-cleared"
+      ]
+     }
+    },
+    "share": {
+     "payload": "UDIKzlhx3ICifJSV/lR3Ek6KYRc34rl4Acn6wgdBKsD/Hbkqiqn6BpEDEdsPdCeytv0alMSxf8P0W3/qfR/ail9DkZS/0X/Cknp9qFmjuZBcEGQswelnW+SkW7iVOtZyMaKTObX0+TRDwRp+vQ7eNsFgdj0RMHqRXMuxANfoDJaMoo2csH67AkvxOeakrjz80RyEph3xziy9hc6hHx5e+1OQfT4dywFGAFv3sNlXTsh6lXA5tffb92dX0+T52TGsMkbD+KMEPJb/J1SElSNUP/goihY8ZgKv5c2uYquC36Vbvagxt+Fk1f96vfLxqy5cv/3K2cnyJ2eyo5LsD/aXKE3iHwMWn7779oy/pEXr2SpOnoiubOwgj4WvIJztqv+PKWQ1EGQxNpUSdU0SlQ==",
+     "reference": {
+      "status": "imported",
+      "warnings": [
+       {
+        "kind": "landmark-cleared",
+        "objects": 0,
+        "cells": 4
+       }
+      ],
+      "digest": {
+       "cells": "0bc1c4c3607a7a2d",
+       "objects": "e3b0c44298fc1c14",
+       "annotations": "e3b0c44298fc1c14",
+       "notes": "44136fa355b3678a",
+       "counts": {
+        "terrainCells": 4261,
+        "objects": 0,
+        "annotations": 0
+       }
+      }
+     },
+     "current": {
+      "migrations": [],
+      "warnings": [
+       "landmark-cleared"
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "tafa-text-water",
+   "planet": "tafa",
+   "steps": [
+    {
+     "op": "generate",
+     "kind": "text",
+     "seed": 32,
+     "sample": "G",
+     "fill": "water"
+    }
+   ],
+   "log": [
+    "generate text seed 32: placed=4202 removedCells=0 removedObjects=0 cancelled=false"
+   ],
+   "live": {
+    "digest": {
+     "cells": "e711b3b8838e5160",
+     "objects": "e3b0c44298fc1c14",
+     "annotations": "e3b0c44298fc1c14",
+     "notes": "44136fa355b3678a",
+     "counts": {
+      "terrainCells": 4948,
+      "objects": 0,
+      "annotations": 0
+     }
+    },
+    "undoDepth": 1
+   },
+   "exports": {
+    "json-min": {
+     "file": "tafa-text-water.json-min.json.gz",
+     "reference": {
+      "status": "imported",
+      "warnings": [
+       {
+        "kind": "landmark-cleared",
+        "objects": 0,
+        "cells": 3
+       }
+      ],
+      "digest": {
+       "cells": "b322e1a364a11fc5",
+       "objects": "e3b0c44298fc1c14",
+       "annotations": "e3b0c44298fc1c14",
+       "notes": "44136fa355b3678a",
+       "counts": {
+        "terrainCells": 4948,
+        "objects": 0,
+        "annotations": 0
+       }
+      },
+      "undoDepth": 0
+     },
+     "current": {
+      "migrations": [],
+      "warnings": [
+       "landmark-cleared"
+      ]
+     }
+    },
+    "share": {
+     "payload": "UDIKzlhx3ICifJSV/lR3Ek6KYRc32SkizAl0sR7rgX5019XmorL1qm1jc9dsNfrrBsXgvrwpoZcGnSMcST3ccInSllr0IkjqZ//huGfg1s0kQz8+yyOHaUEmzYcny0Jyw7Wcexb6VcPOZ4sZ7jHvdd5K5eb483BJA3r1zi9MOTFjJVR+c2XvMZVVyH3oEce37kwZZeLMImWWVthGlyp4/lMdl0M4Xy7ke0z3l2z73Sxj3y4VpjWOT1LU1TGbi1cs6f+9/8uPMori9Rl7ZuQaiP8wrPwbBeZC8S7ZlVhGVfg3moc7vNzgZNSaIgg=",
+     "reference": {
+      "status": "imported",
+      "warnings": [
+       {
+        "kind": "landmark-cleared",
+        "objects": 0,
+        "cells": 3
+       }
+      ],
+      "digest": {
+       "cells": "b322e1a364a11fc5",
+       "objects": "e3b0c44298fc1c14",
+       "annotations": "e3b0c44298fc1c14",
+       "notes": "44136fa355b3678a",
+       "counts": {
+        "terrainCells": 4948,
+        "objects": 0,
+        "annotations": 0
+       }
+      }
+     },
+     "current": {
+      "migrations": [],
+      "warnings": [
+       "landmark-cleared"
+      ]
+     }
+    }
+   }
+  }
+ ]
+}

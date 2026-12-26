@@ -11,6 +11,7 @@
  */
 import { describe, expect, it } from 'vitest';
 import { execFile } from 'node:child_process';
+import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { DIGEST_CONFIGS, generationDigests } from './_generation-digest';
 import { GENERATOR_VERSION } from '../../../tools/generation/recipe';
@@ -18,11 +19,13 @@ import GOLDEN from '../../fixtures/generation/golden-digests.json';
 
 const ROOT = resolve(import.meta.dirname, '..', '..', '..', '..');
 const PRINTER = 'src/__tests__/tools/generation/_print-generation-digests.ts';
+/** vite-node's own entry, run by this Node: `node_modules/.bin` holds only a .cmd shim on Windows. */
+const VITE_NODE = resolve(ROOT, 'node_modules/vite-node', (JSON.parse(readFileSync(resolve(ROOT, 'node_modules/vite-node/package.json'), 'utf8')) as { bin: Record<string, string> }).bin['vite-node']!);
 
 /** The digests a fresh process computes. */
 function digestsInProcess(): Promise<Record<string, string>> {
   return new Promise((done, fail) => {
-    execFile(resolve(ROOT, 'node_modules/.bin/vite-node'), [PRINTER], { cwd: ROOT, maxBuffer: 1 << 24 }, (error: Error | null, stdout: string, stderr: string) => {
+    execFile(process.execPath, [VITE_NODE, PRINTER], { cwd: ROOT, maxBuffer: 1 << 24 }, (error: Error | null, stdout: string, stderr: string) => {
       if (error) { fail(new Error(`${error.message}\n${stderr}`)); return; }
       done(JSON.parse(stdout.trim().split('\n').pop()!) as Record<string, string>);
     });

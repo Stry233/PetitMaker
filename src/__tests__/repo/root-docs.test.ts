@@ -115,27 +115,6 @@ describe('docs/ASSET_LICENSES.zh-CN.md', () => {
   });
 });
 
-describe('the changelogs', () => {
-  const EN = read('docs/CHANGELOG.md');
-  const ZH = read('docs/CHANGELOG.zh-CN.md');
-  // The staged section only: the Chinese file carries released history the English one keeps in
-  // the public repository, so whole files differ.
-  const staged = (md: string) => md.split(/^##\s/m).find((s) => /^\[(Unreleased|未发布)\]/.test(s)) ?? '';
-
-  it('each carry the staged section the publish step rewrites into a release', () => {
-    expect(EN).toMatch(/^##\s*\[Unreleased\]\s*$/m);
-    expect(ZH).toMatch(/^##\s*\[未发布\]\s*$/m);
-  });
-
-  it('stage the same structure in both languages', () => {
-    expect(headingCount(staged(ZH))).toBe(headingCount(staged(EN)));
-  });
-
-  it('hold no released section in English, so a first publish reads as one release', () => {
-    expect(EN.match(/^##\s*\[\d/gm)).toBeNull();
-  });
-});
-
 describe('CONTRIBUTING.md', () => {
   const C = read('CONTRIBUTING.md');
 

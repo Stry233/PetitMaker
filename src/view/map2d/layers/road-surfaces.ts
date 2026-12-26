@@ -147,7 +147,7 @@ export class RoadSurfaces {
   private drawBandedRegion(region: RoadRegion, spec: RoadMaterialSpec): { g: PIXI.Container; windows: string[] } {
     const layout = roadBandLayout(region, spec);
     const node = new PIXI.Container();
-    let fade: Map<RoadBandWindow, number[][][]> | null = null;
+    let fade: Map<RoadBandWindow, Float64Array[]> | null = null;
     const missing = layout.windows.filter((w) => !this.windowGfx.has(w.key));
     for (const window of layout.windows) {
       node.addChild(this.windowGfx.get(window.key, () => {

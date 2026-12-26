@@ -58,7 +58,30 @@ export function deviceCanvasLimits(): CanvasLimits {
 
 /** The least any measured ceiling is: the ladders' bottom rungs, which a device that confirms
  *  nothing still answers with (or with `CANVAS_LIMITS` where it has no 2D canvas at all). */
-const CANVAS_FLOOR: CanvasLimits = { maxDim: DIM_RUNGS[DIM_RUNGS.length - 1]!, maxArea: AREA_SIDE_RUNGS[AREA_SIDE_RUNGS.length - 1]! ** 2 };
+export const CANVAS_FLOOR: CanvasLimits = { maxDim: DIM_RUNGS[DIM_RUNGS.length - 1]!, maxArea: AREA_SIDE_RUNGS[AREA_SIDE_RUNGS.length - 1]! ** 2 };
+
+/** What reading a picture learnt of this device: its longest side, and whether its area holds more than the floor's. */
+let reading: CanvasLimits | null = null;
+
+/** The ceiling a `width` by `height` picture is read under. Reading never takes the device's full
+ *  measurement, whose area ladder allocates up to a gigabyte: a picture inside the floor every device
+ *  holds is read under the floor. Any other is read under the longest side the device confirms, on
+ *  canvases one pixel high, and under the floor's area or the area ladder's middle rung, told apart
+ *  by one canvas a pixel past the floor, which an engine at the floor refuses and no other notices.
+ *  A reading is cut at `maxRasterPixels`, the middle rung's area, so no more of the ladder matters. */
+export function ceilingFor(width: number, height: number): CanvasLimits {
+  if (measured) return measured;
+  const inside = Math.max(width, height) <= CANVAS_FLOOR.maxDim && width * height <= CANVAS_FLOOR.maxArea;
+  if (inside) return CANVAS_FLOOR;
+  if (reading) return reading;
+  if (typeof document === 'undefined') return CANVAS_LIMITS;
+  const maxDim = DIM_RUNGS.find((d) => probeCanvas2d(d, 1));
+  const pastFloor = probeCanvas2d(CANVAS_FLOOR.maxDim + 1, CANVAS_FLOOR.maxDim + 1);
+  reading = maxDim === undefined && !pastFloor
+    ? CANVAS_LIMITS
+    : { maxDim: maxDim ?? CANVAS_FLOOR.maxDim, maxArea: pastFloor ? AREA_SIDE_RUNGS[1]! ** 2 : CANVAS_FLOOR.maxArea };
+  return reading;
+}
 
 /** `layout` against this device's ceiling, probing only where the answer depends on it. Every
  *  measured ceiling lies between `CANVAS_FLOOR` and `CANVAS_LIMITS` and a layout only shrinks as its
@@ -78,4 +101,4 @@ export function lowerCanvasLimits(): void {
   measured = { maxDim: Math.min(now.maxDim, CANVAS_FLOOR.maxDim), maxArea: Math.min(now.maxArea, CANVAS_FLOOR.maxArea) };
 }
 
-export function __resetCanvasLimits(): void { measured = null; }
+export function __resetCanvasLimits(): void { measured = null; reading = null; }

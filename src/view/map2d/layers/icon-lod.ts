@@ -5,9 +5,10 @@
  */
 import type * as PIXI from 'pixi.js-legacy';
 import type { IconArt } from '../../../assets/icon-urls';
-import { getIconTexture, iconLodVersion } from '../draw/icon-texture';
+import { dropIconTexture, getIconTexture, holdIconTexture, iconLodVersion } from '../draw/icon-texture';
 
-interface LodSprite { sprite: PIXI.Sprite; icon: IconArt; footprintPx: number }
+/** `tex` is the texture the sprite was last given, held for it until it gets another or goes. */
+interface LodSprite { sprite: PIXI.Sprite; icon: IconArt; footprintPx: number; tex: PIXI.Texture }
 
 export class IconLod {
   /** By object id, so a removal drops its sprite without a walk over every sprite on the map. */
@@ -23,18 +24,29 @@ export class IconLod {
 
   /** Follows `sprite`, drawn for object `id` over `footprintPx` world px. */
   track(id: string, sprite: PIXI.Sprite, icon: IconArt, footprintPx: number): void {
-    const entry = { sprite, icon, footprintPx };
+    this.forget(id);
+    const entry = { sprite, icon, footprintPx, tex: sprite.texture };
+    holdIconTexture(entry.tex);
     this.sprites.set(id, entry);
     this.pending.push(entry);
   }
 
   forget(id: string): void {
+    const entry = this.sprites.get(id);
+    if (!entry) return;
+    dropIconTexture(entry.tex);
     this.sprites.delete(id);
   }
 
   /** Drops the sprites destroyed without their object's removal passing through `forget`. */
   prune(): void {
-    for (const [id, e] of this.sprites) if (e.sprite.destroyed) this.sprites.delete(id);
+    for (const [id, e] of this.sprites) if (e.sprite.destroyed) this.forget(id);
+  }
+
+  /** Lets go of every sprite, for a layer destroyed without removing its objects. */
+  clear(): void {
+    for (const id of [...this.sprites.keys()]) this.forget(id);
+    this.pending = [];
   }
 
   /** Swaps the textures to the level matching the live zoom, in device px. A pan calls this with
@@ -59,6 +71,12 @@ export class IconLod {
     if (e.sprite.destroyed) return;
     const w = e.sprite.width, h = e.sprite.height; // the absolute size survives the swap
     const tex = getIconTexture(e.icon, e.footprintPx * scale);
-    if (e.sprite.texture !== tex) { e.sprite.texture = tex; e.sprite.width = w; e.sprite.height = h; }
+    if (e.sprite.texture === tex) return;
+    holdIconTexture(tex);
+    dropIconTexture(e.tex);
+    e.tex = tex;
+    e.sprite.texture = tex;
+    e.sprite.width = w;
+    e.sprite.height = h;
   }
 }

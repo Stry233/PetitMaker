@@ -35,10 +35,11 @@ beforeEach(() => {
   stills.captureMapStills.mockImplementation(async (_state: unknown, angles: unknown[], opts: { maxPx: number; aspect: number }) =>
     angles.map(() => pictureOf(opts.maxPx * stills.ratio, Math.round((opts.maxPx * stills.ratio) / opts.aspect))));
   // jsdom decodes no images and draws no canvases: an image reads its size from its URL, and a canvas
-  // encodes a picture of its own size.
+  // encodes a picture of its own size. The size is read from the attribute, since jsdom's `src` getter
+  // parses the whole data URL of several megabytes again on every read.
   stand(HTMLImageElement.prototype, 'decode', { value: () => Promise.resolve() });
-  stand(HTMLImageElement.prototype, 'naturalWidth', { get(this: HTMLImageElement) { return sizeOf(this.src).w; } });
-  stand(HTMLImageElement.prototype, 'naturalHeight', { get(this: HTMLImageElement) { return sizeOf(this.src).h; } });
+  stand(HTMLImageElement.prototype, 'naturalWidth', { get(this: HTMLImageElement) { return sizeOf(this.getAttribute('src')!).w; } });
+  stand(HTMLImageElement.prototype, 'naturalHeight', { get(this: HTMLImageElement) { return sizeOf(this.getAttribute('src')!).h; } });
   stand(HTMLCanvasElement.prototype, 'getContext', { value: () => ({ drawImage: () => {}, imageSmoothingQuality: 'low' }) });
   stand(HTMLCanvasElement.prototype, 'toDataURL', { value(this: HTMLCanvasElement) { return pictureOf(this.width, this.height); } });
 });

@@ -9,7 +9,7 @@ import { tabWorld, type TabWorld } from '../../_support/tab-world';
 import { storedSave, workingMap } from '../../_support/stored-maps';
 import { useEditorStore } from '../../../state/store';
 import { installEditorSession } from '../../../editor/session/install';
-import { __setRestoreOffer, restoreOffer, restoreOfferKeptPicture } from '../../../editor/opening/restore';
+import { __setRestoreOffer, acceptRestoreOffer, restoreOffer, restoreOfferKeptPicture } from '../../../editor/opening/restore';
 import { openTabMap } from '../../../editor/opening/tab-start';
 import { publishChosenSurfaces } from '../../../editor/opening/visitor-engaged';
 import { autosave } from '../../../editor/live/autosave';
@@ -115,5 +115,19 @@ describe('the picture the welcome-back offer shows without drawing one', () => {
     await start();
     expect(restoreOffer()?.state.annotations?.items).toHaveLength(1);
     expect(restoreOfferKeptPicture()).toBe(KEPT);
+  });
+});
+
+describe('resuming the map on offer', () => {
+  // The start read the stored map to offer it; reading its text into a second map on Resume doubled
+  // what a large map allocates on the way back, where a phone's browser ended the page.
+  spec('FILE-17', 'opens the map the offer read from the text that still stands', async () => {
+    await savedMap(workingMap('Left yesterday'), KEPT);
+    await start();
+    const offered = restoreOffer()!.state;
+    await act(async () => { expect(await acceptRestoreOffer()).toBe(true); });
+    expect(restoreOffer()).toBeNull();
+    expect(store().gridState?.notes?.title).toBe('Left yesterday');
+    expect(store().gridState, 'the offer\'s own map, not a second one read from the same text').toBe(offered);
   });
 });

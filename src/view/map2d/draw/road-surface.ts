@@ -105,7 +105,10 @@ export function drawRegion(
   // redraw of a large connected network spends nearly all of its time in.
   for (let i = 0; i < FEATHER_STEPS; i++) {
     fill(alpha * smoothstep(0, 1, (i + 0.5) / FEATHER_STEPS));
-    for (const ring of ringSets) forEachFadeQuad(ring.levels, i, (quad) => g.drawPolygon(quad));
+    for (const ring of ringSets) {
+      forEachFadeQuad(ring.levels, i, (k, k2, outer, inner) =>
+        g.drawPolygon([outer[k]!, outer[k + 1]!, outer[k2]!, outer[k2 + 1]!, inner[k2]!, inner[k2 + 1]!, inner[k]!, inner[k + 1]!]));
+    }
     g.endFill();
   }
   // The core: the outer contour at full inset with the holes at theirs — the one shape that still
@@ -113,9 +116,9 @@ export function drawRegion(
   fill(alpha);
   for (const ring of ringSets) {
     if (!ring.outer) continue;
-    g.drawPolygon(ring.levels[FEATHER_STEPS]!.flat());
+    g.drawPolygon(Array.from(ring.levels[FEATHER_STEPS]!));
     g.beginHole();
-    for (const hole of ringSets) if (!hole.outer) g.drawPolygon(hole.levels[FEATHER_STEPS]!.flat());
+    for (const hole of ringSets) if (!hole.outer) g.drawPolygon(Array.from(hole.levels[FEATHER_STEPS]!));
     g.endHole();
   }
   g.endFill();
@@ -144,56 +147,88 @@ export function drawMounds(
   g.endFill();
 }
 
-/** Every ring of a region at each fade inset, in world px. */
-function featherLevels(region: RoadRegion, feather: number): { levels: RoadPt[][]; outer: boolean }[] {
-  return region.rings.map((ring) => {
-    const outlineAt = roadFeatherOutline(ring.points);
-    return {
-      levels: Array.from({ length: FEATHER_STEPS + 1 }, (_, i) =>
-        outlineAt(feather * (i / FEATHER_STEPS)).map(([px, py]) => [px * TILE_SIZE, py * TILE_SIZE] as RoadPt)),
-      outer: ringArea(ring.points(0)) > 0,
-    };
-  });
+/** A ring's outline sampler that samples each inset once, for one drawing's reads of the ring. */
+function sampledOnce(points: (t: number) => RoadPt[]): (t: number) => RoadPt[] {
+  const sampled = new Map<number, RoadPt[]>();
+  return (t) => {
+    let at = sampled.get(t);
+    if (!at) { at = points(t); sampled.set(t, at); }
+    return at;
+  };
 }
 
-/** The fade quads of one ring between inset levels `i` and `i + 1`, skipping edges that do not fade. */
-function forEachFadeQuad(levels: RoadPt[][], i: number, draw: (quad: number[], k: number) => void): void {
+/** A ring at each fade inset, each level its points' x and y in world px, and whether it is an outer contour. */
+interface FadeRing { levels: Float64Array[]; outer: boolean }
+
+/** `points`, one ring's sampler, at each fade inset. */
+function fadeRing(points: (t: number) => RoadPt[], feather: number): FadeRing {
+  const outlineAt = roadFeatherOutline(points);
+  return {
+    levels: Array.from({ length: FEATHER_STEPS + 1 }, (_, i) => {
+      const outline = outlineAt(feather * (i / FEATHER_STEPS));
+      const px = new Float64Array(outline.length * 2);
+      for (let k = 0; k < outline.length; k++) {
+        px[k * 2] = outline[k]![0] * TILE_SIZE;
+        px[k * 2 + 1] = outline[k]![1] * TILE_SIZE;
+      }
+      return px;
+    }),
+    outer: ringArea(points(0)) > 0,
+  };
+}
+
+/** Every ring of a region at each fade inset. */
+function featherLevels(region: RoadRegion, feather: number): FadeRing[] {
+  return region.rings.map((ring) => fadeRing(sampledOnce(ring.points), feather));
+}
+
+/** The fade quads of one ring between inset levels `i` and `i + 1`, skipping edges that do not fade:
+ *  `quad` hears where the edge's two points start in the outer and the inner level. */
+function forEachFadeQuad(
+  levels: Float64Array[], i: number, quad: (k: number, k2: number, outer: Float64Array, inner: Float64Array, edge: number) => void,
+): void {
   const outer = levels[i]!;
   const inner = levels[i + 1]!;
-  for (let k = 0; k < outer.length; k++) {
-    const k2 = (k + 1) % outer.length;
-    const [a, b, c, d] = [outer[k]!, outer[k2]!, inner[k2]!, inner[k]!];
-    if ((a[0] === d[0] && a[1] === d[1]) && (b[0] === c[0] && b[1] === c[1])) continue; // no fade here
-    draw([a[0], a[1], b[0], b[1], c[0], c[1], d[0], d[1]], k);
+  const count = outer.length / 2;
+  for (let edge = 0; edge < count; edge++) {
+    const k = edge * 2, k2 = ((edge + 1) % count) * 2;
+    // No fade where both ends stand where they stood a level out.
+    if (outer[k] === inner[k] && outer[k + 1] === inner[k + 1] && outer[k2] === inner[k2] && outer[k2 + 1] === inner[k2 + 1]) continue;
+    quad(k, k2, outer, inner, edge);
   }
 }
 
 /**
- * A banded region's fade quads, grouped by the band window that draws them and then by inset level.
- * Each strip goes to the window of a region cell next to its midpoint, so the window's key covers
- * every piece that shapes it.
+ * A banded region's fade quads, grouped by the band window that draws them and then by inset level,
+ * a level's quads as one list of eight numbers each. Each strip goes to the window of a region cell
+ * next to its midpoint, so the window's key covers every piece that shapes it.
  */
 export function fadeQuadsByWindow(
   region: RoadRegion, spec: RoadMaterialSpec, layout: RoadBandLayout, only?: readonly RoadBandWindow[],
-): Map<RoadBandWindow, number[][][]> {
+): Map<RoadBandWindow, Float64Array[]> {
   const cells = new Set(region.members.map((m) => cellKey(m.position.x, m.position.y)));
-  const out = new Map<RoadBandWindow, number[][][]>();
   // A ring's strips stay within one cell of its outline, so rings away from every wanted window are skipped.
-  const near = (ring: RoadRegion['rings'][number]): boolean => {
+  const near = (outline: RoadPt[]): boolean => {
     if (!only) return true;
     let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
-    for (const [x, y] of ring.points(0)) {
+    for (const [x, y] of outline) {
       x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y);
     }
     return only.some((w) => x0 - 1 <= w.x + ROAD_BAND_WINDOW && w.x <= x1 + 1 && y0 - 1 <= w.y + ROAD_BAND_WINDOW && w.y <= y1 + 1);
   };
-  for (const ring of featherLevels({ ...region, rings: region.rings.filter(near) }, spec.feather)) {
+  // Counted first, so each window's level is one list of exactly its quads.
+  const rings: { levels: Float64Array[]; owners: RoadBandWindow[] }[] = [];
+  const counts = new Map<RoadBandWindow, number[]>();
+  for (const { points } of region.rings) {
+    const sampled = sampledOnce(points);
+    if (!near(sampled(0))) continue;
+    const { levels } = fadeRing(sampled, spec.feather);
     const owners: RoadBandWindow[] = [];
-    const outer = ring.levels[0]!, core = ring.levels[FEATHER_STEPS]!;
-    for (let k = 0; k < outer.length; k++) {
-      const k2 = (k + 1) % outer.length;
-      const mx = (outer[k]![0] + outer[k2]![0] + core[k]![0] + core[k2]![0]) / (4 * TILE_SIZE);
-      const my = (outer[k]![1] + outer[k2]![1] + core[k]![1] + core[k2]![1]) / (4 * TILE_SIZE);
+    const outer = levels[0]!, core = levels[FEATHER_STEPS]!;
+    for (let k = 0; k < outer.length; k += 2) {
+      const k2 = (k + 2) % outer.length;
+      const mx = (outer[k]! + outer[k2]! + core[k]! + core[k2]!) / (4 * TILE_SIZE);
+      const my = (outer[k + 1]! + outer[k2 + 1]! + core[k + 1]! + core[k2 + 1]!) / (4 * TILE_SIZE);
       let cx = Math.floor(mx), cy = Math.floor(my);
       search: for (const dy of [0, -1, 1]) for (const dx of [0, -1, 1]) {
         if (cells.has(cellKey(cx + dx, cy + dy))) { cx += dx; cy += dy; break search; }
@@ -202,10 +237,29 @@ export function fadeQuadsByWindow(
       owners.push(layout.windowAt(mid.x, mid.y));
     }
     for (let i = 0; i < FEATHER_STEPS; i++) {
-      forEachFadeQuad(ring.levels, i, (quad, k) => {
-        let levels = out.get(owners[k]!);
-        if (!levels) { levels = Array.from({ length: FEATHER_STEPS }, () => []); out.set(owners[k]!, levels); }
-        levels[i]!.push(quad);
+      forEachFadeQuad(levels, i, (_k, _k2, _outer, _inner, edge) => {
+        let count = counts.get(owners[edge]!);
+        if (!count) { count = new Array<number>(FEATHER_STEPS).fill(0); counts.set(owners[edge]!, count); }
+        count[i]!++;
+      });
+    }
+    rings.push({ levels, owners });
+  }
+  const out = new Map<RoadBandWindow, Float64Array[]>();
+  for (const [window, count] of counts) out.set(window, count.map((quads) => new Float64Array(quads * QUAD)));
+  const filled = new Map<RoadBandWindow, number[]>();
+  for (const [window, count] of counts) filled.set(window, count.map(() => 0));
+  for (const { levels, owners } of rings) {
+    for (let i = 0; i < FEATHER_STEPS; i++) {
+      forEachFadeQuad(levels, i, (k, k2, outer, inner, edge) => {
+        const into = out.get(owners[edge]!)![i]!;
+        const ends = filled.get(owners[edge]!)!;
+        const at = ends[i]!;
+        into[at] = outer[k]!; into[at + 1] = outer[k + 1]!;
+        into[at + 2] = outer[k2]!; into[at + 3] = outer[k2 + 1]!;
+        into[at + 4] = inner[k2]!; into[at + 5] = inner[k2 + 1]!;
+        into[at + 6] = inner[k]!; into[at + 7] = inner[k + 1]!;
+        ends[i] = at + QUAD;
       });
     }
   }
@@ -214,8 +268,111 @@ export function fadeQuadsByWindow(
 
 const wrap = (v: number, period: number): number => ((v % period) + period) % period;
 
-/** A band window's drawing, whose textured fills take another phase without being triangulated again. */
+/** Numbers a fade quad takes in a list of them: four corners. */
+const QUAD = 8;
+
+/** One fade level's quads of a band window as one shape, eight numbers a quad. Only a
+ *  `BandWindowGeometry` fills it, each quad as the polygon it is. */
+class FadeQuads extends PIXI.Polygon {
+  constructor(quads: Float64Array) {
+    super();
+    // Pixi reads a shape's points by index and copies them with `slice`, which a typed list answers alike.
+    this.points = quads as unknown as number[];
+  }
+
+  override contains(x: number, y: number): boolean {
+    for (let at = 0; at < this.points.length; at += QUAD) {
+      if (new PIXI.Polygon(Array.from(this.points.slice(at, at + QUAD))).contains(x, y)) return true;
+    }
+    return false;
+  }
+}
+
+/** Earcut's signed area of the corner `q` between `p` and `r`, negative where an ear may be cut. */
+const corner = (v: ArrayLike<number>, p: number, q: number, r: number): number =>
+  (v[q + 1]! - v[p + 1]!) * (v[r]! - v[q]!) - (v[q]! - v[p]!) * (v[r + 1]! - v[q + 1]!);
+
+/** The last quad `fillQuads` added: its corners' coordinates and the vertices that hold them. */
+const lastCorners = new Float64Array(QUAD);
+const lastVertices = new Int32Array(QUAD / 2);
+const corners = new Int32Array(QUAD / 2);
+
+/**
+ * Fills the quads of `points` into a geometry's `verts` and `indices` as the triangles Pixi fills each
+ * into as a polygon of its own (`buildPoly.triangulate`: its orientation fix, then earcut), without a
+ * shape, a copy and a linked list per quad. A quad earcut cuts in its first two ears is cut here; any
+ * other (a corner that does not turn the polygon's way, a repeated point) goes through earcut itself.
+ * A corner that stands where one of the quad before it stands takes that vertex, as a strip's
+ * neighbours do, so a triangle holds the same three points in the same order with half the vertices.
+ * Returns how many corners took a vertex already there.
+ */
+function fillQuads(points: number[] | Float64Array, verts: number[], indices: number[]): number {
+  let shared = 0;
+  for (let at = 0; at < points.length; at += QUAD) {
+    // Pixi's orientation fix: the summed edge terms, then the corners end for end.
+    let area = 0;
+    for (let i = 0, x1 = points[at + 6]!, y1 = points[at + 7]!; i < QUAD; i += 2) {
+      const x2 = points[at + i]!, y2 = points[at + i + 1]!;
+      area += (x2 - x1) * (y2 + y1);
+      x1 = x2; y1 = y2;
+    }
+    if (area > 0) {
+      let held = points[at]!; points[at] = points[at + 6]!; points[at + 6] = held;
+      held = points[at + 1]!; points[at + 1] = points[at + 7]!; points[at + 7] = held;
+      held = points[at + 2]!; points[at + 2] = points[at + 4]!; points[at + 4] = held;
+      held = points[at + 3]!; points[at + 3] = points[at + 5]!; points[at + 5] = held;
+    }
+    for (let c = 0; c < QUAD / 2; c++) {
+      const x = points[at + c * 2]!, y = points[at + c * 2 + 1]!;
+      let vertex = -1;
+      if (at > 0) {
+        for (let p = 0; p < QUAD / 2; p++) {
+          if (lastCorners[p * 2] === x && lastCorners[p * 2 + 1] === y) { vertex = lastVertices[p]!; break; }
+        }
+      }
+      if (vertex < 0) {
+        vertex = verts.length / 2;
+        verts.push(x, y);
+      } else shared++;
+      corners[c] = vertex;
+    }
+    // Earcut links the corners in the order its own signed area names and starts at the last linked.
+    let sum = 0;
+    for (let i = 0, j = QUAD - 2; i < QUAD; i += 2) {
+      sum += (points[at + j]! - points[at + i]!) * (points[at + i + 1]! + points[at + j + 1]!);
+      j = i;
+    }
+    const n0 = sum > 0 ? 0 : 3, n1 = sum > 0 ? 1 : 2, n2 = sum > 0 ? 2 : 1, n3 = sum > 0 ? 3 : 0;
+    if (corner(points, at + n2 * 2, at + n3 * 2, at + n0 * 2) < 0 && corner(points, at + n0 * 2, at + n1 * 2, at + n2 * 2) < 0) {
+      indices.push(corners[n2]!, corners[n3]!, corners[n0]!, corners[n0]!, corners[n1]!, corners[n2]!);
+    } else {
+      for (const i of PIXI.utils.earcut(points.slice(at, at + QUAD), [], 2)) indices.push(corners[i]!);
+    }
+    for (let i = 0; i < QUAD; i++) lastCorners[i] = points[at + i]!;
+    lastVertices.set(corners);
+  }
+  return shared;
+}
+
+/** A band window's drawing, whose textured fills take another phase without being triangulated again
+ *  and whose fade levels are each one shape. */
 class BandWindowGeometry extends PIXI.GraphicsGeometry {
+  /** Corners of the fade that took a neighbour's vertex in the build that stands. */
+  private sharedCorners = 0;
+
+  protected override processFill(data: PIXI.GraphicsData): void {
+    // The first fill of a build, after `clear` or `invalidate` emptied the vertices.
+    if (this.points.length === 0) this.sharedCorners = 0;
+    if (data.shape instanceof FadeQuads && data.holes.length === 0) this.sharedCorners += fillQuads(data.points, this.points, this.indices);
+    else super.processFill(data);
+  }
+
+  /** Pixi batches a small drawing with others and draws a large one by itself, by its vertex count:
+   *  a window is drawn the way its count with a vertex per corner decides. */
+  protected override isBatchable(): boolean {
+    return super.isBatchable() && this.points.length + this.sharedCorners * 2 < PIXI.GraphicsGeometry.BATCHABLE_SIZE * 2;
+  }
+
   /**
    * Phase every textured fill for a drawing that stands (`x`, `y`) world px from the world origin,
    * so its patterns stay the ones the world origin phases. A fill's matrix maps drawing px to
@@ -262,7 +419,7 @@ export function phaseBandWindow(g: PIXI.DisplayObject, origin: { x: number; y: n
 
 /** One band window: its share of the fade, then its band patches, all world-phased at the origin. */
 export function drawBandWindow(
-  g: PIXI.Graphics, spec: RoadMaterialSpec, window: { fade: number[][][] | undefined; patches: RoadMaterialPatch[] }, alpha: number, onReady: () => void,
+  g: PIXI.Graphics, spec: RoadMaterialSpec, window: { fade: Float64Array[] | undefined; patches: RoadMaterialPatch[] }, alpha: number, onReady: () => void,
 ): void {
   const { fade, patches } = window;
   const edge = hexStringToNumber(spec.edge.color);
@@ -272,7 +429,9 @@ export function drawBandWindow(
     const a = alpha * smoothstep(0, 1, (i + 0.5) / FEATHER_STEPS);
     if (pattern) g.beginTextureFill({ texture: materialTexture(pattern, onReady), color: edge, alpha: a, matrix: materialMatrix(pattern) });
     else g.beginFill(edge, a);
-    for (const quad of quads) g.drawPolygon(quad);
+    // A level is one shape where the drawing fills it quad by quad, else a polygon per quad.
+    if (g.geometry instanceof BandWindowGeometry) g.drawShape(new FadeQuads(quads));
+    else for (let at = 0; at < quads.length; at += QUAD) g.drawPolygon(Array.from(quads.subarray(at, at + QUAD)));
     g.endFill();
   });
   for (const patch of patches) {

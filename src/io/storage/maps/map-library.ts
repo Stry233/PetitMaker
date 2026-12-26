@@ -42,8 +42,11 @@ export interface MapLibrary {
    *  `unreadable`. Rejects when the backend could not be read. */
   list(): Promise<readonly MapEntry[]>;
   /** Map `id` read whole, `missing` when no record holds the id, `unreadable` when its entry or its
-   *  save text is not one this build reads, which marks it so for this page's life. */
-  read(id: string): Promise<StoredMap | 'missing' | 'unreadable'>;
+   *  save text is not one this build reads, which marks it so for this page's life. Where the text
+   *  stored now is the text `known` was read from, the answer carries `known`'s restored map in
+   *  place of a second one read from the same text: a caller passes only a read whose map nothing
+   *  has opened or changed. */
+  read(id: string, known?: Pick<StoredMap, 'save' | 'opened'>): Promise<StoredMap | 'missing' | 'unreadable'>;
   /** Stores `save` as map `id`'s save text with `facts` in its entry, and says how that ended; the
    *  earlier text and entry stand unless the answer is `stored`. Refused for a record this page
    *  neither made (`newId`, `create`, `duplicate`) nor read whole. */
@@ -249,7 +252,7 @@ export function createMapLibrary(backend: MapBackend, { reader = readStoredSave,
     if (!writable(id)) return 'refused';
     return put(entryFor(id, facts), save, false, CARRY);
   };
-  const readWhole = async (id: string): Promise<StoredMap | 'missing' | 'unreadable'> => {
+  const readWhole = async (id: string, known?: Pick<StoredMap, 'save' | 'opened'>): Promise<StoredMap | 'missing' | 'unreadable'> => {
     // The entry and the save are read as one step: an entry listed earlier may be of an earlier save.
     const record = await backend.record(id);
     if (!record) {
@@ -260,7 +263,8 @@ export function createMapLibrary(backend: MapBackend, { reader = readStoredSave,
     const entry = admitMapEntry(id, record.entry) ?? unread(id, entrySource(record.entry));
     entries.set(id, entry);
     const { save } = record;
-    const opened = !entry.unreadable && !damaged.has(id) && save !== null ? reader(save) : null;
+    const readable = !entry.unreadable && !damaged.has(id) && save !== null;
+    const opened = !readable ? null : known && known.save === save ? known.opened : reader(save);
     if (!opened || save === null) {
       own.delete(id);
       if (!entry.unreadable && !damaged.has(id)) {
@@ -304,7 +308,7 @@ export function createMapLibrary(backend: MapBackend, { reader = readStoredSave,
       await refresh();
       return [...entries.values()].map(marked).sort(newestFirst);
     }, []),
-    read: (id) => queued(() => readWhole(id), 'missing'),
+    read: (id, known) => queued(() => readWhole(id, known), 'missing'),
     write: (id, save, facts) => counted(id, () => inTurn(() => store(id, save, facts), 'refused')),
     create: (save, facts) => {
       const id = newId();

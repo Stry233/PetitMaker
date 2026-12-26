@@ -237,7 +237,7 @@ function indexWithout(base: ObjectIndex, off: readonly PlacedObject[]): ObjectIn
   // The large maps read through to `base`'s, so deriving costs what `off` touches, not the map. Most
   // probes never read the ordered list, so it is filtered from `base`'s on its first read.
   const index: Omit<ObjectIndex, 'entries'> = {
-    roadByCell: new OverlayMap(base.roadByCell), countByCatalog: new Map(base.countByCatalog),
+    roadByCell: new OverlayMap(base.roadByCell), countByCatalog: new OverlayMap(base.countByCatalog),
     byChunk: new OverlayMap(base.byChunk), byCell: new OverlayMap(base.byCell), byId: new OverlayMap(base.byId),
   };
   const dropped = new Set<ObjectIndexEntry>();

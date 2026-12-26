@@ -9,29 +9,137 @@ const _iconTexCache = new Map<string, PIXI.Texture>();
  *  so colour sampling needs its own url-keyed handle to the loaded image. */
 const _iconBaseByUrl = new Map<string, PIXI.Texture>();
 
+/** Gives a scratch canvas's pixels back at once; left alone they stay until the canvas is collected. */
+function releaseCanvas(canvas: HTMLCanvasElement): void {
+  canvas.width = 0;
+  canvas.height = 0;
+}
+
+/** The size `steppedDownscale` draws a picture `w` by `h` at for `target`. */
+function downscaledSize(w: number, h: number, target: number): { w: number; h: number } {
+  const scale = target / Math.max(w, h);
+  return { w: Math.max(1, Math.round(w * scale)), h: Math.max(1, Math.round(h * scale)) };
+}
+
 /** Stepped-halving downscale: repeatedly halve on a canvas until <= 2x target,
  *  then draw at target with high-quality smoothing. One box-filter step per
  *  octave beats a single big GPU/canvas downscale (no shimmer, no mush) and
- *  works identically on WebGL1/Canvas2D where npot mipmaps are unavailable. */
-function steppedDownscale(img: IconPicture, target: number): HTMLCanvasElement {
+ *  works identically on WebGL1/Canvas2D where npot mipmaps are unavailable.
+ *  The halving steps' canvases are added to `steps`, for a caller that empties them
+ *  once the result has been read: WebKit draws one canvas onto another late, and a
+ *  step emptied before then leaves a different picture. */
+function steppedDownscale(img: IconPicture, target: number, steps?: HTMLCanvasElement[]): HTMLCanvasElement {
   let src: IconPicture = img;
   let w = src.width, h = src.height;
-  const scale = target / Math.max(w, h);
   while (Math.max(w, h) > target * 2) {
     const c = document.createElement('canvas');
     c.width = Math.max(1, Math.round(w / 2)); c.height = Math.max(1, Math.round(h / 2));
     const g = c.getContext('2d')!;
     g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
     g.drawImage(src, 0, 0, c.width, c.height);
+    steps?.push(c);
     src = c; w = c.width; h = c.height;
   }
+  const size = downscaledSize(img.width, img.height, target);
   const out = document.createElement('canvas');
-  out.width = Math.max(1, Math.round(img.width * scale));
-  out.height = Math.max(1, Math.round(img.height * scale));
+  out.width = size.w;
+  out.height = size.h;
   const g = out.getContext('2d')!;
   g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
   g.drawImage(src, 0, 0, out.width, out.height);
   return out;
+}
+
+/**
+ * A texture source that keeps no canvas once it is uploaded: a restored context or a texture unloaded
+ * while idle draws it again from the icon's picture. It is drawn when the texture is made, as a level's
+ * canvas always was, so the zoom step pays for the drawing and a pan that brings the icon on screen only
+ * uploads; that first picture goes with its upload, or when the texture is unloaded unseen. The
+ * Canvas2D renderer draws from `source` on every frame, so there the picture is kept.
+ */
+class RedrawnResource extends PIXI.Resource {
+  private kept: HTMLCanvasElement | null = null;
+  /** The picture drawn when the texture was made, until its first upload. */
+  private ahead: HTMLCanvasElement | null;
+
+  /** `draw` adds the scratch canvases it drew through to the list it is given. */
+  constructor(width: number, height: number, private readonly draw: (scratch?: HTMLCanvasElement[]) => HTMLCanvasElement) {
+    super(width, height);
+    this.ahead = draw();
+  }
+
+  get source(): HTMLCanvasElement {
+    this.kept ??= this.ahead ?? this.draw();
+    this.ahead = null;
+    return this.kept;
+  }
+
+  override upload(renderer: PIXI.Renderer, baseTexture: PIXI.BaseTexture, glTexture: PIXI.GLTexture): boolean {
+    const upload = (canvas: HTMLCanvasElement): boolean => PIXI.BaseImageResource.prototype.upload.call(this, renderer, baseTexture, glTexture, canvas);
+    if (this.kept) return upload(this.kept);
+    const scratch: HTMLCanvasElement[] = [];
+    const canvas = this.ahead ?? this.draw(scratch);
+    this.ahead = null;
+    const uploaded = upload(canvas);
+    // Only now: the upload has read the picture, so nothing drawn from these is still owed.
+    releaseCanvas(canvas);
+    for (const step of scratch) releaseCanvas(step);
+    return uploaded;
+  }
+
+  /** Lets go of the picture drawn ahead of an upload that never came. */
+  forget(): void {
+    if (this.ahead) releaseCanvas(this.ahead);
+    this.ahead = null;
+  }
+
+  override dispose(): void {
+    this.forget();
+    this.kept = null;
+  }
+}
+
+/** `picture` scaled to `bucket` px on its long side as a texture that keeps no copy of its own. */
+function downscaledTexture(picture: IconPicture, bucket: number): PIXI.Texture {
+  const size = downscaledSize(picture.width, picture.height, bucket);
+  return new PIXI.Texture(new PIXI.BaseTexture(new RedrawnResource(size.w, size.h, (scratch) => steppedDownscale(picture, bucket, scratch))));
+}
+
+/** How many sprites draw each icon texture, as the layers that follow the zoom report them. */
+const drawnBy = new Map<PIXI.BaseTexture, number>();
+/** The textures no reported sprite draws any more; the next sweep unloads those still unused. */
+const idle = new Set<PIXI.BaseTexture>();
+/** How long an unused texture keeps its GPU copy, so a zoom that crosses a level and comes back uploads nothing. */
+const IDLE_MS = 4000;
+let sweep: ReturnType<typeof setTimeout> | undefined;
+
+/** Unloads the GPU copy of every texture left unused; one drawn again later uploads again from its source. */
+function unloadIdle(): void {
+  sweep = undefined;
+  for (const base of idle) {
+    if (base.destroyed) continue;
+    base.dispose();
+    if (base.resource instanceof RedrawnResource) base.resource.forget();
+  }
+  idle.clear();
+}
+
+/** Reports a sprite that now draws `tex`. */
+export function holdIconTexture(tex: PIXI.Texture): void {
+  const base = tex.baseTexture;
+  drawnBy.set(base, (drawnBy.get(base) ?? 0) + 1);
+  idle.delete(base);
+}
+
+/** Reports that a sprite held on `tex` draws it no more. */
+export function dropIconTexture(tex: PIXI.Texture): void {
+  const base = tex.baseTexture as PIXI.BaseTexture | null;
+  if (!base) return;
+  const left = (drawnBy.get(base) ?? 1) - 1;
+  if (left > 0) { drawnBy.set(base, left); return; }
+  drawnBy.delete(base);
+  idle.add(base);
+  sweep ??= setTimeout(unloadIdle, IDLE_MS);
 }
 
 /** Hands a texture's picture to the next retry each time its load fails; the retry loads it into the
@@ -85,7 +193,7 @@ export function getIconTexture(art: IconArt, targetPx = 256): PIXI.Texture {
     const swap = () => {
       const src = (raw.baseTexture.resource as { source?: CanvasImageSource }).source;
       if (!(src instanceof HTMLImageElement) || Math.max(src.width, src.height) <= bucket * 1.25) return;
-      const lod = PIXI.Texture.from(steppedDownscale(src, bucket));
+      const lod = downscaledTexture(src, bucket);
       lod.baseTexture.mipmap = PIXI.MIPMAP_MODES.ON;
       lod.baseTexture.anisotropicLevel = 8;
       _iconTexCache.set(key, lod);
@@ -145,7 +253,7 @@ function frameTexture(art: IconArt, bucket: number): PIXI.Texture {
   if (!byBucket) { byBucket = new Map(); _frameTexCache.set(art, byBucket); }
   let tex = byBucket.get(bucket);
   if (!tex) {
-    tex = iconSampling(PIXI.Texture.from(steppedDownscale(cut, bucket)));
+    tex = iconSampling(downscaledTexture(cut, bucket));
     byBucket.set(bucket, tex);
   }
   return tex;

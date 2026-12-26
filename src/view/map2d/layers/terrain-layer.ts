@@ -5,13 +5,13 @@ import { chunkKey } from '../../../core/grid/rect';
 import { bucketCounts, bucketSpan } from '../../../core/grid/buckets';
 import { getTerrainColor, getZoneColor } from '../draw/terrain-color';
 import { TerrainType } from '../../../core/model/types';
-import type { GridState, MacroCoord, TerrainCell } from '../../../core/model/types';
+import type { GridState, MacroCell, MacroCoord, TerrainCell } from '../../../core/model/types';
 import { drawTrimmedBlock, QUADRANT_OFFSETS } from '../draw/trim-shapes';
 import { FillGraphics } from '../draw/fill-graphics';
 import { WATERFALL_ARROW_LOOK, WaterfallFaceWatch, arrowCellShown, waterfallArrowTriangles } from '../../shared/terrain/waterfall-arrows';
 import { ChunkGrid, type CullRect } from './chunk-grid';
 import { NumberOverlay } from './number-overlay';
-import { cellRenderSpec, cellsAffectedByLayerToggle, changedLayers, hiddenSetFrom } from '../../shared/terrain/layer-visibility';
+import { cellRenderSpec, cellsAffectedByLayerToggle, changedLayers, hiddenSetFrom, type CellRenderSpec } from '../../shared/terrain/layer-visibility';
 import { dirtyChunksFor } from '../../shared/terrain/chunk-dirty';
 import { isSquareCorners } from '../../../core/model/corners';
 
@@ -22,6 +22,16 @@ function hasTerrainGraphic(t: TerrainCell | null | undefined): boolean {
   if (!t) return false;
   if (t.type !== TerrainType.None) return true;
   return !isSquareCorners(t.corners);
+}
+
+/** The colour of a cell that draws as one whole block, with no cut corner, no step behind one and no
+ *  fillet: such cells side by side in a row are one fill, where each alone would be four, one a
+ *  quadrant, and a large map's terrain would hold several hundred megabytes of fills. Null for any
+ *  other cell. */
+function wholeBlockColor(spec: CellRenderSpec, zone: MacroCell['zone']): number | null {
+  const { base, fillet } = spec;
+  if (!base || fillet || !isSquareCorners(base.corners) || base.backing.some((back) => back !== null)) return null;
+  return base.type === TerrainType.None ? getZoneColor(zone) : getTerrainColor(base.type, base.tier);
 }
 
 export class TerrainLayer {
@@ -152,22 +162,43 @@ export class TerrainLayer {
     const key = chunkKey(cx, cy);
     let g = this.chunkGfx.get(key);
     g?.clear();
+    // A run of whole blocks of one colour side by side in a row, drawn as one fill once it ends.
+    let run: { x: number; cells: number; color: number } | null = null;
+    const endRun = (y: number): void => {
+      if (!run || !g) return;
+      g.beginFill(run.color, 1);
+      g.drawRect(run.x * TILE_SIZE + TERRAIN_GRID_OFFSET_PX.x, y * TILE_SIZE + TERRAIN_GRID_OFFSET_PX.y, run.cells * TILE_SIZE, TILE_SIZE);
+      g.endFill();
+      run = null;
+    };
     for (let y = y0; y < y1; y++) {
       for (let x = x0; x < x1; x++) {
-        if (!hasTerrainGraphic(getCell(state.cells, x, y)?.terrain)) continue;
+        const cell = getCell(state.cells, x, y);
+        if (!hasTerrainGraphic(cell?.terrain)) { endRun(y); continue; }
         if (!g) {
           // Created on the first paintable cell, so terrain-less chunks carry no node.
           g = new FillGraphics();
           this.chunkGfx.set(key, g);
           this.chunks.bucketFor(x0 * TILE_SIZE, y0 * TILE_SIZE).addChild(g);
         }
-        this.paintCell(g, x, y, state);
+        const spec = cellRenderSpec(state, x, y, this.hiddenLayers);
+        const whole = spec ? wholeBlockColor(spec, cell!.zone) : null;
+        if (whole === null) {
+          endRun(y);
+          if (spec) this.paintCell(g, x, y, cell!, spec);
+        } else if (run && run.color === whole) {
+          run.cells++;
+        } else {
+          endRun(y);
+          run = { x, cells: 1, color: whole };
+        }
       }
+      endRun(y);
     }
   }
 
   /**
-   * Paint one cell into its chunk's Graphics under the current layer visibility.
+   * Paint one cell that is no whole block into its chunk's Graphics under the current layer visibility.
    * What to paint is decided by the pure cellRenderSpec (layer-visibility.ts) —
    * the tier the cell renders at, whether its trim applies (a stack rendered
    * below its own elevation is a full block: the corners belong to the hidden
@@ -175,12 +206,8 @@ export class TerrainLayer {
    * They render. Cells are disjoint rects in absolute world coordinates, so
    * paint order within the shared Graphics can't change how overlaps stack.
    */
-  private paintCell(g: PIXI.Graphics, x: number, y: number, state: GridState): void {
-    const cell = getCell(state.cells, x, y);
-    if (!cell?.terrain) return;
-    const spec = cellRenderSpec(state, x, y, this.hiddenLayers);
-    if (!spec) return;
-    const terrain = cell.terrain;
+  private paintCell(g: PIXI.Graphics, x: number, y: number, cell: MacroCell, spec: CellRenderSpec): void {
+    const terrain = cell.terrain!;
 
     // Block rendered on the terrain grid, centred at an object-grid intersection
     const bx = x * TILE_SIZE + TERRAIN_GRID_OFFSET_PX.x;

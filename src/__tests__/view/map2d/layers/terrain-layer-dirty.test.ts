@@ -12,6 +12,10 @@ import { TERRAIN_GRID } from '../../../../core/game/profile';
 import { isBuildableZone } from '../../../../core/game/zones';
 import { trimTerrainCommand } from '../../../../core/model/command-build';
 import type { MacroCoord } from '../../../../core/model/types';
+import { isSquareCorners } from '../../../../core/model/corners';
+import { getTerrainColor } from '../../../../view/map2d/draw/terrain-color';
+import { QUADRANT_OFFSETS } from '../../../../view/map2d/draw/trim-shapes';
+import { QUADRANT_PX, TERRAIN_GRID_OFFSET_PX, TILE_SIZE } from '../../../../view/map2d/geometry/world';
 
 /** Every fill the layer holds, as shape and colour, in an order that does not depend on paint order. */
 function drawn(layer: TerrainLayer): string[] {
@@ -68,5 +72,54 @@ describe('the 2D terrain layer after an edit beside a cut corner', () => {
     const full = new TerrainLayer(() => {});
     full.drawFull(w.state);
     expect(drawn(layer)).toEqual(drawn(full));
+  });
+});
+
+/** Every half-cell quadrant a layer's rectangular fills cover, as `x,y colour`, each with the fill that covers it. */
+function covered(layer: TerrainLayer): Map<string, PIXI.GraphicsData[]> {
+  const quadrants = new Map<string, PIXI.GraphicsData[]>();
+  const walk = (node: PIXI.DisplayObject): void => {
+    if (node instanceof PIXI.Graphics) {
+      for (const data of node.geometry.graphicsData) {
+        if (data.type !== PIXI.SHAPES.RECT) continue;
+        const r = data.shape as PIXI.Rectangle;
+        for (let y = r.y; y < r.y + r.height; y += QUADRANT_PX) {
+          for (let x = r.x; x < r.x + r.width; x += QUADRANT_PX) {
+            const key = `${x},${y} ${data.fillStyle.color}`;
+            quadrants.set(key, [...(quadrants.get(key) ?? []), data]);
+          }
+        }
+      }
+    }
+    if (node instanceof PIXI.Container) for (const child of node.children) walk(child);
+  };
+  walk(layer.container);
+  return quadrants;
+}
+
+describe('the 2D terrain layer on a wide stretch of one terrain', () => {
+  // A large map's terrain held several hundred megabytes of fills, four to a cell, and phones ended the page.
+  it('covers each quadrant once in the terrain\'s colour, with fewer fills than cells', () => {
+    const w = world();
+    const at = openCellAtColumn(w, 2);
+    const cells: MacroCoord[] = [];
+    for (let dy = 0; dy < 2; dy++) for (let dx = 0; dx < 3; dx++) cells.push({ x: at.x + dx, y: at.y + dy });
+    expect(w.stroke(cells, TerrainType.Mountain, 1).ok).toBe(true);
+    const whole = cells.filter(({ x, y }) => isSquareCorners(w.state.cells[y]![x]!.terrain?.corners));
+    expect(whole.length).toBeGreaterThan(2);
+
+    const layer = new TerrainLayer(() => {});
+    layer.drawFull(w.state);
+    const quadrants = covered(layer);
+    const colour = getTerrainColor(TerrainType.Mountain, 1);
+    const fills = new Set<PIXI.GraphicsData>();
+    for (const { x, y } of whole) {
+      for (const [qx, qy] of QUADRANT_OFFSETS) {
+        const over = quadrants.get(`${x * TILE_SIZE + TERRAIN_GRID_OFFSET_PX.x + qx},${y * TILE_SIZE + TERRAIN_GRID_OFFSET_PX.y + qy} ${colour}`);
+        expect(over, `the quadrant ${qx},${qy} of ${x},${y} is covered once`).toHaveLength(1);
+        fills.add(over![0]!);
+      }
+    }
+    expect(fills.size).toBeLessThan(whole.length);
   });
 });

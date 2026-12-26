@@ -36,6 +36,9 @@ export interface MapCaptureOptions {
   rect?: CaptureCellRect;
   /** One tile of a `map` capture painted in parts. */
   tile?: CaptureTile;
+  /** Frames a `map` or `complete` capture to exactly this capture frame, in cells, which may reach
+   *  past the map where an object stands there; outranks `rect`. */
+  frame?: { x: number; y: number; width: number; height: number };
 }
 
 /** The longest side a capture takes when the options name none. */

@@ -160,6 +160,12 @@ export class ObjectLayer {
     this.lod.update(zoom, resolution);
   }
 
+  /** Reports that this layer's sprites draw their icon textures no more, for a layer destroyed
+   *  with its parent instead of by removing its objects. */
+  releaseIcons(): void {
+    this.lod.clear();
+  }
+
   /**
    * Reconcile the layer with the full set of placed objects: drop what is gone, add what is new,
    * and redraw what changed under an id it already holds.

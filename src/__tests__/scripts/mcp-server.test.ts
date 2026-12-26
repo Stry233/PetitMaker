@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { spawn, type ChildProcessWithoutNullStreams } from 'node:child_process';
-import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, renameSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, renameSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createInterface } from 'node:readline';
@@ -15,8 +15,10 @@ import { inspectImportFile } from '../../io/import/file';
 import { canonicalize } from '../../io/save/canonical';
 import { spec } from '../_support/spec';
 
-/** While `draft` is set, a save's draft is written in part and then fails as a full disk fails it. */
-const disk = vi.hoisted(() => ({ full: false }));
+/** While `full` is set, a save's draft is written in part and then fails as a full disk fails it. While `locked`
+ *  names a file, reading it is denied as the system denies a file without read permission, which Windows does not
+ *  model with a file's mode. */
+const disk = vi.hoisted(() => ({ full: false, locked: '' }));
 vi.mock('node:fs', async (original) => {
   const fs = await original<typeof import('node:fs')>();
   const writeFileSync: typeof fs.writeFileSync = (path, data, options) => {
@@ -24,7 +26,13 @@ vi.mock('node:fs', async (original) => {
     fs.writeFileSync(path, 'half a map', options);
     throw Object.assign(new Error('ENOSPC: no space left on device, write'), { code: 'ENOSPC', syscall: 'write' });
   };
-  return { ...fs, default: fs, writeFileSync };
+  const readFileSync = ((...args: Parameters<typeof fs.readFileSync>) => {
+    if (disk.locked && String(args[0]).endsWith(disk.locked)) {
+      throw Object.assign(new Error(`EACCES: permission denied, open '${String(args[0])}'`), { code: 'EACCES', syscall: 'open' });
+    }
+    return (fs.readFileSync as (...read: Parameters<typeof fs.readFileSync>) => unknown)(...args);
+  }) as typeof fs.readFileSync;
+  return { ...fs, default: fs, writeFileSync, readFileSync };
 });
 
 // The local MCP program: the protocol over the tool host, the file mode's rules about files, and one
@@ -289,8 +297,8 @@ describe('the file mode\'s rules about files', () => {
     // A file the system will not let be read.
     const locked = join(dir, 'locked.json');
     writeFileSync(locked, '{}');
-    chmodSync(locked, 0o000);
-    const unread = await called(send, 'session_open_map', { path: locked, discard: true }).finally(() => { chmodSync(locked, 0o600); });
+    disk.locked = 'locked.json';
+    const unread = await called(send, 'session_open_map', { path: locked, discard: true }).finally(() => { disk.locked = ''; });
     expect(unread).toMatchObject({ isError: true, text: expect.stringContaining('could not be read (EACCES)') as string });
 
     expect((await called(send, 'session_save_map', { path: 5 })).isError, 'a path that is no text is refused, not passed over').toBe(true);

@@ -114,6 +114,24 @@ export class Presenter {
     this.msaaTarget?.setSize(size.w, size.h);
   }
 
+  /** Gives back the multisampled target's buffers while the scene draws nothing: on a large
+   *  screen they are hundreds of megabytes of graphics memory, held for a view nobody sees. The
+   *  target itself stays, and the next frame drawn into it allocates them again. */
+  rest(): void {
+    this.msaaTarget?.dispose();
+    // A context that draws no further frame would hold the deletions, this one's and the caller's
+    // before it, in its command queue until its next draw.
+    this.renderer.getContext().flush();
+  }
+
+  /** Gives back the canvas's own drawing buffer once a paused scene's canvas is off screen: some
+   *  100 MB of graphics memory on a 3840 by 2160 window. The canvas keeps its box, and `resize`
+   *  allocates the buffer again. */
+  restCanvas(): void {
+    this.renderer.setSize(1, 1, false);
+    this.renderer.getContext().flush();
+  }
+
   /** Drops the shadow maps and the multisampled target for the lite profile. */
   enterLite(): void {
     this.renderer.shadowMap.enabled = false;

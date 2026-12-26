@@ -37,6 +37,10 @@ export interface LiteHost {
   /** The platform script the entry page loads ahead of the app, at exactly this address; null where
    *  the container provides its bridge itself. */
   sdkScript: string | null;
+  /** The package's own classic script holding the container's album write, loaded after `compat.js`; the
+   *  build copies it unminified so the write stands in its tap listener's own body (`src/lite/album-tap.js`).
+   *  Null where the container has no album the app writes to. */
+  albumScript: string | null;
   /** The interface and Help languages the package carries, English among them since every lookup falls
    *  back to it; the build leaves every other language's copy out (`scripts/edition-build.mts:liteLocalePlugin`). */
   locales: readonly Locale[];
@@ -51,7 +55,7 @@ export interface LiteHost {
 // persistence among the Web APIs the container turns off, and its rules keep a tool's data in the container's storage.
 const XHS: LiteHost = {
   id: 'xhs', pictureImport: true, letterGeneration: true, pictureGeneration: true, typedAuthor: true, pictureDownload: false, webPicture: false,
-  storageKeeping: false, containerStorage: true, sdkScript: null,
+  storageKeeping: false, containerStorage: true, sdkScript: null, albumScript: 'src/lite/album-tap.js',
   locales: ['zh', 'en'],
   names: ['Xiaohongshu', 'RedNote', 'XHS', '小红书', '小紅書', 'シャオホンシュ', 'Сяохуншу', 'เสี่ยวหงซู', 'xhscdn.com', 'xhslink.com'],
 };
@@ -60,7 +64,7 @@ const XHS: LiteHost = {
 // opens in a web browser, and its documents say nothing of the browser's storage persistence.
 const BILIBILI: LiteHost = {
   id: 'bilibili', pictureImport: false, letterGeneration: true, pictureGeneration: true, typedAuthor: false, pictureDownload: true, webPicture: true,
-  storageKeeping: true, containerStorage: false, sdkScript: 'https://s1.hdslb.com/bfs/seed/toy/app/sdk/toy-sdk.js', locales: LOCALES,
+  storageKeeping: true, containerStorage: false, sdkScript: 'https://s1.hdslb.com/bfs/seed/toy/app/sdk/toy-sdk.js', albumScript: null, locales: LOCALES,
   names: ['Bilibili', 'B站', '哔哩哔哩', '嗶哩嗶哩', 'ビリビリ', 'Билибили', 'บิลิบิลิ', 'b23.tv', 'hdslb.com'],
 };
 

@@ -8,6 +8,7 @@
 import type { IconArt, IconFrame } from '../../../assets/icon-urls';
 import { holdFailedImage } from '../../../platform/async/art-retry';
 import { loadImage } from '../../../platform/async/load-image';
+import { SUPPORTS_FETCH } from '../../../platform/build/edition';
 
 export type IconPicture = HTMLImageElement | HTMLCanvasElement;
 
@@ -84,38 +85,55 @@ export function loadIconPicture(art: IconArt): Promise<IconPicture | null> {
 /** A decoded atlas and the release of its pixels. */
 interface Atlas { picture: CanvasImageSource; release: () => void }
 
-/** Decodes the atlas at `url`. A data URI decodes to an ImageBitmap where the engine has one, whose
- *  pixels `close` frees at once; elsewhere (Safari before 15) to an image, freed when it is collected.
- *  A file whose load fails is held for the art recovery's retry, which hands it to `landed`; while one
- *  picture of it is held, a further failed ask holds none. */
+/** An ImageBitmap of `blob`, whose pixels `close` frees at once. */
+function bitmapAtlas(blob: Blob): Promise<Atlas> {
+  return createImageBitmap(blob).then((bitmap) => ({ picture: bitmap, release: () => bitmap.close() }));
+}
+
+/** Loads the atlas file at `url` as an image element. A load that fails is held for the art
+ *  recovery's retry, which hands it to `landed`; while one picture of it is held, a further failed
+ *  ask holds none. */
+function imageAtlas(url: string, landed: (image: HTMLImageElement) => void): Promise<Atlas> {
+  return new Promise((resolve, reject) => {
+    const image = new Image();
+    let first = true;
+    image.onload = () => {
+      if (heldSheets.get(url) === image) heldSheets.delete(url);
+      if (first) resolve({ picture: image, release: () => {} });
+      else landed(image);
+      first = false;
+    };
+    image.onerror = () => {
+      if (first) reject(new Error('Atlas failed to load'));
+      first = false;
+      if (!heldSheets.has(url)) heldSheets.set(url, image);
+      if (heldSheets.get(url) === image) holdFailedImage(image);
+    };
+    image.src = url;
+  });
+}
+
+/** Decodes the atlas at `url` to an ImageBitmap where the engine has one, whose pixels `close` frees
+ *  at once: an image element keeps its decoded picture in the browser's caches. Elsewhere (Safari
+ *  before 15, an edition without `fetch`), and for a file that does not arrive this way, it decodes
+ *  to an image, freed when it is collected. */
 function decodeAtlas(url: string, landed: (image: HTMLImageElement) => void): Promise<Atlas> {
   const comma = url.indexOf(',');
   const dataUri = /^data:[^,]*;base64,/.test(url.slice(0, comma + 1));
+  const bitmaps = typeof createImageBitmap === 'function';
   if (!dataUri) {
-    return new Promise((resolve, reject) => {
-      const image = new Image();
-      let first = true;
-      image.onload = () => {
-        if (heldSheets.get(url) === image) heldSheets.delete(url);
-        if (first) resolve({ picture: image, release: () => {} });
-        else landed(image);
-        first = false;
-      };
-      image.onerror = () => {
-        if (first) reject(new Error('Atlas failed to load'));
-        first = false;
-        if (!heldSheets.has(url)) heldSheets.set(url, image);
-        if (heldSheets.get(url) === image) holdFailedImage(image);
-      };
-      image.src = url;
-    });
+    if (!SUPPORTS_FETCH || !bitmaps || typeof fetch !== 'function') return imageAtlas(url, landed);
+    return fetch(url)
+      .then((reply) => (reply.ok ? reply.blob() : Promise.reject(new Error('Atlas failed to load'))))
+      .then(bitmapAtlas)
+      .catch(() => imageAtlas(url, landed));
   }
-  if (typeof createImageBitmap !== 'function') return loadImage(url).then((image) => ({ picture: image, release: () => {} }));
+  if (!bitmaps) return loadImage(url).then((image) => ({ picture: image, release: () => {} }));
   const text = atob(url.slice(comma + 1));
   const bytes = new Uint8Array(text.length);
   for (let i = 0; i < text.length; i++) bytes[i] = text.charCodeAt(i);
   const type = url.slice('data:'.length, url.indexOf(';'));
-  return createImageBitmap(new Blob([bytes], { type })).then((bitmap) => ({ picture: bitmap, release: () => bitmap.close() }));
+  return bitmapAtlas(new Blob([bytes], { type }));
 }
 
 /** The decode the next atlas waits for, so a map asking for icons of every atlas holds one decoded at a time. */
@@ -129,7 +147,7 @@ function awaitLater(url: string, left: readonly Cut[]): void {
 }
 
 /** Makes the cuts left by the failed loads of the atlas at `url`, which has just landed as `sheet`, and tells who draws them. */
-function landLate(url: string, sheet: CanvasImageSource): void {
+function landLate(url: string, sheet: Sheet): void {
   const waiting = late.get(url);
   if (!waiting) return;
   late.delete(url);
@@ -167,21 +185,75 @@ function cutFrame(art: IconArt, frame: IconFrame, canvas: HTMLCanvasElement): Pr
         return;
       }
       failedAt.delete(url);
-      for (const cut of cutsOfSheet) cut.done(makeCut(sheet.picture, cut));
-      landLate(url, sheet.picture);
+      const pixels = sheetPixels(sheet.picture);
+      for (const cut of cutsOfSheet) cut.done(makeCut(pixels, cut));
+      landLate(url, pixels);
+      pixels.release();
       sheet.release();
     };
-    previous = previous.then(() => decodeAtlas(url, (image) => landLate(url, image)).then(settle, () => settle(null)));
+    const landed = (image: HTMLImageElement): void => {
+      const pixels = sheetPixels(image);
+      landLate(url, pixels);
+      pixels.release();
+    };
+    previous = previous.then(() => decodeAtlas(url, landed).then(settle, () => settle(null)));
   });
 }
 
-/** Draws a cut's frame of `sheet` onto its canvas; false where the canvas has no context. */
-function makeCut(sheet: CanvasImageSource, { art, frame: { x, y, w, h }, canvas }: Cut): boolean {
+/** A decoded atlas and its pixels held in memory, read a frame at a time; `release` frees those at once. */
+interface Sheet {
+  picture: CanvasImageSource;
+  /** A frame's pixels; null where the atlas cannot be held or read in memory. */
+  read: (x: number, y: number, w: number, h: number) => ImageData | null;
+  release: () => void;
+}
+
+/**
+ * `picture` drawn, at the first read, onto a canvas kept in memory. A frame drawn straight from the
+ * decoded atlas onto a canvas the graphics process backs sends the whole atlas there, where Chromium
+ * keeps it for the page's life (about 16 MB an atlas) beside the buffer that carried it; a frame's own
+ * pixels written onto that canvas send only themselves, and leave the picture a drawn frame leaves.
+ */
+function sheetPixels(picture: CanvasImageSource): Sheet {
+  let canvas: HTMLCanvasElement | undefined;
+  let g: CanvasRenderingContext2D | null = null;
+  return {
+    picture,
+    read(x, y, w, h) {
+      try {
+        if (!canvas) {
+          canvas = document.createElement('canvas');
+          const image = picture as Partial<HTMLImageElement> & { width: number; height: number };
+          canvas.width = image.naturalWidth ?? image.width;
+          canvas.height = image.naturalHeight ?? image.height;
+          g = canvas.getContext('2d', { willReadFrequently: true });
+          g?.drawImage(picture, 0, 0);
+        }
+        return g?.getImageData(x, y, w, h) ?? null;
+      } catch {
+        // An engine out of canvas memory, or an atlas of another origin loaded as an image.
+        g = null;
+        return null;
+      }
+    },
+    release() {
+      if (!canvas) return;
+      canvas.width = 0;
+      canvas.height = 0;
+    },
+  };
+}
+
+/** Writes a cut's frame of `sheet` onto its canvas, or draws it across where the atlas's pixels cannot
+ *  be read in memory; false where the cut's canvas has no context. */
+function makeCut(sheet: Sheet, { art, frame: { x, y, w, h }, canvas }: Cut): boolean {
   canvas.width = w;
   canvas.height = h;
   const g = canvas.getContext('2d');
   if (!g) return false;
-  g.drawImage(sheet, x, y, w, h, 0, 0, w, h);
+  const pixels = sheet.read(x, y, w, h);
+  if (pixels) g.putImageData(pixels, 0, 0);
+  else g.drawImage(sheet.picture, x, y, w, h, 0, 0, w, h);
   cutDone.add(art);
   return true;
 }

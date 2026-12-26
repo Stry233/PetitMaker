@@ -106,6 +106,7 @@ app: PIXI.Application, destroyed: () => boolean, state: GridState, capture: Deta
   } finally {
     // The icon textures are shared with the live scene and with the next capture, so only the
     // nodes go.
+    map?.objects.releaseIcons();
     world.destroy({ children: true, texture: false, baseTexture: false });
   }
 }

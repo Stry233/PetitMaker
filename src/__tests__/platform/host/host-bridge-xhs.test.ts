@@ -6,6 +6,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { HOST_DELIVERIES } from '../../../editor/export/delivery/host-deliveries';
 import { readyHostAlbum, postHostNote } from '../../../platform/host/host-bridge-xhs';
 import type { HostAlbumTap } from '../../../platform/host/host-bridge';
+// The package's classic script that holds the album write, as the entry page loads it ahead of the app.
+import '../../../lite/album-tap.js';
 
 vi.mock('../../../platform/host/host-bridge', () => import('../../../platform/host/host-bridge-xhs'));
 
@@ -41,6 +43,16 @@ describe('Xiaohongshu image delivery', () => {
     button.click();
     await saved;
     expect(reached).toContain('saveImageToPhotosAlbum');
+  });
+  it('fails the save, rather than waiting, where the package lacks its album script', async () => {
+    const script = window.petitAlbumTap;
+    window.xhs = { miniTool: { writeTempFile: vi.fn().mockResolvedValue({ filePath: '/tmp/map.png' }), saveImageToPhotosAlbum: vi.fn() } };
+    try {
+      delete window.petitAlbumTap;
+      await expect((await ready())(document.createElement('button'), new AbortController().signal)).rejects.toThrow('unavailable');
+    } finally {
+      window.petitAlbumTap = script;
+    }
   });
   it('fails the save, rather than waiting, where the client has no album API', async () => {
     window.xhs = { miniTool: { writeTempFile: vi.fn().mockResolvedValue({ filePath: '/tmp/map.png' }) } };

@@ -76,10 +76,16 @@ function Canvas2D({ reveal, viewSwitch, onUnrecoverableLoss }: { reveal: Transit
       setActiveView(renderer.asEditorView());
       return;
     }
-    // One view at a time (`shared/viewport/one-view.ts`), read as this view is left: the canvas
-    // keeps its last frame while it fades out, and the map's drawings go once it has.
-    if (keepBuilt.current || !oneViewAtATime(useEditorStore.getState().gridState)) return;
-    const wait = setTimeout(() => { if (!keepBuilt.current) rendererRef.current?.releaseMap(); }, fadeMs);
+    // The canvas keeps its last frame while it fades out. Once it has, its drawing buffer goes on
+    // every device, and on one that builds one view at a time (`shared/viewport/one-view.ts`, read
+    // as this view is left) the map's drawings go with it.
+    const oneView = !keepBuilt.current && oneViewAtATime(useEditorStore.getState().gridState);
+    const wait = setTimeout(() => {
+      const left = rendererRef.current;
+      if (!left) return;
+      if (oneView && !keepBuilt.current) left.releaseMap();
+      left.restBuffer();
+    }, fadeMs);
     return () => clearTimeout(wait);
   }, [viewMode, fadeMs]);
 
@@ -95,6 +101,8 @@ function Canvas2D({ reveal, viewSwitch, onUnrecoverableLoss }: { reveal: Transit
     // A session can restore straight into 3D (`viewMode` persists), and this mount-only effect
     // runs after the mode effect already looked for a renderer that was not there yet.
     renderer.setPresenting(useEditorStore.getState().viewMode !== '3d');
+    // Mounted under the 3D view it has no frame to fade out, so its drawing buffer goes at once.
+    renderer.restBuffer();
     setMapRenderer(renderer);
     renderer.onUnrecoverableLoss = () => onLoss.current();
 

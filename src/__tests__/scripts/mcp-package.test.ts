@@ -5,7 +5,7 @@
  * needs this tier to have passed for its commit, so what fails here never reaches npm.
  */
 import { afterAll, beforeAll, describe, expect, vi } from 'vitest';
-import { execFileSync, spawn, spawnSync, type ChildProcessWithoutNullStreams } from 'node:child_process';
+import { execFileSync, execSync, spawn, spawnSync, type ChildProcessWithoutNullStreams } from 'node:child_process';
 import { mkdtempSync, readFileSync, renameSync, rmSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
 import { tmpdir } from 'node:os';
@@ -52,9 +52,12 @@ describe('the npm package of the local program', () => {
   beforeAll(() => {
     const script = fileURLToPath(new URL('../../../scripts/mcp/build-package.mts', import.meta.url));
     execFileSync(process.execPath, [script, '--out', built], { stdio: 'pipe' });
-    // As a publication packs it: npm reads the folder's manifest, with no network.
-    tarball = join(work, execFileSync('npm', ['pack', '--pack-destination', work, '--silent'], { cwd: built, encoding: 'utf8' }).trim().split('\n').pop()!);
-    execFileSync('tar', ['-xzf', tarball, '-C', work]);
+    // As a publication packs it: npm reads the folder's manifest, with no network. Through the shell,
+    // since npm is a .cmd shim on Windows, and with no path in the command, which the shell would split.
+    const packed = execSync('npm pack --pack-destination .. --silent', { cwd: built, encoding: 'utf8' }).trim().split(/\r?\n/).pop()!;
+    tarball = join(work, packed);
+    // A bare file name: GNU tar reads a drive letter's colon as a remote host.
+    execFileSync('tar', ['-xzf', packed], { cwd: work });
     renameSync(join(work, 'package'), unpacked);
     manifest = JSON.parse(readFileSync(join(unpacked, 'package.json'), 'utf8')) as typeof manifest;
     program = join(unpacked, manifest.bin[PROGRAM_PACKAGE]!);
@@ -102,7 +105,13 @@ describe('the npm package of the local program', () => {
         waiting.get(reply.id as number)?.(reply);
       });
     });
-    afterAll(() => { child.kill(); });
+    // Windows keeps a folder that a running process works in, so the folder goes only after the program has exited.
+    afterAll(async () => {
+      if (child.exitCode !== null || child.signalCode !== null) return;
+      const exited = new Promise((done) => child.once('exit', done));
+      child.kill();
+      await exited;
+    });
 
     spec('ASST-120', 'answers the handshake and gives the pairing code and a link for each site', async () => {
       const init = await send('initialize', { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 'test', version: '0' } });

@@ -237,7 +237,7 @@ export class MapRenderer3D implements ViewSettingsTarget {
     this.controls = this.cam.controls;
     this.shots = new SceneCapture({
       canvas: this.renderer.domElement,
-      drawNow: () => { this.arrival.land(); this.renderFrame(); },
+      drawNow: () => { this.arrival.land(); this.wakeForPicture(); this.renderFrame(); },
       camera: this.cam,
     });
 
@@ -674,7 +674,10 @@ export class MapRenderer3D implements ViewSettingsTarget {
     this.cam.fitDollyRange();
     this.presenter.resize(w, h, this.frameBudget.scale);
     this.requestRender();
-    this.renderFrame();
+    // A paused scene is hidden and has given its frame buffers back (`pause`): it draws at the new
+    // size on its first frame after `resume`, and a canvas whose own buffer went too keeps it so.
+    if (this.running) this.renderFrame();
+    else if (this.canvasRested) this.presenter.restCanvas();
   };
 
   /** Selection bounds use the occupied footprint in X/Z and the rendered body's vertical extent.
@@ -776,8 +779,8 @@ export class MapRenderer3D implements ViewSettingsTarget {
     return this.cam.zoomPercent();
   }
 
-  /** Halt the render loop while this view is hidden (the canvas stays alive and
-   *  its GL resources warm); resume() restarts it. No-ops after destroy(). */
+  /** Halt the render loop while this view is hidden (the canvas stays alive with the scene's
+   *  geometry, textures and programs); resume() restarts it. No-ops after destroy(). */
   pause(): void {
     this.arrival.land();
     this.frameBudget.reset();
@@ -786,11 +789,56 @@ export class MapRenderer3D implements ViewSettingsTarget {
     this.cam.cancelGlides();
     cancelAnimationFrame(this.raf);
     this.raf = 0;
+    // A paused scene draws no frame: its frame buffers and its shadow map go, and `resume` casts the
+    // shadows again into a map the next frame allocates.
+    this.giveBack();
+  }
+
+  /** A paused scene's frame buffers and shadow map go; the next frame drawn allocates the target
+   *  again, and whoever draws it casts the shadows again first. */
+  private giveBack(): void {
+    this.sun.shadow.map?.dispose();
+    this.sun.shadow.map = null;
+    this.presenter.rest();
+  }
+
+  /** A picture asked of a paused scene: the shadows are cast again and the canvas takes its size
+   *  for the frame about to be drawn, and both go again once the task that reads it is over. */
+  private wakeForPicture(): void {
+    if (this.running || this.disposed) return;
+    this.recastShadows();
+    const rested = this.canvasRested;
+    if (rested) {
+      this.canvasRested = false;
+      this.presenter.resize(this.container.clientWidth || 1, this.container.clientHeight || 1, this.frameBudget.scale);
+    }
+    setTimeout(() => {
+      if (this.running || this.disposed) return;
+      this.giveBack();
+      if (rested) this.restCanvas();
+    }, 0);
+  }
+
+  /** Whether the canvas's drawing buffer is given back (`restCanvas`). */
+  private canvasRested = false;
+
+  /** Gives back the canvas's drawing buffer too, once a paused scene's canvas has left the screen:
+   *  until then it shows its last frame as it fades out. `resume` sizes it to its box and draws. */
+  restCanvas(): void {
+    if (this.disposed || this.running || this.canvasRested) return;
+    this.canvasRested = true;
+    this.presenter.restCanvas();
   }
 
   resume(): void {
     if (this.disposed || this.running) return;
     this.running = true;
+    this.recastShadows();
+    if (this.canvasRested) {
+      // Sized to its box again and drawn in the same task: the allocation clears the canvas.
+      this.canvasRested = false;
+      this.onResize();
+    }
     if (this.objectsStale) {
       this.objectsStale = false;
       this.resetObjects();

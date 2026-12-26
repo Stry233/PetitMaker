@@ -108,6 +108,20 @@ export function refuseOtherPlatforms(file: string, text: string, host: LiteHostI
 const FORBIDDEN_CALLS = /^(?:fetch|eval|Function|Worker|SharedWorker|WebSocket|EventSource|XMLHttpRequest|RTCPeerConnection|webkitRTCPeerConnection|Accelerometer|Gyroscope|Magnetometer|AmbientLightSensor|PaymentRequest|Notification)$/;
 const FORBIDDEN_MEMBERS = /^(?:requestFullscreen|webkitRequestFullscreen|requestPointerLock|webkitRequestPointerLock|requestMIDIAccess|getDisplayMedia|enumerateDevices|getBattery|sendBeacon)$/;
 
+/** The container's album write, which Xiaohongshu's upload check (JS-MEDIA-001) refuses outside a click or
+ *  tap callback; it refused packages whose minified listener named its event in a template literal. */
+const ALBUM_WRITE = 'saveImageToPhotosAlbum';
+
+/** Whether `node` sits directly in the body of a function passed to `addEventListener("click", …)`. */
+function inClickListener(node: ts.Node): boolean {
+  let fn: ts.Node | undefined = node.parent;
+  while (fn && !ts.isFunctionLike(fn)) fn = fn.parent;
+  const call = fn?.parent;
+  if (!fn || !call || !ts.isCallExpression(call) || !call.arguments.includes(fn as ts.Expression)) return false;
+  const [event] = call.arguments;
+  return property(call.expression).split('.').pop() === 'addEventListener' && !!event && ts.isStringLiteral(event) && event.text === 'click';
+}
+
 function property(node: ts.Expression): string {
   if (ts.isIdentifier(node)) return node.text;
   if (ts.isPropertyAccessExpression(node)) return `${property(node.expression)}.${node.name.text}`;
@@ -155,6 +169,7 @@ export function validateLiteScript(name: string, code: string, host: LiteHostId 
       const path = property(node);
       if (/^(?:(?:window|globalThis|self)\.)?(?:WebAssembly|navigator\.(?:geolocation|clipboard|bluetooth|usb|hid|serial|connection|credentials|locks|serviceWorker|xr))\./.test(path)
         || (!storageKeeping && /navigator\.storage\.persist$/.test(path))) throw new Error(`Unsupported API in ${name}: ${path}`);
+      if (path.endsWith(`.${ALBUM_WRITE}`) && !inClickListener(node)) throw new Error(`Album write outside a click listener in ${name}: ${path}`);
     }
     if (ts.isRegularExpressionLiteral(node) && (/\\[pP]\{|\(\?</.test(node.text) || /\/[a-z]*[sdv][a-z]*$/i.test(node.text))) throw new Error(`Unsupported regex in ${name}`);
     ts.forEachChild(node, visit);

@@ -3,11 +3,11 @@ import { readFileSync } from 'node:fs';
 import { join, relative, resolve } from 'node:path';
 import { MAP_CHECK_DATA, NSFW_MODEL, ocrEngineUrls } from '../../../../pipelines/moderation/map/assets';
 import { OCR_CORE_SOURCES } from '../../../../pipelines/moderation/map/ocr-core';
-import { walkFiles } from '../../../_support/source-graph';
+import { posix, walkFiles } from '../../../_support/source-graph';
 
 const FOLDER = resolve(__dirname, '../../../../../public/moderation');
 
-const files = (dir: string): string[] => walkFiles(dir, { accept: /./ }).map((path) => relative(FOLDER, path));
+const files = (dir: string): string[] => walkFiles(dir, { accept: /./ }).map((path) => posix(relative(FOLDER, path)));
 
 describe('the map check data', () => {
   it('names every model and OCR file in the moderation folder, so the prefetch misses none', () => {

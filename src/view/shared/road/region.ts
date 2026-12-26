@@ -224,8 +224,30 @@ function junctionOf(prev: RoadEl, next: RoadEl): Junction {
   return { at, kind: 'bridge', steps: Math.max(1, Math.ceil(-turn / BRIDGE_STEP)) };
 }
 
+/** `trimPoint` where two lines meet, which most junctions are: its arithmetic step for step, on
+ *  plain numbers, since a sampled outline asks it once per corner and inset. */
+function trimLines(a: Extract<RoadEl, { kind: 'line' }>, b: Extract<RoadEl, { kind: 'line' }>, at: RoadPt, t: number): RoadPt {
+  let uax = a.b[0] - a.a[0], uay = a.b[1] - a.a[1];
+  const la = Math.hypot(uax, uay);
+  if (la < EPS) { uax = 0; uay = 0; } else { uax /= la; uay /= la; }
+  let ubx = b.b[0] - b.a[0], uby = b.b[1] - b.a[1];
+  const lb = Math.hypot(ubx, uby);
+  if (lb < EPS) { ubx = 0; uby = 0; } else { ubx /= lb; uby /= lb; }
+  // Each line's inward normal, which is also the way its end travels as the outline insets.
+  const nax = -uay, nay = uax, nbx = -uby, nby = ubx;
+  const gx = at[0] + ((nax + nbx) / 2) * t, gy = at[1] + ((nay + nby) / 2) * t;
+  const den = uax * uby - uay * ubx;
+  if (Math.abs(den) < EPS) return [gx, gy];
+  const pax = a.a[0] + nax * t, pay = a.a[1] + nay * t;
+  const pbx = b.a[0] + nbx * t, pby = b.a[1] + nby * t;
+  const s = ((pbx - pax) * uby - (pby - pay) * ubx) / den;
+  const x = pax + uax * s, y = pay + uay * s;
+  return Math.hypot(x - gx, y - gy) < Infinity ? [x, y] : [gx, gy];
+}
+
 /** The intersection of two offset elements nearest `guess` — the trimmed convex corner. */
 function trimPoint(prev: RoadEl, next: RoadEl, at: RoadPt, t: number): RoadPt {
+  if (prev.kind === 'line' && next.kind === 'line') return trimLines(prev, next, at, t);
   const dIn = offsetDir(prev, at), dOut = offsetDir(next, at);
   const guess: RoadPt = [at[0] + ((dIn[0] + dOut[0]) / 2) * t, at[1] + ((dIn[1] + dOut[1]) / 2) * t];
   const pick = (cands: RoadPt[]): RoadPt => {
@@ -235,16 +257,6 @@ function trimPoint(prev: RoadEl, next: RoadEl, at: RoadPt, t: number): RoadPt {
       if (d < score) { score = d; best = p; }
     }
     return best;
-  };
-  const lineLine = (a: Extract<RoadEl, { kind: 'line' }>, b: Extract<RoadEl, { kind: 'line' }>): RoadPt[] => {
-    const ua = norm(sub(a.b, a.a)), ub = norm(sub(b.b, b.a));
-    const den = cross(ua, ub);
-    if (Math.abs(den) < EPS) return [];
-    const na = lineNormal(a), nb = lineNormal(b);
-    const pa: RoadPt = [a.a[0] + na[0] * t, a.a[1] + na[1] * t];
-    const pb: RoadPt = [b.a[0] + nb[0] * t, b.a[1] + nb[1] * t];
-    const s = cross(sub(pb, pa), ub) / den;
-    return [[pa[0] + ua[0] * s, pa[1] + ua[1] * s]];
   };
   const lineCircle = (a: Extract<RoadEl, { kind: 'line' }>, b: Extract<RoadEl, { kind: 'arc' }>): RoadPt[] => {
     const u = norm(sub(a.b, a.a));
@@ -278,8 +290,7 @@ function trimPoint(prev: RoadEl, next: RoadEl, at: RoadPt, t: number): RoadPt {
     ];
   };
   let cands: RoadPt[];
-  if (prev.kind === 'line' && next.kind === 'line') cands = lineLine(prev, next);
-  else if (prev.kind === 'line' && next.kind === 'arc') cands = lineCircle(prev, next);
+  if (prev.kind === 'line' && next.kind === 'arc') cands = lineCircle(prev, next);
   else if (prev.kind === 'arc' && next.kind === 'line') cands = lineCircle(next, prev);
   else cands = circleCircle(prev as Extract<RoadEl, { kind: 'arc' }>, next as Extract<RoadEl, { kind: 'arc' }>);
   return cands.length > 0 ? pick(cands) : guess;
@@ -290,14 +301,14 @@ function trimPoint(prev: RoadEl, next: RoadEl, at: RoadPt, t: number): RoadPt {
 function ringPoints(ring: RoadEl[], junctions: Junction[], t: number): RoadPt[] {
   const n = ring.length;
   // First and last emitted point of each junction: an arc between two junctions samples its
-  // interior between them.
-  const joins: RoadPt[][] = [];
+  // interior between them. A trimmed junction is one point, a bridged one a list of them.
+  const joins: (RoadPt | RoadPt[])[] = [];
   for (let i = 0; i < n; i++) {
     const prev = ring[(i + n - 1) % n]!;
     const cur = ring[i]!;
     const j = junctions[i]!;
     if (j.kind === 'point') {
-      joins.push([trimPoint(prev, cur, j.at, t)]);
+      joins.push(trimPoint(prev, cur, j.at, t));
       continue;
     }
     const pa = offsetEndpoint(prev, j.at, t);
@@ -314,13 +325,16 @@ function ringPoints(ring: RoadEl[], junctions: Junction[], t: number): RoadPt[] 
     }
     joins.push(pts);
   }
+  const bridged = (join: RoadPt | RoadPt[]): join is RoadPt[] => typeof join[0] !== 'number';
   const out: RoadPt[] = [];
   for (let i = 0; i < n; i++) {
-    out.push(...joins[i]!);
+    const join = joins[i]!;
+    if (bridged(join)) out.push(...join); else out.push(join);
     const el = ring[i]!;
     if (el.kind !== 'arc') continue;
-    const start = joins[i]![joins[i]!.length - 1]!;
-    const end = joins[(i + 1) % n]![0]!;
+    const after = joins[(i + 1) % n]!;
+    const start = bridged(join) ? join[join.length - 1]! : join;
+    const end = bridged(after) ? after[0]! : after;
     const R = Math.hypot(el.a[0] - el.c[0], el.a[1] - el.c[1]) - t;
     const s = sweepOf(el);
     const a0 = Math.atan2(start[1] - el.c[1], start[0] - el.c[0]);

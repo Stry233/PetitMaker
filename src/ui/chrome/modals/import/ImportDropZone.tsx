@@ -53,7 +53,9 @@ export function ImportDropZone({ dragOver: lit = false, busy, onClick, onFiles, 
     },
   } : {};
   const box: CSSProperties = {
-    display: 'block', width: '100%', margin: 0, lineHeight: 'inherit',
+    // Border-box: as a button the box already is one, and as a plain box its padding and border
+    // would stand outside its full width and past the card's edge.
+    display: 'block', width: '100%', boxSizing: 'border-box', margin: 0, lineHeight: 'inherit',
     border: `2px dashed ${dragOver ? skin.ink : skin.line}`,
     background: dragOver ? skin.active : skin.inset,
     borderRadius: radii.field, padding: '40px 18px', textAlign: 'center',

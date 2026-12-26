@@ -3,11 +3,15 @@ import { APP_FONT_FAMILY } from '../../../assets/fonts/family';
 import { onFontsSettled } from '../../../assets/fonts/settled';
 import { chunkColumnLabel, chunkRowLabel, mapChunkAxes, mapFrame } from '../../../core/grid/map-chunks';
 import type { MapTemplate } from '../../../core/model/types';
+import { GpuHeldText } from '../draw/gpu-held-text';
 import { TILE_SIZE } from '../geometry/world';
 
 const FONT_SIZE = 400;
 const ALPHA = 0.12;
-/** Labels rasterized per frame: a 400px text raster is the costly part, so the build spreads out. */
+/** The legend's ink. Black, which lets a label's texture hold its coverage alone (`build`). */
+const INK = 0x000000;
+/** Labels rasterized per frame: a 400px text raster is the costly part, so the build spreads out. Each
+ *  label's canvas is megabytes at that size, and gives them back once the GPU holds the raster. */
 const PER_FRAME = 2;
 
 /** The faint chunk legend outside the map: row letters down the left, column numbers along the bottom. */
@@ -31,7 +35,7 @@ export class LabelLayer {
 
     const frame = mapFrame(template);
     const { columns, rows } = mapChunkAxes(template);
-    const style = { fontSize: FONT_SIZE, fill: 0x000000, fontFamily: APP_FONT_FAMILY, fontWeight: 'bold' as const };
+    const style = { fontSize: FONT_SIZE, fill: INK, fontFamily: APP_FONT_FAMILY, fontWeight: 'bold' as const };
 
     interface Spec { label: string; x: number; y: number; ax: number; ay: number }
     const specs: Spec[] = [];
@@ -54,7 +58,9 @@ export class LabelLayer {
       if (!current()) return;
       for (let k = 0; k < PER_FRAME && i < specs.length; k++, i++) {
         const s = specs[i]!;
-        const text = new PIXI.Text(s.label, style);
+        const text = new GpuHeldText(s.label, style);
+        // Black ink has no colour to keep: a label's coverage alone samples as the same pixels, at a quarter of the bytes on the GPU.
+        text.texture.baseTexture.format = PIXI.FORMATS.ALPHA;
         text.alpha = ALPHA;
         text.anchor.set(s.ax, s.ay);
         text.x = s.x;

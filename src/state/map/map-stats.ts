@@ -65,15 +65,19 @@ interface MapStats {
 interface FoldedObject { obj: PlacedObject; layer: number }
 type Folded = Map<string, FoldedObject>;
 
-/** `derived`: the stats were copied from another map's (`statsWithout`) and their folded snapshots
- *  read through to its, so they are never patched (a change rebuilds them) and serve a further
- *  derivation only while that map stands at the versions in `from`. */
+/** `derived`: the stats were folded out of another map's (`statsWithout`) and their chunks and folded
+ *  snapshots read through to its, so they are never patched (a change rebuilds them) and serve, a
+ *  further derivation included, only while that map stands at the versions in `from`. */
 interface Cached {
   stats: MapStats; folded: Folded; objectsVersion: number; cellsVersion: number;
   derived?: true; from?: { state: GridState; objectsVersion: number; cellsVersion: number };
 }
 
 const cache = new WeakMap<GridState, Cached>();
+
+/** Whether derived stats' source still stands as they were derived from; their chunks read through to it. */
+const sourceStands = ({ derived, from }: Cached): boolean =>
+  !derived || !from || (from.state.objectsVersion === from.objectsVersion && from.state.cellsVersion === from.cellsVersion);
 
 /** A probe's objects as its source's with some taken off (`noteStatsWithout`), read on a miss. */
 interface Derivation { base: GridState; objectsVersion: number; cellsVersion: number; version: number; off: readonly PlacedObject[] }
@@ -147,11 +151,15 @@ function applyObject(stats: MapStats, { obj, layer }: FoldedObject, sign: 1 | -1
   }
   if (!obj.patchOnly) {
     const load = placedLoad(obj);
+    const unknown = getCatalogItem(obj.catalogId)?.loadUnknown ? sign : 0;
     for (const { key, share } of chunkShares(obj, template)) {
-      const entry = stats.chunks.get(key) ?? { objects: 0, load: 0, unknownLoads: 0 };
-      entry.objects += sign;
-      entry.load = roundLoad(entry.load + roundLoad(load * share) * sign);
-      if (getCatalogItem(obj.catalogId)?.loadUnknown) entry.unknownLoads += sign;
+      const was = stats.chunks.get(key);
+      // A new record each time: a probe's chunks read through to its source's (`statsWithout`).
+      const entry: ChunkStat = {
+        objects: (was?.objects ?? 0) + sign,
+        load: roundLoad((was?.load ?? 0) + roundLoad(load * share) * sign),
+        unknownLoads: (was?.unknownLoads ?? 0) + unknown,
+      };
       if (entry.objects <= 0 && entry.load <= 0) stats.chunks.delete(key);
       else stats.chunks.set(key, entry);
     }
@@ -267,7 +275,8 @@ function statsWithout(state: GridState, d: Derivation): Cached | null {
     ...base,
     cellsByLayer: [...base.cellsByLayer], waterByLayer: [...base.waterByLayer], cellsAtElevation: [...base.cellsAtElevation],
     cellsByTerrain: { ...base.cellsByTerrain }, objectsByLayer: [...base.objectsByLayer],
-    chunks: new Map([...base.chunks].map(([k, c]) => [k, { ...c }])),
+    // Read through to the source's: folding `off` out costs the regions it stands in, not every region.
+    chunks: new OverlayMap(base.chunks),
   };
   for (const o of d.off) {
     const entry = folded.get(o.id);
@@ -295,7 +304,7 @@ export function getMapStats(state: GridState): MapStats {
   const cellsVersion = state.cellsVersion;
   let cached = cache.get(state);
 
-  if (cached && cached.objectsVersion === objectsVersion && cached.cellsVersion === cellsVersion) {
+  if (cached && cached.objectsVersion === objectsVersion && cached.cellsVersion === cellsVersion && sourceStands(cached)) {
     return cached.stats;
   }
   const noted = cached ? undefined : derivations.get(state);

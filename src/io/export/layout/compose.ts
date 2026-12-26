@@ -79,6 +79,12 @@ function codeBandFootprint(widthPx: number, S: number, codeRows = 0): { gapPx: n
   return { gapPx: Math.round(GAP * S), bandW, bandBlockH: Math.round(CODE_LABEL_H * S) + Math.max(ribbonH, codeRows * mb) };
 }
 
+/** The side, in px, of the base cell a share picture `width` px wide draws its code on; null for a
+ *  picture too narrow to carry one. */
+export function codeCellAt(width: number): number | null {
+  return moduleBaseFor(width - 2 * Math.round(PAD * (width / BASE_WIDTH)));
+}
+
 /** The base rows a built code raster stands on: what a code taller than one ribbon hands the layout,
  *  which reserves rows and not pixels because a fitted width changes the module base under them. */
 export function codeRowsOf(raster: { width: number; height: number }): number {

@@ -29,6 +29,8 @@ export const SUPPORTS_JSON_FILES = !IS_LITE;
 export const SUPPORTS_CLIPBOARD = !IS_LITE;
 export const SUPPORTS_EXTERNAL_LINKS = !IS_LITE;
 export const SUPPORTS_WORKERS = !IS_LITE;
+/** Reading a file's bytes with `fetch`; a Lite container allows the page no request of its own. */
+export const SUPPORTS_FETCH = !IS_LITE;
 export const SUPPORTS_FULLSCREEN = !IS_LITE;
 /** Taking the pointer so the mouse looks round without a button held (`input/pointer-lock.ts`); a
  *  host's container is driven by touch and grants no pointer lock. */

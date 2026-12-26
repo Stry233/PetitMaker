@@ -44,6 +44,28 @@ describe('the map library', () => {
     expect(read.opened.state.notes?.title).toBe('Harbour town');
   });
 
+  // A start reads a stored map to offer it and its resume reads the record again under the map's lock:
+  // parsing the same text twice doubled what a large map allocates on the way back.
+  it('answers a read with what an earlier read made of the same text, and reads a changed text anew', async () => {
+    const { maps, clock } = library();
+    const state = workingMap('Harbour town');
+    const { id } = await keep(maps, state);
+    const first = await maps.read(id);
+    if (typeof first === 'string') throw new Error(first);
+
+    const again = await maps.read(id, first);
+    if (typeof again === 'string') throw new Error(again);
+    expect(again.opened, 'the same text is not read into a second map').toBe(first.opened);
+    expect(again.save).toBe(first.save);
+
+    clock.at = 2000;
+    expect(await maps.write(id, storedSave(workingMap('Harbour town, grown')), mapFacts(state))).toBe('stored');
+    const later = await maps.read(id, first);
+    if (typeof later === 'string') throw new Error(later);
+    expect(later.opened, 'what is stored now, never what an earlier read made').not.toBe(first.opened);
+    expect(later.opened.state.notes?.title).toBe('Harbour town, grown');
+  });
+
   it('keeps a map\'s small picture in its entry, through later saves, with the save it shows', async () => {
     const { maps, clock } = library();
     const state = workingMap('Harbour town');

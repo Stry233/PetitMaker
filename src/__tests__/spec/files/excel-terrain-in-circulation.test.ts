@@ -24,7 +24,7 @@ const asJson = (v: unknown): unknown => JSON.parse(JSON.stringify(v));
 
 describe('Excel Terrain workbooks the releases wrote', () => {
   it('holds every published release that exported them', () => {
-    expect(fixtures.map((f) => f.release)).toEqual(['2.5.860', '2.5.882']);
+    expect(fixtures.map((f) => f.release)).toEqual(['2.5.860', '2.5.882', '2.6.1578']);
   });
 
   const workbooks = fixtures.flatMap((f) => Object.entries(f.workbooks).map(([name, file]) => [f.release, name, file] as const));

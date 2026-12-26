@@ -1,7 +1,7 @@
 /** A PNG's pixels are read as the file stores them, in every format the specification allows, and
  *  never through a colour conversion its colour chunks would ask a browser for. */
 import { describe, expect, it } from 'vitest';
-import { readPngPixels } from '../../../../io/share/raster/png-pixels';
+import { readPngPixels, readPngScaled } from '../../../../io/share/raster/png-pixels';
 import { ImportError } from '../../../../io/save/admission/import-error';
 import { buildPng, type PngSpec } from './png-writer';
 
@@ -87,5 +87,54 @@ describe('readPngPixels', () => {
     await expect(readPngPixels(badCrc, MAX)).rejects.toBeInstanceOf(ImportError);
     await expect(readPngPixels(good.subarray(0, good.length - 20), MAX)).rejects.toBeInstanceOf(ImportError);
     await expect(readPngPixels(good, 13 * 9 - 1)).rejects.toBeInstanceOf(ImportError);
+  });
+});
+
+describe('readPngScaled', () => {
+  it.each(FORMATS)('reads colour type %i at %i bits at its own size as the whole reading does', async (colourType, depth) => {
+    const spec = specOf(colourType, depth);
+    const read = await readPngScaled(await buildPng(spec), MAX, 13, 9);
+    expect([read.width, read.height]).toEqual([13, 9]);
+    expect(read.pixels).toEqual(expected(spec));
+  });
+
+  it.each([[6, 8], [2, 8], [3, 8], [0, 16]] as const)('draws colour type %i at %i bits smaller as the mean of the pixels on each of its own', async (colourType, depth) => {
+    const spec = specOf(colourType, depth, 12, 8);
+    const whole = expected(spec);
+    const read = await readPngScaled(await buildPng(spec), MAX, 4, 2);
+    const mean = new Uint8Array(4 * 2 * 4);
+    for (let oy = 0; oy < 2; oy++) for (let ox = 0; ox < 4; ox++) for (let c = 0; c < 4; c++) {
+      let sum = 0;
+      for (let y = oy * 4; y < oy * 4 + 4; y++) for (let x = ox * 3; x < ox * 3 + 3; x++) sum += whole[(y * 12 + x) * 4 + c]!;
+      mean[(oy * 4 + ox) * 4 + c] = Math.round(sum / 12);
+    }
+    expect([read.width, read.height]).toEqual([4, 2]);
+    expect(read.pixels).toEqual(mean);
+  });
+
+  it('reads a file whose data inflates through many pieces as the whole reading does', async () => {
+    // Samples that do not compress, so the stream is fed in several slices and rows straddle pieces.
+    let seed = 12345;
+    const noise = (): number => { seed = (seed * 1103515245 + 12345) & 0x7fffffff; return seed >> 16 & 255; };
+    const spec: PngSpec = { width: 311, height: 257, colourType: 6, depth: 8, interlace: false, samples: () => [noise(), noise(), noise(), noise()] };
+    const png = await buildPng(spec);
+    expect(png.length).toBeGreaterThan(5 * 16 * 1024);
+    const whole = await readPngPixels(png, MAX);
+    expect((await readPngScaled(png, MAX, 311, 257)).pixels).toEqual(whole.pixels);
+  });
+
+  it('fills every pixel where the sizes do not divide', async () => {
+    const spec: PngSpec = { width: 13, height: 9, colourType: 2, depth: 8, interlace: false, samples: () => [200, 100, 50] };
+    const read = await readPngScaled(await buildPng(spec), MAX, 5, 4);
+    expect(read.pixels).toEqual(Uint8Array.from({ length: 5 * 4 * 4 }, (_, i) => [200, 100, 50, 255][i % 4]!));
+  });
+
+  it('refuses an interlaced file, a size past the file, and bytes that are not a whole PNG within the pixel limit', async () => {
+    const good = await buildPng(specOf(2, 8));
+    await expect(readPngScaled(await buildPng(specOf(2, 8, 13, 9, true)), MAX, 6, 4)).rejects.toBeInstanceOf(ImportError);
+    await expect(readPngScaled(good, MAX, 14, 9)).rejects.toBeInstanceOf(ImportError);
+    await expect(readPngScaled(good, MAX, 0, 4)).rejects.toBeInstanceOf(ImportError);
+    await expect(readPngScaled(good.subarray(0, good.length - 20), MAX, 6, 4)).rejects.toBeInstanceOf(ImportError);
+    await expect(readPngScaled(good, 13 * 9 - 1, 6, 4)).rejects.toBeInstanceOf(ImportError);
   });
 });

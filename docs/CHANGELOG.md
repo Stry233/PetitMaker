@@ -4,6 +4,14 @@ All notable changes to PetitMaker are documented here.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project aims to follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.6.1657] - 2026-12-25
+
+### Fixed
+
+- Fixed large maps using too much memory, which slowed the page down and could make the browser close it when opening a map or switching between the 2D and 3D views.
+- Fixed importing a map from a Share Image using so much memory that the browser could close the page.
+- Fixed the yellow dashed box in the card shown when dragging a map or blueprint file over the page being off-centre and cut off on the right.
+
 ## [2.6.1578] - 2026-12-25
 
 ### Added

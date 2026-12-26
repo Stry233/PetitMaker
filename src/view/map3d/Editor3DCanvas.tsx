@@ -210,9 +210,12 @@ export function Editor3DCanvas({ fade, viewSwitch }: { fade: (visible: boolean) 
   // under a stand-in. Its camera is kept for the map it drew and for the live map a stand-in stood
   // over, whose scene would have taken it as the stand-in left.
   useEffect(() => {
-    if (active || keepBuilt.current || !oneViewAtATime(useEditorStore.getState().gridState)) return;
+    if (active) return;
+    const oneView = !keepBuilt.current && oneViewAtATime(useEditorStore.getState().gridState);
     const wait = setTimeout(() => {
-      if (keepBuilt.current) return;
+      // On every device the paused scene's canvas gives its drawing buffer back once it has faded out.
+      sceneRef.current?.restCanvas();
+      if (!oneView || keepBuilt.current) return;
       const scene = sceneRef.current;
       if (scene) {
         const angle = scene.getCurrentAngle();

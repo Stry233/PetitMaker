@@ -37,7 +37,9 @@ function isLowEndDevice(): boolean {
  * 'minimal': the 3D view and Help code only, on a slow connection. 'none': nothing, where the visitor
  * asked to save data and in the offline edition, which carries everything in its one file.
  *
- * Every tier fetches bytes into the HTTP cache only: nothing is decoded or instantiated ahead of use.
+ * A file reaches the HTTP cache only, undecoded. Code is loaded through its surface's own loader, which
+ * evaluates the chunk's modules, and the icons the first screens show are decoded
+ * (`ui/shell/warm/schedule.ts`).
  */
 export type WarmTier = 'full' | 'core' | 'minimal' | 'none';
 

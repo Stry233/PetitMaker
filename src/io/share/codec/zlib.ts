@@ -47,6 +47,55 @@ export async function inflate(
   }
 }
 
+/** The compressed bytes `inflateEach` hands the decompressor at a time; a picture's rows inflate to a few megabytes a slice. */
+const INFLATE_SLICE = 16 * 1024;
+
+/** Decompresses untrusted bytes a piece at a time into `sink`, the whole output never in memory. A
+ *  stream past `maxBytes`, or one the decompressor rejects, is `ImportError('corrupt')`; a browser
+ *  without the Compression Streams API is `ImportError('decode-failed')`, since its fallback
+ *  decompresses in one piece. `sink` keeps no piece: each is emptied once it returns. */
+export async function inflateEach(
+  bytes: Uint8Array,
+  method: Exclude<CompressionMethod, CompressionMethod.Store>,
+  maxBytes: number,
+  sink: (piece: Uint8Array) => void,
+): Promise<void> {
+  let ds: DecompressionStream;
+  try { ds = new DecompressionStream(streamFormat(method)); }
+  catch { throw new ImportError('decode-failed', 'No streaming decompressor.'); }
+  const w = ds.writable.getWriter();
+  // The input goes in slices, each once the reader has taken what the last one gave: a stream handed
+  // its whole input at once queues its whole output, which is what this function exists not to hold.
+  const pump = (async () => {
+    for (let at = 0; at < bytes.length; at += INFLATE_SLICE) {
+      await w.ready;
+      await w.write(bytes.subarray(at, at + INFLATE_SLICE) as Uint8Array<ArrayBuffer>);
+    }
+    await w.close();
+  })().catch(() => {});
+  const reader = ds.readable.getReader();
+  let total = 0;
+  try {
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      if (!value) continue;
+      total += value.length;
+      if (total > maxBytes) throw new ImportError('corrupt', 'Decompressed data exceeds safety limit.');
+      sink(value);
+      // A piece taken is given back at once where the engine can (ES2024): the stream makes a new
+      // buffer for each, and hundreds of megabytes of them would otherwise wait for a collection.
+      (value.buffer as ArrayBuffer & { transfer?: (length: number) => ArrayBuffer }).transfer?.(0);
+    }
+  } catch (e) {
+    await reader.cancel().catch(() => {});
+    if (e instanceof ImportError) throw e;
+    throw new ImportError('corrupt', 'Malformed compressed data.');
+  } finally {
+    await pump;
+  }
+}
+
 async function inflateBounded(
   bytes: Uint8Array,
   method: CompressionMethod,

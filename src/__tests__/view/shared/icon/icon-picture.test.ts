@@ -49,7 +49,7 @@ describe('a packed icon whose atlas failed to load', () => {
     loads = [];
     told = [];
     vi.stubGlobal('Image', FakeImage);
-    stubCanvasContext({ drawImage: () => {} });
+    stubCanvasContext({ drawImage: () => {}, getImageData: () => ({}), putImageData: () => {} });
     vi.spyOn(performance, 'now').mockImplementation(() => now);
     unsubscribe = onLateCuts((arts) => { told.push(...arts); });
   });
@@ -109,6 +109,24 @@ describe('a packed icon whose atlas failed to load', () => {
     expect(told).toEqual([first]);
   });
 
+  it('is held for the retry when its atlas does not arrive as a bitmap either', async () => {
+    const bitmaps = vi.fn(() => Promise.reject(new Error('unreachable')));
+    vi.stubGlobal('createImageBitmap', bitmaps);
+    vi.stubGlobal('fetch', () => Promise.reject(new Error('offline')));
+    const [first] = packedPair();
+    const failed = loadIconPicture(first);
+    (await nextLoad()).onerror?.();
+    expect(await failed).toBeNull();
+    expect(bitmaps).not.toHaveBeenCalled();
+
+    retryHeldImages();
+    const retried = loads.filter((load) => load.url === first.url);
+    expect(retried).toHaveLength(1);
+    retried[0]!.onload?.();
+    expect(iconCut(first)?.width).toBe(64);
+    expect(told).toEqual([first]);
+  });
+
   it('is told once when the failed picture itself loads later, as a recovery makes it', async () => {
     const [first] = packedPair();
     const failed = loadIconPicture(first);
@@ -119,5 +137,49 @@ describe('a packed icon whose atlas failed to load', () => {
     image.onload?.();
     expect(iconCut(first)?.width).toBe(64);
     expect(told).toEqual([first]);
+  });
+});
+
+describe('a packed icon whose atlas file arrives', () => {
+  beforeEach(() => {
+    loads = [];
+    vi.stubGlobal('Image', FakeImage);
+    stubCanvasContext({ drawImage: () => {}, getImageData: () => ({}), putImageData: () => {} });
+  });
+  afterEach(() => { vi.restoreAllMocks(); vi.unstubAllGlobals(); });
+
+  it('is cut from a bitmap that is closed once every icon asked for is cut, and loads no picture', async () => {
+    const close = vi.fn();
+    vi.stubGlobal('createImageBitmap', () => Promise.resolve({ width: 256, height: 256, close }));
+    const fetched: string[] = [];
+    vi.stubGlobal('fetch', (url: string) => { fetched.push(url); return Promise.resolve({ ok: true, blob: () => Promise.resolve(new Blob()) }); });
+    const [first, second] = packedPair();
+    const cuts = await Promise.all([loadIconPicture(first), loadIconPicture(second)]);
+    expect(cuts.map((cut) => cut && [cut.width, cut.height])).toEqual([[64, 48], [32, 32]]);
+    expect(fetched).toEqual([first.url]);
+    expect(close).toHaveBeenCalledTimes(1);
+    expect(loads).toHaveLength(0);
+  });
+
+  it('is still cut, and a later atlas after it, where an atlas cannot be read in memory', async () => {
+    stubCanvasContext({ drawImage: () => {}, getImageData: () => { throw new Error('No canvas memory'); }, putImageData: () => {} });
+    vi.stubGlobal('createImageBitmap', () => Promise.resolve({ width: 256, height: 256, close: () => {} }));
+    vi.stubGlobal('fetch', () => Promise.resolve({ ok: true, blob: () => Promise.resolve(new Blob()) }));
+    const [first] = packedPair();
+    const [later] = packedPair();
+    const cuts = await Promise.all([loadIconPicture(first), loadIconPicture(later)]);
+    expect(cuts.map((cut) => cut && [cut.width, cut.height])).toEqual([[64, 48], [64, 48]]);
+  });
+
+  it('loads as a picture when the reply is an error page', async () => {
+    const bitmaps = vi.fn();
+    vi.stubGlobal('createImageBitmap', bitmaps);
+    vi.stubGlobal('fetch', () => Promise.resolve({ ok: false, blob: () => Promise.resolve(new Blob()) }));
+    const [first] = packedPair();
+    const asked = loadIconPicture(first);
+    (await nextLoad()).onload?.();
+    const cut = await asked;
+    expect(cut && [cut.width, cut.height]).toEqual([64, 48]);
+    expect(bitmaps).not.toHaveBeenCalled();
   });
 });

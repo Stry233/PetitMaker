@@ -174,6 +174,17 @@ export async function inspectImportFile(file: File | Blob, name: string, classif
     let result = await importFromRaster(raster.pixels, raster.width, raster.height, {
       recoverPixels: async () => (await readRasterImage(file)).pixels,
     });
+    // A picture read smaller than this device reads one at most, whose code was found and could not
+    // be read, is read once more at that size.
+    if (!result.ok && raster.larger && (result.error.code === 'decode-failed' || result.error.code === 'downscaled')) {
+      const larger = await raster.larger().catch(() => null);
+      if (larger) {
+        const again = await importFromRaster(larger.pixels, larger.width, larger.height, {
+          recoverPixels: async () => (await raster.larger!()).pixels,
+        });
+        if (again.ok) result = again;
+      }
+    }
     // A file with a colour profile may store its samples in another colour space than the code was
     // drawn in, as a wide-gamut screenshot does; the browser's conversion back is then the reading.
     if (!result.ok && raster.asShown && (result.error.code === 'decode-failed' || result.error.code === 'no-payload')) {

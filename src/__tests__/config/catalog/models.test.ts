@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { join, relative, resolve } from 'node:path';
+import { basename, join, resolve } from 'node:path';
 import { hasModelBody, loadedModel, loadModels, missingModels, modelSidecarIds } from '../../../config/catalog/models';
 import { CATEGORIES } from '../../../config/catalog/categories';
 import { getCatalogItem, getKnownItems, landmarkItem } from '../../../state/catalog/catalog';
@@ -16,7 +16,7 @@ const records = files.filter((f) => !f.endsWith('.model.json'));
 
 const anchorSidecar = join(CATALOG_DIR, 'landmark.model.json');
 const idOfSidecar = (f: string): string =>
-  f === anchorSidecar ? landmarkItem().id : relative(CATALOG_DIR, f).split('/').pop()!.replace(/\.model\.json$/, '');
+  f === anchorSidecar ? landmarkItem().id : basename(f).replace(/\.model\.json$/, '');
 
 describe('the catalog model table', () => {
   it('knows which items have a model from file names alone', () => {

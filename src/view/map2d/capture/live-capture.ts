@@ -52,7 +52,7 @@ export class LiveCapture {
    *  every layer, hidden ones included, as a saved map holds them. */
   capture(options: MapCaptureOptions = {}): HTMLCanvasElement | null {
     this.host.settle();
-    const { content = 'map', maxPx = DEFAULT_CAPTURE_PX, grid = false, annotations, rect, tile } = options;
+    const { content = 'map', maxPx = DEFAULT_CAPTURE_PX, grid = false, annotations, rect, tile, frame } = options;
     switch (content) {
       case 'notes': return this.annotationsCanvas(maxPx);
       case 'grid': return this.gridCanvas(maxPx);
@@ -64,22 +64,24 @@ export class LiveCapture {
       case 'map':
         return tile
           ? this.regionCanvas(tile.region, tile.resolution, grid, annotations)
-          : this.mapCanvas(maxPx, grid, rect, annotations);
+          : this.mapCanvas(maxPx, grid, rect, annotations, frame);
     }
   }
 
-  /** The map, or an inclusive saved-cell `rect` with terrain's half-cell bleed, at most `maxPx` on
-   *  its long side. `annotations` overrides the notes layer's eye for this capture; omitted keeps
+  /** The map, an inclusive saved-cell `rect` with terrain's half-cell bleed or the capture frame
+   *  `framed` as given, at most `maxPx` on its long side. `annotations` overrides the notes layer's eye for this capture; omitted keeps
    *  the editor's. */
   private mapCanvas(
-    maxPx: number, includeGrid: boolean, rect?: { x1: number; y1: number; x2: number; y2: number }, annotations?: boolean,
+    maxPx: number, includeGrid: boolean, rect?: { x1: number; y1: number; x2: number; y2: number }, annotations?: boolean, framed?: MapFrame,
   ): HTMLCanvasElement | null {
     const state = this.host.state();
     if (!state) return null;
     return this.withLiveWorld(state, annotations, () => {
       const { width, height } = state.template;
       let frame: MapFrame;
-      if (rect) {
+      if (framed) {
+        frame = framed;
+      } else if (rect) {
         const x1 = Math.max(0, Math.min(rect.x1, rect.x2));
         const y1 = Math.max(0, Math.min(rect.y1, rect.y2));
         const x2 = Math.min(width - 1, Math.max(rect.x1, rect.x2));

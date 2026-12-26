@@ -80,6 +80,7 @@ describe('a map seen without some of its objects', () => {
       reading(probe);
       scatter(state, random, 3, 'p');
       getObjectIndex(state);
+      getMapStats(state);
       expect(reading(probe)).toEqual(reading(rebuilt(probe)));
 
       // The view and the map each go on to change on their own.

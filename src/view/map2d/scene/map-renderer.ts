@@ -25,6 +25,8 @@ import { GridLayer } from '../layers/grid-layer';
 import { LabelLayer } from '../layers/label-layer';
 import { LiveCapture } from '../capture/live-capture';
 import { mapPicturesReady } from '../capture/map-pictures';
+import { holdAnisotropyCeiling } from './anisotropy-ceiling';
+import { mapPictureFrame } from '../capture/thumbnail';
 import { captureDetachedState, type DetachedCaptureOptions } from '../capture/detached-capture';
 import type { MapCaptureOptions } from '../../map-capture';
 import type { PassiveOverlays, ViewSettingsTarget } from '../../shared/viewport/view-settings';
@@ -152,13 +154,47 @@ export class MapRenderer implements ViewSettingsTarget {
   setPresenting(on: boolean): void {
     if (this.presenting === on) return;
     this.presenting = on;
-    if (on) this.requestRender();
-    else {
+    if (on) {
+      this.wakeBuffer();
+      this.requestRender();
+    } else {
       this.restCheck?.cancel();
       this.beats.settle();
       if (!this.frames.awaitingPaint) this.app.ticker.stop();
     }
   }
+
+  /** Whether the canvas's drawing buffer is given back (`restBuffer`). */
+  private bufferRested = false;
+
+  /** Gives back the canvas's drawing buffer while this view is off screen: with its multisampling
+   *  and its depth and stencil it is about 50 bytes a device pixel, some 400 MB of graphics memory
+   *  on a 3840 by 2160 window, held under the 3D view for a canvas nobody sees. The canvas keeps its
+   *  box, pictures of the map are baked into textures of their own size, and coming back on screen
+   *  allocates the buffer and draws its frame before the view shows. */
+  restBuffer(): void {
+    if (this.destroyed || this.presenting || this.bufferRested) return;
+    this.bufferRested = true;
+    this.shrinkBuffer();
+  }
+
+  private shrinkBuffer(): void {
+    const view = this.app.view as HTMLCanvasElement;
+    view.width = 1;
+    view.height = 1;
+  }
+
+  /** The drawing buffer at the canvas's size again. The allocation clears the canvas, so the frame
+   *  is owed at once: `restoreMap`, which the canvas host calls next, draws it with the map's
+   *  drawings back. */
+  private wakeBuffer(): void {
+    if (!this.bufferRested) return;
+    this.bufferRested = false;
+    this.frameOwed = true;
+    const { width, height } = this.app.screen;
+    this.app.renderer.resize(width, height);
+  }
+  private frameOwed = false;
 
   /** One frame: from the ticker, which passes its frame delta, or drawn synchronously (a resize). */
   private renderTick = (tickerDelta?: number): void => {
@@ -233,6 +269,7 @@ export class MapRenderer implements ViewSettingsTarget {
     // finger asks for the next frame, which a move draws anyway. The Canvas2D renderer lends the
     // pixels of its preserved frame.
     const gl = (this.app.renderer as { gl?: WebGLRenderingContext }).gl;
+    if (gl) holdAnisotropyCeiling(this.app.renderer as PIXI.Renderer);
     this.loupeRegion = gl
       ? new LoupeRegion(this.app.renderer as PIXI.Renderer, this.app.stage, (square) => this.cullLoupe(square))
       : null;
@@ -394,7 +431,13 @@ export class MapRenderer implements ViewSettingsTarget {
   /** Draws the map let go by `releaseMap` again, under the camera and the settings as they stand;
    *  nothing where it was not let go. */
   restoreMap(): void {
-    if (!this.destroyed) this.hold.restore();
+    if (this.destroyed) return;
+    this.hold.restore();
+    // A canvas whose buffer was given back while it was off screen shows its frame before the view does.
+    if (this.frameOwed) {
+      this.frameOwed = false;
+      this.renderTick();
+    }
   }
 
   /** Reconciles the object layer with the map after a bulk commit (Generate, Clear, a macro press).
@@ -536,6 +579,8 @@ export class MapRenderer implements ViewSettingsTarget {
     this.viewport.centreOn(centre);
     // The resize moved the camera (anchor, rebase, clamp), so the stage takes it now.
     this.applyViewportTransform();
+    // A view off screen with its buffer given back keeps it so: it draws at the new size when it returns.
+    if (this.bufferRested) { this.shrinkBuffer(); return; }
     // Buffer allocation clears the canvas; paint before ResizeObserver returns to the compositor.
     this.renderTick();
   }
@@ -598,9 +643,20 @@ export class MapRenderer implements ViewSettingsTarget {
     return this.currentState ? mapPicturesReady(this.currentState) : Promise.resolve();
   }
 
-  /** Detached layers preserve the live camera, culling and sprites while capturing another state
-   *  (`capture/detached-capture.ts`). */
-  captureState(state: GridState, capture?: DetachedCaptureOptions): Promise<HTMLCanvasElement | null> {
+  /** A picture of `state` as its saved map holds it. The map this renderer shows, asked for with no
+   *  notes and nothing drawn over it, is baked from the layers already drawn, in the frame the
+   *  detached capture takes: building a large map's layers a second time for its own picture held
+   *  several hundred megabytes more for a moment, enough for a phone to end the page. Any other
+   *  state, and the live one while its drawings are let go, is built off stage: detached layers
+   *  preserve the live camera, culling and sprites (`capture/detached-capture.ts`). */
+  async captureState(state: GridState, capture: DetachedCaptureOptions = {}): Promise<HTMLCanvasElement | null> {
+    const plain = capture.notes === null && !capture.flagged?.length && !capture.grid && capture.only === undefined;
+    if (plain && state === this.currentState && !this.hold.released) {
+      await mapPicturesReady(state);
+      if (!this.destroyed && state === this.currentState && !this.hold.released) {
+        return this.capture({ content: 'complete', annotations: false, maxPx: capture.maxPx ?? 640, frame: mapPictureFrame(state, capture.frame) });
+      }
+    }
     return captureDetachedState(this.app, () => this.destroyed, state, capture);
   }
 
@@ -628,6 +684,7 @@ export class MapRenderer implements ViewSettingsTarget {
     this.detachBus();
     this.labelLayer.dispose();
     this.overlayLayer.dispose();
+    this.objectLayer.releaseIcons();
     const canvas = this.app.view as HTMLCanvasElement;
     this.app.destroy(false, { children: true });
     canvas.parentElement?.removeChild(canvas);

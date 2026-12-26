@@ -58,7 +58,9 @@ export function findFinders(img: Raster, beyond = false): Geometry[] {
   const dark = (pixel: number) => rgba[pixel * 4]! + rgba[pixel * 4 + 1]! + rgba[pixel * 4 + 2]! < 100;
   const seen = new Uint8Array(width * height);
   const components: Component[] = [];
-  const stack: number[] = [];
+  // A shape is filled a run of a row at a time, and the list holds one pixel of each run still to
+  // fill: a pixel at a time, a dark shape of millions of pixels kept a list of millions.
+  const pending: number[] = [];
   for (let pixel = 0; pixel < width * height; pixel++) {
     if (seen[pixel] || !dark(pixel)) continue;
     let minx = width;
@@ -66,21 +68,35 @@ export function findFinders(img: Raster, beyond = false): Geometry[] {
     let miny = height;
     let maxy = 0;
     let count = 0;
-    stack.push(pixel);
-    seen[pixel] = 1;
-    while (stack.length > 0) {
-      const current = stack.pop()!;
-      const x = current % width;
+    pending.push(pixel);
+    while (pending.length > 0) {
+      let current = pending.pop()!;
+      if (seen[current]) continue;
       const y = Math.floor(current / width);
-      count++;
-      minx = Math.min(minx, x);
-      maxx = Math.max(maxx, x);
+      const first = y * width;
+      const last = first + width - 1;
+      while (current > first && !seen[current - 1] && dark(current - 1)) current--;
+      minx = Math.min(minx, current - first);
       miny = Math.min(miny, y);
       maxy = Math.max(maxy, y);
-      if (x > 0 && !seen[current - 1] && dark(current - 1)) { seen[current - 1] = 1; stack.push(current - 1); }
-      if (x < width - 1 && !seen[current + 1] && dark(current + 1)) { seen[current + 1] = 1; stack.push(current + 1); }
-      if (y > 0 && !seen[current - width] && dark(current - width)) { seen[current - width] = 1; stack.push(current - width); }
-      if (y < height - 1 && !seen[current + width] && dark(current + width)) { seen[current + width] = 1; stack.push(current + width); }
+      // Whether the pixel before this one, in the row above and in the row below, was dark and unfilled: only a run's first pixel joins the list.
+      let above = false;
+      let below = false;
+      for (; current <= last && !seen[current] && dark(current); current++) {
+        seen[current] = 1;
+        count++;
+        if (y > 0) {
+          const open = !seen[current - width] && dark(current - width);
+          if (open && !above) pending.push(current - width);
+          above = open;
+        }
+        if (y < height - 1) {
+          const open = !seen[current + width] && dark(current + width);
+          if (open && !below) pending.push(current + width);
+          below = open;
+        }
+      }
+      maxx = Math.max(maxx, current - 1 - first);
       if (count > width * height) return [];
     }
     const componentWidth = maxx - minx + 1;

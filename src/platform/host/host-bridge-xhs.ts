@@ -3,8 +3,9 @@
  * the SDK the container injects as `window.xhs.miniTool`: its storage, its album and its note composer. Media never
  * goes through an external endpoint, and a temporary path is consumed once and never saved. The
  * container's upload check refuses a package that reaches the album API outside a click listener's own
- * body, so only a listener on the button the player taps names it; whether the album is offered is
- * read from the client's version instead. The container's window information keeps the page clear of its
+ * body, so the album write lives in the package's classic script `src/lite/album-tap.js`, where the minifier
+ * cannot reshape that listener, and this bridge never names the API; whether the album is offered is read
+ * from the client's version instead. The container's window information keeps the page clear of its
  * top buttons, which it draws over the page.
  */
 import type * as Host from './host-bridge';
@@ -44,7 +45,12 @@ interface MiniTool {
 }
 
 declare global {
-  interface Window { xhs?: { miniTool?: Partial<MiniTool>; launchOptions?: XhsLaunchOptions } }
+  interface Window {
+    xhs?: { miniTool?: Partial<MiniTool>; launchOptions?: XhsLaunchOptions };
+    /** The album write the package's classic script `src/lite/album-tap.js` defines: saves `filePath` from the
+     *  player's next tap on `button`; the returned function calls the save off. */
+    petitAlbumTap?: (button: HTMLElement, filePath: string, done: () => void, fail: (reason: unknown) => void) => () => void;
+  }
 }
 
 const miniTool = (): Partial<MiniTool> | undefined => window.xhs?.miniTool;
@@ -240,20 +246,10 @@ export const readyHostAlbum: typeof Host.readyHostAlbum = async (dataUrl) => {
   if (!filePath || /^https?:/i.test(filePath)) throw new Error('Invalid temporary image');
   return (button, signal) => new Promise<void>((resolve, reject) => {
     if (signal.aborted) { reject(signal.reason); return; }
-    let live = true;
-    signal.addEventListener('abort', () => { live = false; reject(signal.reason); }, { once: true });
+    if (typeof window.petitAlbumTap !== 'function') { reject(new Error('XHS image API unavailable')); return; }
     // The button is let go with its window, so its listener needs no removal.
-    button.addEventListener('click', () => {
-      if (!live) return;
-      live = false;
-      const sdk = window.xhs?.miniTool;
-      if (typeof sdk?.saveImageToPhotosAlbum !== 'function') { reject(new Error('XHS image API unavailable')); return; }
-      try {
-        sdk.saveImageToPhotosAlbum({ filePath }).then(() => resolve(), reject);
-      } catch (error) {
-        reject(error);
-      }
-    });
+    const callOff = window.petitAlbumTap(button, filePath, resolve, reject);
+    signal.addEventListener('abort', () => { callOff(); reject(signal.reason); }, { once: true });
   });
 };
 

@@ -36,7 +36,7 @@ interface BlockPass {
 
 /** Everything drawCell needs to paint one cell: the base block pass plus, for a
  *  Γ patch, the fillet pass at its cosmetic tier. Null = nothing to draw. */
-interface CellRenderSpec {
+export interface CellRenderSpec {
   base: BlockPass | null;
   fillet: { corners: Corners; tier: number } | null;
 }
