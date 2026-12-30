@@ -19,7 +19,7 @@ import { cellKey } from '../../../core/grid/rect';
  * The outline of a ghost whose shape auto-trim will change: the silhouette of the trimmed cells,
  * worked out per half-tile quadrant, where the trim lives. `square` keeps its whole quadrant; a
  * `tri-*` keeps its two named sides and cuts across; a `fan` keeps them and curves between. A Γ
- * patch has a single quadrant anchored at the corner it fills, so its curve bulges into the notch.
+ * patch has a single quadrant anchored at the corner it fills, so its curve hugs that corner.
  * A quadrant side is drawn when the quadrant across does not also fill it. Corners are
  * [TL, TR, BL, BR].
  */
@@ -155,8 +155,10 @@ export function trimmedOutline(
     const t = n < 0 ? undefined : trims[n];
     const state = t?.corners[(qy % 2) * 2 + (qx % 2)];
     if (state !== 'fan') { out.push({ ax: a.x, ay: a.y, bx: b.x, by: b.y }); continue; }
-    // The curve is the quarter circle about the point the two kept sides meet.
-    const c = pt(shared);
+    // The curve is the quarter circle about the point the two kept sides meet, or for a patch the point
+    // opposite it (`quadrant-poly.ts:fanPoly`).
+    const m = pt(shared);
+    const c = t!.patch ? { x: a.x + b.x - m.x, y: a.y + b.y - m.y } : m;
     let sweep = Math.atan2(b.y - c.y, b.x - c.x) - Math.atan2(a.y - c.y, a.x - c.x);
     if (sweep > Math.PI) sweep -= 2 * Math.PI;
     if (sweep < -Math.PI) sweep += 2 * Math.PI;

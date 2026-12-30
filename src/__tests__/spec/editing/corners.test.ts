@@ -11,6 +11,9 @@ import { roadLookup } from '../../../state/objects/object-index';
 import { getRoadMaterials } from '../../../state/catalog/catalog';
 import { staysUncut } from '../../../core/model/catalog/traits';
 import { roadBodyElements } from '../../../view/shared/road/shape';
+import { TERRAIN_GRID } from '../../../core/game/profile';
+import { cellCornerWorld, layerToY } from '../../../view/map3d/geometry/coords';
+import { buildTerrainMeshes } from '../../_support/terrain-meshes';
 
 const shift = (c: MacroCoord, dx: number, dy: number): MacroCoord => ({ x: c.x + dx, y: c.y + dy });
 const SE = 3, SW = 2, NE = 1, NW = 0;
@@ -22,6 +25,21 @@ const cornerTool = (w: SpecWorld) => {
 };
 
 const cornerOf = (w: SpecWorld, c: MacroCoord, i: number): string => terrainCell(w, c)?.corners?.[i] ?? 'square';
+/** The height of the mountain top the 3D view draws at (`dx`, `dz`) of a cell in from cell `c`'s upper left corner; null where it draws none. */
+function drawnTopAt(w: SpecWorld, c: MacroCoord, dx: number, dz: number): number | null {
+  const { width, height } = w.state.template;
+  const corner = cellCornerWorld(c.x, c.y, width, height, TERRAIN_GRID);
+  const px = corner.x + dx, pz = corner.z + dz;
+  const { positions, index } = buildTerrainMeshes(w.state).solid;
+  let top: number | null = null;
+  for (let i = 0; i < index.length; i += 3) {
+    const [a, b, d] = [0, 1, 2].map((k) => positions.slice(index[i + k]! * 3, index[i + k]! * 3 + 3)) as [number[], number[], number[]];
+    if (a[1] !== b[1] || b[1] !== d[1]) continue;   // a wall, not a top
+    const turns = [[a, b], [b, d], [d, a]].map(([p, q]) => (q![0]! - p![0]!) * (pz - p![2]!) - (q![2]! - p![2]!) * (px - p![0]!));
+    if (turns.every((t) => t >= 0) || turns.every((t) => t <= 0)) top = Math.max(top ?? -Infinity, a[1]!);
+  }
+  return top;
+}
 const look = (trim: string): string => (trim.startsWith('tri') ? 'bevel' : trim === 'fan' ? 'round' : trim);
 
 const ROAD = 'path-overgrown-dirt';
@@ -287,6 +305,21 @@ describe('corner cuts', () => {
     tool.clickSE(at);
     tool.clickSE(at);
     expect(w.fingerprint()).toBe(before);
+  });
+
+  spec('EDIT-17', 'a round fillet hugs its corner: it stands beside the walls and leaves the middle of its quarter cell open', () => {
+    const w = world();
+    const at = w.openGround(4, 4);
+    plateau(w, at, 2, 1, 2);
+    plateau(w, shift(at, 0, 1), 1, 1, 2);
+    const notch = shift(at, 1, 1);
+    cornerTool(w).clickSE(at);
+    expect(look(cornerOf(w, notch, NW))).toBe('round');
+    // The quarter circle runs a half cell from the quarter's far corner, 0.146 of a cell from each wall at its middle.
+    expect(drawnTopAt(w, notch, 0.12, 0.12), 'next to the corner').toBeCloseTo(layerToY(2));
+    expect(drawnTopAt(w, notch, 0.02, 0.3), 'along the wall').toBeCloseTo(layerToY(2));
+    expect(drawnTopAt(w, notch, 0.17, 0.17), 'just past the curve').toBeNull();
+    expect(drawnTopAt(w, notch, 0.25, 0.25), 'the middle of the quarter').toBeNull();
   });
 
   spec('EDIT-18', 'cut corners take no support away: a block they surround rises exactly as high', () => {

@@ -76,7 +76,7 @@ export function surfaceHeightAt(state: GridState, wx: number, wz: number): numbe
   return surfaceAt(state, wx, wz)?.h ?? GROUND_SLAB_Y;
 }
 
-const STEP = 0.2;       // < half a micro cell: no column is thin enough to tunnel through
+const STEP = 0.2;       // < half a micro cell: no column but the rim of a round fillet is thin enough to tunnel through
 const MAX_DIST = 600;   // beyond any map diagonal
 const REFINE = 24;      // bisection iterations for a sub-millimeter hit point
 

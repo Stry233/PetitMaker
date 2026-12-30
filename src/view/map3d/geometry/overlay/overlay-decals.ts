@@ -102,8 +102,8 @@ export function cellDecals(
     for (let i = 0; i < 4; i++) {
       const q = QUADRANT[i]!;
       // `patch` picks the inner fan winding, the one a Γ fillet is drawn with everywhere it is
-      // committed (the terrain mesher's fillet pass, and 2D's own ghost outline): its arc bulges
-      // into the notch it fills instead of rounding away from it.
+      // committed (the terrain mesher's fillet pass, and 2D's own ghost outline): it fills
+      // the notch between its arc and the walls.
       const poly = cornerPolygon(t.corners[i]!, { x: x0 + q[0], z: z0 + q[1], s: 0.5, pos: CORNER_POS[i]! }, t.patch);
       if (poly) push(poly, h);
     }
