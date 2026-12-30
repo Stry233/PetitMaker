@@ -1,44 +1,28 @@
 /**
- * Pure geometry for the 3D layer-number overlay: one quad per labeled cell
- * (the same pure label plan the 2D raster uses — chunkNumberCells masks object
- * footprints, hidden layers, ground islets), each at its cell's surface,
- * UV-mapped into the chunk's shared label canvas so a whole chunk renders as
- * One textured draw. (The reference grid itself is a flat ground-level line
- * set built by the scene — its fixed world-space position stays stable across
- * all framing, so it reads as an overlay grid, not terrain geometry.)
+ * Pure geometry for the 3D layer numbers: the marks both views draw (`shared/terrain/number-marks.ts`),
+ * each lying on the surface of the cell it belongs to, a hair over the roads.
  */
-import type { GridState } from '../../../../core/model/types';
-import { cellCornerWorld } from '../coords';
-import { surfaceHeightAt } from './pick';
-import { chunkNumberCells } from '../../../shared/terrain/number-cells';
-import { BUCKET_SIZE } from '../../../../core/grid/buckets';
-import { PLACEMENT_GRID, TERRAIN_GRID } from '../../../../core/game/profile';
+import { gridOffset } from '../../../../core/grid/grid-convert';
+import { TERRAIN_GRID } from '../../../../core/game/profile';
+import type { MapTemplate } from '../../../../core/model/types';
+import { isWaterSurface, surfaceLayer } from '../../../shared/terrain/number-cells';
+import type { NumberMarks } from '../../../shared/terrain/number-marks';
+import { mapCenterOffset, surfaceY, waterSurfaceY } from '../coords';
 
 const NUMBER_LIFT = 0.03;
 
-interface NumberQuads { positions: number[]; uvs: number[]; index: number[] }
-
-/** Per-labeled-cell quads with UVs into a BUCKET_SIZE×BUCKET_SIZE label atlas
- *  (cell (x,y) maps to its own atlas slot; the canvas painter draws each label
- *  into the matching slot). */
-export function chunkNumberQuads(state: GridState, cx: number, cy: number, hidden: ReadonlySet<number>): NumberQuads {
-  const { width, height } = state.template;
-  const positions: number[] = [];
-  const uvs: number[] = [];
-  const index: number[] = [];
-  for (const { x, y } of chunkNumberCells(state, cx, cy, hidden)) {
-    // On the terrain grid: the 2D raster draws its labels at the terrain-shifted
-    // cell, so the number sits on the block it describes, whose centre is (x, y).
-    const { x: wx, z: wz } = cellCornerWorld(x, y, width, height, TERRAIN_GRID);
-    const mid = cellCornerWorld(x, y, width, height, PLACEMENT_GRID);
-    const h = surfaceHeightAt(state, mid.x, mid.z) + NUMBER_LIFT;
-    const base = positions.length / 3;
-    positions.push(wx, h, wz, wx + 1, h, wz, wx + 1, h, wz + 1, wx, h, wz + 1);
-    const u0 = (x - cx * BUCKET_SIZE) / BUCKET_SIZE, v0 = (y - cy * BUCKET_SIZE) / BUCKET_SIZE;
-    const du = 1 / BUCKET_SIZE;
-    // Canvas textures have a top-left origin; three samples bottom-left — flip V.
-    uvs.push(u0, 1 - v0, u0 + du, 1 - v0, u0 + du, 1 - (v0 + du), u0, 1 - (v0 + du));
-    index.push(base, base + 1, base + 2, base, base + 2, base + 3);
+/** The world position of every corner of `marks`, and its place in the atlas with v upward, as three samples. */
+export function numberMarkGeometry({ count, corners, uvs, surfaces }: NumberMarks, template: MapTemplate): { positions: Float32Array; uvs: Float32Array } {
+  const off = mapCenterOffset(template.width, template.height), shift = gridOffset(TERRAIN_GRID);
+  const positions = new Float32Array(count * 12), flipped = Float32Array.from(uvs, (v, i) => (i % 2 ? 1 - v : v));
+  for (let i = 0; i < count; i++) {
+    const surface = surfaces[i]!, layer = Math.max(0, surfaceLayer(surface));
+    const y = (surface >= 0 && isWaterSurface(surface) ? waterSurfaceY(layer) : surfaceY(layer)) + NUMBER_LIFT;
+    for (let c = 0; c < 4; c++) {
+      positions[12 * i + 3 * c] = corners[8 * i + 2 * c]! - off.x + shift.x;
+      positions[12 * i + 3 * c + 1] = y;
+      positions[12 * i + 3 * c + 2] = corners[8 * i + 2 * c + 1]! - off.z + shift.y;
+    }
   }
-  return { positions, uvs, index };
+  return { positions, uvs: flipped };
 }

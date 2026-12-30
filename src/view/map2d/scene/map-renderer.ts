@@ -87,12 +87,13 @@ export class MapRenderer implements ViewSettingsTarget {
       this.arrival.drop();
       this.baseLayer.clear();
       this.terrainLayer.clear();
+      this.terrainLayer.disposeNumbers();
       this.objectLayer.clear();
     },
     draw: () => {
       if (!this.currentState) return;
       this.drawMap(this.currentState);
-      this.numbers.mapChanged();
+      this.numbers.refresh();
       // Culls the new chunks to the camera and gives the sprites its zoom.
       this.applyViewportTransform();
     },
@@ -220,7 +221,7 @@ export class MapRenderer implements ViewSettingsTarget {
   /** Everything owed to the frame about to be drawn: the dirty chunks, the layer numbers and the overlay's ghosts. */
   private flushFrame(): void {
     this.flushDirtyChunks();
-    this.numbers.drawOwed();
+    this.numbers.drawNow();
     this.overlayLayer.flush();
   }
 
@@ -338,7 +339,7 @@ export class MapRenderer implements ViewSettingsTarget {
           if (!state) return;
           this.baseLayer.redrawCells(cells, state);
           this.terrainLayer.redrawCells(cells, state);
-          this.numbers.refresh(cells);
+          this.numbers.refresh();
           if (staged && cells.length > 0) this.overlayLayer.flashCommit([cellSet(TERRAIN_GRID, cells)]);
           this.requestRender();
         };
@@ -350,12 +351,9 @@ export class MapRenderer implements ViewSettingsTarget {
         for (const step of arrivalSteps(data)) {
           this.arrival.show(step.cause, (staged) => {
             if (this.hold.released) return;
-            const numbers = this.numbers.shown();
-            const masked = numbers ? this.numbers.maskedBy(step.removed ?? [], step.added ?? []) : null;
             if (step.removed) this.objectLayer.removeObjects(step.removed);
             if (staged) for (const added of step.added ?? []) this.objectLayer.requestPlop(added.id);
             if (step.added) this.objectLayer.addObjects(step.added);
-            if (numbers) this.numbers.refresh(masked ?? undefined);
             this.requestRender();
           });
         }
@@ -388,8 +386,8 @@ export class MapRenderer implements ViewSettingsTarget {
     this.arrival.drop();
     this.currentState = state;
     this.still = opts?.still ?? false;
-    // Number rasters built so far are the previous map's, which the view settings may rebuild just before a swap.
-    this.numbers.mapChanged();
+    // The numbers drawn so far are the previous map's.
+    this.numbers.refresh();
     this.gridLayer.setMap(state.template, grid, showChunks ?? false);
     this.requestRender();
     if (!this.hold.released) this.drawMap(state);
@@ -463,12 +461,12 @@ export class MapRenderer implements ViewSettingsTarget {
     if (!prev || prev.numbers !== flags.numbers) this.numbers.setShown(flags.numbers);
   }
 
-  /** Layer visibility from the panel: only the affected cells redraw, and the number raster, which
-   *  bakes visibility, is rebuilt. */
+  /** Layer visibility from the panel: only the affected cells redraw, and the layer numbers, which
+   *  leave hidden layers out, are drawn again. */
   setLayerVisibility(visibility: Readonly<Record<number, boolean>>): void {
     this.terrainLayer.applyLayerVisibility(this.drawnState, visibility);
     this.objectLayer.setLayerVisibility(visibility);
-    this.numbers.layersChanged();
+    this.numbers.refresh();
   }
 
   /** The notes layer's drawn extent (`AnnotationLayer.inkExtent`), its fades settled first. */
@@ -526,10 +524,9 @@ export class MapRenderer implements ViewSettingsTarget {
     this.worldContainer.position.set(stage.position.x, stage.position.y);
     this.worldContainer.rotation = stage.rotation;
     if (this.currentState && this.gridLayer.follow(zoom)) this.settleGridLater();
-    const rect = this.cullLayers();
-    this.numbers.follow(zoom, rect);
+    this.cullLayers();
+    this.numbers.follow(zoom);
     this.objectLayer.updateLod(zoom, this.app.renderer.resolution);
-    this.objectLayer.setNumberZoom(zoom);
     this.overlayLayer.setViewZoom(zoom);
     this.annotationLayer.setCellPixels(zoom * TILE_SIZE);
     this.eventBus.emit('viewport-changed', { zoom });
@@ -607,15 +604,16 @@ export class MapRenderer implements ViewSettingsTarget {
       overlayLayer: this.overlayLayer,
       gridLayer: this.gridLayer,
       labelLayer: this.labelLayer,
-      mapLayers: [this.baseLayer.container, this.terrainLayer.container, this.objectLayer.container],
+      mapLayers: [this.baseLayer.container, this.terrainLayer.container, this.terrainLayer.numberContainer, this.objectLayer.container],
       state: () => this.currentState,
       settle: () => this.arrival.land(),
       withAllLayers: (state, capture) =>
         this.terrainLayer.withAllLayersVisible(state, () => this.objectLayer.withAllLayersVisible(capture)),
       uncull: () => this.uncullForCapture(),
       flushDirtyChunks: () => this.flushDirtyChunks(),
-      flushNumbers: () => this.numbers.buildAll(),
+      drawNumbersAt: (resolution) => { this.numbers.follow(resolution); this.numbers.drawNow(); },
       restoreGrid: () => { if (this.currentState) this.gridLayer.redraw(this.viewport.getZoom()); },
+      restoreNumbers: () => this.numbers.follow(this.viewport.getZoom()),
       requestRender: () => this.requestRender(),
     });
   }
@@ -683,6 +681,7 @@ export class MapRenderer implements ViewSettingsTarget {
     releaseLoupeSource(this.loupeSource);
     this.detachBus();
     this.labelLayer.dispose();
+    this.terrainLayer.disposeNumbers();
     this.overlayLayer.dispose();
     this.objectLayer.releaseIcons();
     const canvas = this.app.view as HTMLCanvasElement;

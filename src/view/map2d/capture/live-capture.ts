@@ -34,7 +34,10 @@ interface LiveCaptureHost {
   /** Repaint pending edits and reveal every culled chunk; returns the re-cull for the live camera. */
   uncull(): () => void;
   flushDirtyChunks(): void;
-  flushNumbers(): void;
+  /** Brings the layer numbers up to the map, in the detail that reads at `resolution`. */
+  drawNumbersAt(resolution: number): void;
+  /** Give the layer numbers the detail of the editor's own zoom back. */
+  restoreNumbers(): void;
   /** Put the editor's own grid back after a bake drew it at its resolution. */
   restoreGrid(): void;
   requestRender(): void;
@@ -126,7 +129,6 @@ export class LiveCapture {
     const prev = notes.visible;
     notes.visible = true;
     try {
-      this.host.flushNumbers();
       const { overlayLayer, gridLayer, labelLayer } = this.host;
       return this.layerCanvas(state, maxPx, [...this.host.mapLayers, gridLayer.container, overlayLayer.container, labelLayer.container]);
     } finally {
@@ -156,7 +158,6 @@ export class LiveCapture {
       // The live containers again: a hidden canvas holds its chunk repaints, and this bake must
       // show the map as it is.
       this.host.flushDirtyChunks();
-      this.host.flushNumbers();
       return capture();
     } catch {
       return null;
@@ -200,6 +201,7 @@ export class LiveCapture {
     const { app, worldContainer: world, annotationLayer, gridLayer } = this.host;
     const grid = !hidden.includes(gridLayer.container);
     if (grid) gridLayer.drawForCapture(resolution);
+    this.host.drawNumbersAt(resolution);
     const prevVisible = hidden.map((c) => c.visible);
     // generateTexture bakes the container's current transform, so the editor's pan, zoom and turn
     // would render the map small, off-corner and turned inside the region. Reset to identity for the
@@ -219,6 +221,7 @@ export class LiveCapture {
       annotationLayer.setCellPixels(live.sx * TILE_SIZE, true);
       hidden.forEach((c, i) => { c.visible = prevVisible[i]!; });
       if (grid) this.host.restoreGrid();
+      this.host.restoreNumbers();
       this.host.requestRender();
     }
   }

@@ -133,14 +133,6 @@ export class ObjectBuckets {
     for (const grid of this.printChunks.values()) grid.cull(rect);
   }
 
-  /** The solids' wrappers in a chunk on screen, then the unculled ones. */
-  *onScreen(): Iterable<PIXI.DisplayObject> {
-    for (const grid of [...this.layerChunks.values(), ...this.tierChunks.values()]) {
-      for (const bucket of grid.visibleBuckets()) yield* bucket.children;
-    }
-    yield* this.unculled;
-  }
-
   /** Fades each elevation's container as a unit, one fade per layer; reduced motion snaps. */
   setLayerVisibility(visibility: Record<number, boolean>): void {
     this.hiddenLayers = hiddenSetFrom(visibility);

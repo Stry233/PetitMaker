@@ -43,14 +43,6 @@ export class ChunkGrid {
     for (const e of this.chunks.values()) e.c.visible = chunkVisible(e.cx, e.cy, rect);
   }
 
-  /** The bucket containers currently visible under the last camera rect — for work
-   *  that builds lazily per on-screen chunk (e.g. the object elevation labels). */
-  visibleBuckets(): PIXI.Container[] {
-    const out: PIXI.Container[] = [];
-    for (const e of this.chunks.values()) if (e.c.visible) out.push(e.c);
-    return out;
-  }
-
   /** Destroy all buckets and their children (a full-layer rebuild). Keeps the last camera rect so
    *  the rebuilt buckets cull correctly from birth. */
   clear(): void {

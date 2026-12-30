@@ -106,23 +106,6 @@ export function addGridOverlay(mat: THREE.Material, u: GridUniforms, rank = 0): 
   };
 }
 
-/** Layer numbers follow the white cell grid's density fade in CSS pixels. */
-export function addLabelFade(mat: THREE.Material, pixelRatio: GridUniforms['uGridPixelRatio']): void {
-  mat.onBeforeCompile = (shader) => {
-    shader.uniforms.uGridPixelRatio = pixelRatio;
-    shader.vertexShader = shader.vertexShader
-      .replace('#include <common>', '#include <common>\nvarying vec3 vLblW;\nuniform float uGridPixelRatio;')
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\n\tvLblW = ( modelMatrix * vec4( transformed, 1.0 ) ).xyz;');
-    shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', '#include <common>\nvarying vec3 vLblW;\nuniform float uGridPixelRatio;')
-      .replace('#include <opaque_fragment>', [
-        '#include <opaque_fragment>',
-        'float lfw = max( fwidth( vLblW.x ), fwidth( vLblW.z ) );', // cell-units per pixel (== grid gfw)
-        `gl_FragColor.a *= smoothstep( ${CELL_GRID_STYLE.map3d.fadePx[0].toFixed(1)}, ${CELL_GRID_STYLE.map3d.fadePx[1].toFixed(1)}, 1.0 / max( lfw * uGridPixelRatio, 1e-5 ) );`,
-      ].join('\n'));
-  };
-}
-
 export function createGridUniforms(): GridUniforms {
   return {
     uGrid: { value: 0 }, uChunks: { value: 0 },
