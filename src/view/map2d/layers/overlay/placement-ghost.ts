@@ -22,7 +22,7 @@ import { getCell } from '../../../../core/model/grid-model';
 import { gridSize } from '../../../../core/grid/grid-convert';
 import { GHOST_LOOK, GHOST_LOSS, ghostColor, ghostTint } from '../../../shared/viewport/view-constants';
 import { lerpColor } from '../../../../core/base/color';
-import { PLACEMENT_GRID, TERRAIN_GRID } from '../../../../core/game/profile';
+import { CellZone, PLACEMENT_GRID, TERRAIN_GRID } from '../../../../core/game/profile';
 import { SQUARE_CORNERS } from '../../../../core/model/corners';
 import { getTerrainColor, getZoneColor } from '../../draw/terrain-color';
 import { animConfig } from '../../../shared/motion/anim-config';
@@ -186,7 +186,9 @@ export class PlacementGhost {
       : null);
     const byColor = new Map<number, GhostBlock[]>();
     for (const b of blocks) {
-      const color = getTerrainColor(b.terrain.type, b.terrain.elevation);
+      // Land in water shows as the ground it becomes.
+      const color = b.terrain.type === TerrainType.None
+        ? getZoneColor(getCell(this.map()?.cells ?? [], b.x, b.y)?.zone ?? CellZone.Grass) : getTerrainColor(b.terrain.type, b.terrain.elevation);
       const group = byColor.get(color);
       if (group) group.push(b); else byColor.set(color, [b]);
     }

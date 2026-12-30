@@ -2,7 +2,8 @@
  * Lay a blueprint body on a map where it fits. Its lowest ground lands on the surface under it, and
  * is filled up to that surface where the body's objects or terrain need it, and its rises stack on
  * that surface. Existing work wins: terrain is only ever raised, never lowered, cut or reshaped, save
- * an uncut top block the body's water turns into water at the same height; each part (a terrain
+ * an uncut top block the body's water turns into water at the same height and standing water the
+ * body's land in water turns into ground level with it; each part (a terrain
  * column, a corner cut, an object) lands only where the live rules accept it, and nothing that stood
  * before is removed.
  */
@@ -10,9 +11,9 @@ import { ELEVATION_MAX } from '../../core/game/profile';
 import type { FlipStep, Orientation } from '../../core/base/coords';
 import { cellKey } from '../../core/grid/rect';
 import { placeObjectCommand, removeObjectCommand } from '../../core/model/command-build';
-import { clonePlacedObject, cloneTerrain, getCell } from '../../core/model/grid-model';
+import { CLEARING_ELEVATION, clonePlacedObject, cloneTerrain, getCell } from '../../core/model/grid-model';
 import { generateId, generateObjectId } from '../../core/model/object-id';
-import { mapGroups, withSkipped, type GroupCell, type GroupSeed, type PlacedGroup } from '../../core/model/placed-group';
+import { BARE_GROUND, mapGroups, withSkipped, type GroupCell, type GroupSeed, type PlacedGroup } from '../../core/model/placed-group';
 import { TerrainType, type Command, type GridState, type MacroCoord, type PlacedObject, type TerrainCell } from '../../core/model/types';
 import type { BlueprintBody } from '../../core/model/blueprint';
 import { createDefaultRegistry } from '../../rules';
@@ -20,9 +21,9 @@ import { createExecutor } from '../../state/executor';
 import { GROUPS_RIDER } from '../../state/map/map-riders';
 import { standingViolations } from '../../rules/legality';
 import type { PasteDoor } from '../objects/arrangement';
-import { buildColumns, carriedMass, layCarriedCuts } from '../generation/terrain-plan';
+import { buildColumns, carriedMass, layCarriedCuts, paintLayer } from '../generation/terrain-plan';
 import { orientBody } from './turn';
-import { holds, landing, skipped, terrainLays } from './terrain-lays';
+import { landed, landing, skipped, terrainLays } from './terrain-lays';
 import { settle, settledLays } from './settle';
 import { landingOffers, objectOffers, objectTakes, quietSink } from './object-offers';
 
@@ -138,8 +139,9 @@ function layNow(door: PasteDoor, body: BlueprintBody, p: BlueprintPlacement, see
   const stroke = door.beginStroke();
   try {
     const open = lays.filter((l) => l.verdict === 'lay');
+    paintLayer(open.filter((l) => l.t.type === TerrainType.None).map((l) => l.at), TerrainType.Mountain, CLEARING_ELEVATION, (cmd) => sink.execute(cmd));
     for (const type of [TerrainType.Mountain, TerrainType.Water]) {
-      const columns = open.filter((l) => l.t.type === type).map((l) => ({ at: l.at, from: l.from, top: Math.min(ELEVATION_MAX, carriedMass(l.t)) }));
+      const columns = open.filter((l) => l.t.type === type && l.islet !== 'cut').map((l) => ({ at: l.at, from: l.from, top: Math.min(ELEVATION_MAX, carriedMass(l.t)) }));
       buildColumns(columns, type, (cmd) => sink.execute(cmd));
     }
     layCarriedCuts(state, open.map((l) => ({ t: l.t, at: l.at, open: () => true })), (cmd) => sink.execute(cmd));
@@ -164,14 +166,14 @@ function layNow(door: PasteDoor, body: BlueprintBody, p: BlueprintPlacement, see
   stroke.commit();
 
   const placed = added.filter((id) => state.objects.has(id));
-  const cells = lays.filter((l) => l.verdict === 'lay' && holds(getCell(state.cells, l.at.x, l.at.y)?.terrain, l.t)).map((l) => l.at);
+  const cells = lays.filter((l) => l.verdict === 'lay' && landed(state, l)).map((l) => l.at);
   const group = seed && (placed.length > 0 || cells.length > 0) ? withSkipped({
     id: seed.id ?? generateId('g'), blueprint: seed.blueprint, name: seed.name, origin: seed.origin,
     ...(seed.flip ? { flip: seed.flip } : null),
     frame: { x: p.at.x, y: p.at.y, w: turned.w, h: turned.h }, base,
     objects: placed.map((id) => clonePlacedObject(state.objects.get(id)!)),
     cells: cells.map((c): GroupCell => ({
-      x: c.x, y: c.y, laid: cloneTerrain(getCell(state.cells, c.x, c.y)!.terrain!), prior: priors.get(cellKey(c.x, c.y)) ?? null,
+      x: c.x, y: c.y, laid: cloneTerrain(getCell(state.cells, c.x, c.y)!.terrain ?? BARE_GROUND), prior: priors.get(cellKey(c.x, c.y)) ?? null,
     })),
   } satisfies PlacedGroup, turned) : undefined;
   // A placement that left no step records no group.
@@ -181,7 +183,7 @@ function layNow(door: PasteDoor, body: BlueprintBody, p: BlueprintPlacement, see
     cells,
     ...(group ? { group } : null),
     skips: {
-      ground: lays.filter((l) => skipped(l) || (l.verdict === 'lay' && !holds(getCell(state.cells, l.at.x, l.at.y)?.terrain, l.t))).length,
+      ground: lays.filter((l) => skipped(l) || (l.verdict === 'lay' && !landed(state, l))).length,
       objects: turned.objects.length - unknown - capped - placed.length,
       capped,
       unknown,

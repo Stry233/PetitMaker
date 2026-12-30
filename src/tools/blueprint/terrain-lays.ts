@@ -5,13 +5,13 @@
 import { ELEVATION_MAX } from '../../core/game/profile';
 import { NEIGHBORS4 } from '../../core/grid/directions';
 import { footprintTerrain, terrainCellsUnder } from '../../core/grid/footprint';
-import { cellKey, type Rect } from '../../core/grid/rect';
+import { cellKey, rectContains, type Rect } from '../../core/grid/rect';
 import { terrainCellAt } from '../../core/grid/grid-convert';
 import { isSquareCorners, sameCorners } from '../../core/model/corners';
 import { buildableAt, getCell } from '../../core/model/grid-model';
 import { isRamp, rampDropLayers } from '../../core/model/catalog/traits';
 import { TerrainType, type CatalogItem, type Corners, type GridState, type MacroCoord, type TerrainCell } from '../../core/model/types';
-import type { BlueprintBody, BlueprintCell, BlueprintObject } from '../../core/model/blueprint';
+import { isIsletCell, type BlueprintBody, type BlueprintCell, type BlueprintObject } from '../../core/model/blueprint';
 import { structuralTop, surfaceElevation } from '../../core/domain/terrain/terrain-surface';
 import { objectBlocksTerrainCell } from '../../rules/placement/object-blocks-terrain';
 import { paintBleedsOffBuildable } from '../../rules/ground/zone-restriction';
@@ -21,19 +21,26 @@ import { objectRect, snapsOwnPlacement } from '../../state/objects/object-geomet
 import { carriedMass } from '../generation/terrain-plan';
 
 /** The surface elevation most of the map's terrain cells in `area` stand at, the lower on a tie;
- *  0 when `area` lies off the map. */
-function baseOf(state: GridState, area: Rect): number {
+ *  0 when `area` lies off the map. A body with land in water stands level with the water under it. */
+function baseOf(state: GridState, area: Rect, body: BlueprintBody): number {
+  const wet = (x: number, y: number): boolean => isIsletCell(body.cells[(y - area.y) * area.w + (x - area.x)])
+    && getCell(state.cells, x, y)?.terrain?.type === TerrainType.Water;
+  return (body.cells.some(isIsletCell) ? commonHeight(state, area, wet) : null) ?? commonHeight(state, area, () => true) ?? 0;
+}
+
+/** The surface elevation most of the cells `counted` in `area` stand at, the lower on a tie; null when none is. */
+function commonHeight(state: GridState, area: Rect, counted: (x: number, y: number) => boolean): number | null {
   const counts = new Map<number, number>();
   for (let y = area.y; y < area.y + area.h; y++) {
     for (let x = area.x; x < area.x + area.w; x++) {
       const cell = getCell(state.cells, x, y);
-      if (!cell) continue;
+      if (!cell || !counted(x, y)) continue;
       const e = surfaceElevation(cell.terrain);
       counts.set(e, (counts.get(e) ?? 0) + 1);
     }
   }
-  let base = 0, most = 0;
-  for (const [e, n] of counts) if (n > most || (n === most && e < base)) { base = e; most = n; }
+  let base: number | null = null, most = 0;
+  for (const [e, n] of counts) if (base === null || n > most || (n === most && e < base)) { base = e; most = n; }
   return base;
 }
 
@@ -67,10 +74,11 @@ export function aroundCell(x: number, y: number): MacroCoord[] {
  *  happens to its target: `lay` builds the column from `from` up, `kept` already holds it, `blocked`
  *  is skipped. `footing` marks ground the body leaves alone but fills up to the base, for an object
  *  standing there or, as `rim`, for the body's terrain beside it; `short` marks a cell that lands
- *  lower than the body asks, or not at all, so that the rest of the body stands (`settle`). */
+ *  lower than the body asks, or not at all, so that the rest of the body stands (`settle`). `islet`
+ *  marks what lands on standing water: `land` takes its place, `cut` only rounds it. */
 export interface Lay {
   readonly at: MacroCoord; readonly t: TerrainCell; readonly verdict: 'lay' | 'kept' | 'blocked'; readonly from: number; readonly footing: boolean;
-  readonly rim?: boolean; readonly short?: boolean;
+  readonly rim?: boolean; readonly short?: boolean; readonly islet?: 'land' | 'cut';
 }
 
 /** Whether the ghost marks `l` and the placement counts it as skipped. */
@@ -80,6 +88,12 @@ export const skipped = (l: Lay): boolean => l.verdict === 'blocked' || !!l.short
 export const landing = (t: TerrainCell): TerrainCell => ({ ...t, elevation: Math.min(ELEVATION_MAX, t.elevation) });
 
 function absolute(c: BlueprintCell, base: number): TerrainCell {
+  if (isIsletCell(c)) {
+    const corners = c.corners && !isSquareCorners(c.corners) ? { corners: c.corners } : null;
+    if (c.patchOnly) return { type: TerrainType.Water, elevation: base, ...corners };
+    // Ground at the lowest layer holds no terrain; higher, it is the block the water stood in.
+    return { type: base < 1 ? TerrainType.None : TerrainType.Mountain, elevation: base, ...corners };
+  }
   return {
     type: c.type,
     elevation: base + c.rise,
@@ -157,15 +171,45 @@ export function judge(state: GridState, index: ObjectIndex, x: number, y: number
   return from <= top && groundTakes(state, index, x, y) ? { verdict: 'lay', from } : blocked;
 }
 
+/** The lay of an islet cell at (x, y), null where a cut finds no water to round: uncut water at the base takes it, ground
+ *  at the base already is it, anything else is skipped. Bare ground beside the body's own water
+ *  (`pond`) takes the cuts its shore has there. */
+function isletLay(state: GridState, index: ObjectIndex, at: MacroCoord, c: BlueprintCell, { base, pond }: { base: number; pond: boolean }): Lay | null {
+  const { x, y } = at;
+  const now = getCell(state.cells, x, y)?.terrain ?? null;
+  const islet = c.patchOnly ? 'cut' : 'land';
+  const lay = (verdict: Lay['verdict']): Lay => ({ at, t: absolute(c, base), verdict, from: base, footing: false, islet });
+  if (now?.type === TerrainType.Water) {
+    return lay(now.elevation === base && !isCut(now) && groundTakes(state, index, x, y) ? 'lay' : 'blocked');
+  }
+  if (islet === 'cut') return null;
+  if (pond && c.corners && base === 0 && !now && groundTakes(state, index, x, y)) return lay('lay');
+  return lay(buildableAt(state, x, y) && surfaceElevation(now) === base ? 'kept' : 'blocked');
+}
+
+/** Whether the map holds what `l` laid. An islet's land holds however much of its shore the water let it round. */
+export function landed(state: GridState, l: Lay): boolean {
+  const now = getCell(state.cells, l.at.x, l.at.y)?.terrain;
+  if (l.islet !== 'land') return holds(now, l.t);
+  return l.t.type === TerrainType.None ? !now || now.type === TerrainType.None : holds(now, { type: l.t.type, elevation: l.t.elevation });
+}
+
 /** Each body cell judged on its own against the map (`judge`), before `settle` weighs them together. */
 export function terrainLays(state: GridState, body: BlueprintBody, at: MacroCoord): { lays: Lay[]; base: number; area: Rect } {
   const area = footprintTerrain({ x: at.x, y: at.y, w: body.w, h: body.h });
-  const base = baseOf(state, area);
+  const base = baseOf(state, area, body);
   const footed = base > 0 ? footings(body, at) : new Set<string>();
   const index = getObjectIndex(state);
   const lays: Lay[] = [];
   body.cells.forEach((c, k) => {
     const x = area.x + (k % area.w), y = area.y + Math.floor(k / area.w);
+    if (c && isIsletCell(c)) {
+      const pond = beside({ x, y }).some((n) => rectContains(area, n.x, n.y)
+        && body.cells[(n.y - area.y) * area.w + (n.x - area.x)]?.type === TerrainType.Water);
+      const l = isletLay(state, index, { x, y }, c, { base, pond });
+      if (l) lays.push(l);
+      return;
+    }
     const t = c ? absolute(c, base) : footed.has(cellKey(x, y)) ? { type: TerrainType.Mountain, elevation: base } : null;
     if (!t) return;
     const j = judge(state, index, x, y, t);

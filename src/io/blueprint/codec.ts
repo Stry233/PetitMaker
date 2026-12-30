@@ -2,14 +2,16 @@
  *  A file writes what it shares with a map file as the map writes it (`fileBodyJson`, `recordJson`);
  *  the reader takes each field by the shape it finds, a file's own or the library's, never by the
  *  file's version, so a file written in the earlier shapes opens as it did. */
-import { TerrainType, type Corners, type TerrainCell } from '../../core/model/types';
+import type { Corners, TerrainCell } from '../../core/model/types';
+import { isIsletCell } from '../../core/model/blueprint';
+import { isEmptyCorners, isSquareCorners } from '../../core/model/corners';
 import { BLUEPRINT_MAX_SIDE, standingRises, type BlueprintBody, type BlueprintCell, type BlueprintObject } from '../../tools/blueprint';
 import { MAX_IMPORT_BYTES, MAX_OBJECTS_PER_CELL, SPAN_MAX_LENGTH } from '../save/admission/limits';
 import { PLANET_MAX_CELLS } from '../../core/model/planet/planet';
 import { clampText } from '../../core/base/text';
 import { ID_MAX_LENGTH, isRecord, isValidId } from '../../core/base/guards';
 import { isValidCorners, isValidRotation, standingKey } from '../save/admission/admission';
-import { decodeCorners, decodePlanetTerrain, encodePlanetTerrain, isValidElevation } from '../../core/model/terrain-text';
+import { decodeCorners, decodePlanetTerrain, encodePlanetTerrain, isValidElevation, isValidTerrainType } from '../../core/model/terrain-text';
 import { RunLengthError } from '../../core/base/rle';
 import { objectRecord } from '../save/records/object-record';
 import { currentCatalogId } from '../../config/catalog/retired-ids';
@@ -43,13 +45,21 @@ const admitElevation = (v: unknown): number => (isValidElevation(v) ? v : bad())
 function admitCell(v: unknown): BlueprintCell | null {
   if (v === null) return null;
   if (!isRecord(v)) return bad();
-  const type = v.type === TerrainType.Mountain || v.type === TerrainType.Water ? (v.type as TerrainType) : bad();
+  const type = isValidTerrainType(v.type) ? v.type : bad();
   const cell: { -readonly [K in keyof BlueprintCell]: BlueprintCell[K] } = { type, rise: admitElevation(v.rise) };
   if (v.corners !== undefined) cell.corners = admitCorners(v.corners);
   if (v.patchOnly === true) cell.patchOnly = true;
   else if (v.patchOnly !== undefined && v.patchOnly !== false) bad();
   if (v.patchBase !== undefined) cell.patchBase = admitElevation(v.patchBase);
-  return cell;
+  return admitIslet(cell);
+}
+
+/** `c`, refused when it is land in water off the water's own height, or a cut on the water that rounds
+ *  nothing or leaves none of it. */
+function admitIslet(c: BlueprintCell): BlueprintCell {
+  if (!isIsletCell(c)) return c;
+  const rounds = !!c.corners && !isSquareCorners(c.corners) && !isEmptyCorners(c.corners);
+  return c.rise !== 0 || c.patchBase !== undefined || (c.patchOnly && !rounds) ? bad() : c;
 }
 
 /** Whether two bodies are one as a file tells them. A file writes no cut for a corner that has none,
@@ -69,13 +79,12 @@ function terrainOf(c: BlueprintCell): TerrainCell {
   };
 }
 function cellOf(t: TerrainCell): BlueprintCell {
-  if (t.type !== TerrainType.Mountain && t.type !== TerrainType.Water) return bad();
-  return {
+  return admitIslet({
     type: t.type, rise: t.elevation,
     ...(t.corners ? { corners: t.corners } : {}),
     ...(t.patchOnly ? { patchOnly: true } : {}),
     ...(t.patchBase !== undefined ? { patchBase: t.patchBase } : {}),
-  };
+  });
 }
 
 /** The `count` cells of a body, from the map's cell text a file writes or the list the library and

@@ -2,14 +2,14 @@
 // and only what the map cannot give back: a member object by id, a laid cell by where it is and what
 // it held before, since the map itself holds what the group laid, and what its last laying skipped.
 // Share codes, exports and the canonical map never carry them.
-import { prunedGroup, type GroupCell, type PlacedGroup } from '../../../core/model/placed-group';
+import { BARE_GROUND, prunedGroup, type GroupCell, type PlacedGroup } from '../../../core/model/placed-group';
 import type { BlueprintBody, BlueprintCell, BlueprintObject } from '../../../core/model/blueprint';
 import { admitBlueprintBody, blueprintBodyJson } from '../../blueprint/codec';
 import { clonePlacedObject, cloneTerrain, getCell } from '../../../core/model/grid-model';
 import { cellKey, rectContains, type Rect } from '../../../core/grid/rect';
 import { footprintTerrain } from '../../../core/grid/footprint';
 import { BLUEPRINT_MAX_SIDE } from '../../../tools/blueprint';
-import type { GridState } from '../../../core/model/types';
+import { TerrainType, type GridState } from '../../../core/model/types';
 import { BLUEPRINT_NAME_MAX } from '../../blueprint/facts';
 import { clampText } from '../../../core/base/text';
 import { isValidId } from '../../../core/base/guards';
@@ -104,8 +104,8 @@ function decodeGroup(raw: unknown, state: GridState): PlacedGroup | null {
   const cells: GroupCell[] = [];
   for (const c of r.cells) {
     if (!Array.isArray(c) || c.length !== 3 || !isInt(c[0]) || !isInt(c[1]) || typeof c[2] !== 'string') continue;
-    const laid = getCell(state.cells, c[0], c[1])?.terrain;
     const prior = c[2] === NO_TERRAIN_TOKEN ? null : c[2].startsWith('t') ? parseTerrain(c[2]) : undefined;
+    const laid = getCell(state.cells, c[0], c[1])?.terrain ?? (prior?.type === TerrainType.Water ? BARE_GROUND : null);
     if (!laid || prior === undefined || (c[2] !== NO_TERRAIN_TOKEN && prior === null)) continue;
     if (cells.some((m) => m.x === c[0] && m.y === c[1])) continue;
     cells.push({ x: c[0], y: c[1], laid: cloneTerrain(laid), prior });

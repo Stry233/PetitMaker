@@ -10,8 +10,8 @@ import { footprintTerrain } from '../../../core/grid/footprint';
 import { cellsCapturing, type CellFrame } from '../../../core/grid/capture-frame';
 import { getCell } from '../../../core/model/grid-model';
 import { bareGridState } from '../../../core/model/planet/template';
-import type { BlueprintBody } from '../../../core/model/blueprint';
-import type { GridState, MapTemplate } from '../../../core/model/types';
+import { isIsletCell, type BlueprintBody } from '../../../core/model/blueprint';
+import { TerrainType, type GridState, type MapTemplate } from '../../../core/model/types';
 import { layBlueprintDetached } from '../../../tools/blueprint';
 import { renderThumbnail } from '../../../view/map2d/capture/thumbnail';
 import { captureMapStills } from '../../../view/map3d/capture/stills';
@@ -134,10 +134,24 @@ async function smallestFitting(draw: (longSide: number) => Promise<string | null
   return '';
 }
 
+/** Cells of water a picture of land in water shows round its frame. */
+const ISLET_WATER = 1;
+
+/** Water at the ground's own height under a body's frame at `at` and `ISLET_WATER` round it, for its land in water to stand in. */
+function flood(state: GridState, body: BlueprintBody, at: { x: number; y: number }): void {
+  const m = ISLET_WATER;
+  const area = footprintTerrain({ x: at.x - m, y: at.y - m, w: body.w + 2 * m, h: body.h + 2 * m });
+  for (let y = area.y; y < area.y + area.h; y++) for (let x = area.x; x < area.x + area.w; x++) {
+    const cell = getCell(state.cells, x, y);
+    if (cell && isBuildableZone(cell.zone)) cell.terrain = { type: TerrainType.Water, elevation: 0 };
+  }
+}
+
 /** The empty map of `template` with `body` laid at `at`, the default one near its centre. */
 export function staged(body: BlueprintBody, template: MapTemplate, at?: { x: number; y: number }): Staged {
   const state = bareGridState(template);
   const where = at ?? bodyOrigin(state, body);
+  if (body.cells.some(isIsletCell)) flood(state, body, where);
   layBlueprintDetached(state, body, { at: where, quarters: 0 });
   return { state, body, template, at: where };
 }
