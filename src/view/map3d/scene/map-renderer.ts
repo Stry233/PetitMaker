@@ -28,6 +28,8 @@ import { screenRay } from '../camera/screen-ray';
 import type { ActiveView, GhostPrior, ScreenBox, ViewCamera, GroupRotation } from '../../../tools/pointer/runtime';
 import { scratchWithTerrain } from '../../../core/model/grid-model';
 import { cellsAffectedByLayerToggle, changedLayers, hiddenSetFrom } from '../../shared/terrain/layer-visibility';
+import { contentShows, type ContentView } from '../../../state/map/content-view';
+import { getCatalogItem } from '../../../state/catalog/catalog';
 import type { PassiveOverlays, ViewSettingsTarget } from '../../shared/viewport/view-settings';
 import type { EventBus } from '../../../core/commands/event-bus';
 import type { EditorEvents } from '../../../state/editing/events';
@@ -66,6 +68,8 @@ import { cellSet } from '../../../core/grid/grids';
  *  model carried over the highest ground and a landing object's overshoot. */
 const CEILING_ROOM = 3;
 
+const EVERY_LAYER: ReadonlySet<number> = new Set(Array.from({ length: ELEVATION_MAX + 1 }, (_, e) => e));
+
 export class MapRenderer3D implements ViewSettingsTarget {
   // three numbers objects and materials as they are created, and equal-depth draws break their ties
   // on those numbers, so the parts are created in a fixed order: the field initialisers in
@@ -103,6 +107,7 @@ export class MapRenderer3D implements ViewSettingsTarget {
   private readonly previews: ObjectPreviews;
   private legend: LabelLayer3D;
   private hiddenLayers: ReadonlySet<number> = new Set();
+  private content: ContentView = 'all';
   /** Object edits arrived while the scene was paused: the deltas were skipped, so the instanced
    *  set no longer matches the map and `resume()` rebuilds it whole (see `resetObjects`). */
   private objectsStale = false;
@@ -253,6 +258,7 @@ export class MapRenderer3D implements ViewSettingsTarget {
     this.instances = new ObjectLayer3D({
       scene: this.scene, sharedMat: this.sharedMat, modelMat: this.modelMat,
       state: () => this.liveState, hiddenLayers: () => this.hiddenLayers, quality: this.modelQuality,
+      contentShows: (id) => this.content === 'all' || contentShows(this.content, getCatalogItem(this.liveState.objects.get(id)?.catalogId ?? '')),
       running: () => this.running, requestRender: this.requestRender,
       modelsArrived: () => {
         this.walk.stale();
@@ -262,7 +268,7 @@ export class MapRenderer3D implements ViewSettingsTarget {
       },
     });
     this.motion = new ObjectMotion({
-      drawn: (id) => this.instances.drawn(id), state: () => this.liveState,
+      drawn: (id) => this.instances.drawnInView(id), state: () => this.liveState,
       recastShadows: () => this.recastShadows(),
       rebuildRoads: (offsets) => this.roads.rebuild(offsets),
     });
@@ -545,7 +551,7 @@ export class MapRenderer3D implements ViewSettingsTarget {
       numbersShown: () => this.passive.numbers, gridUniforms: this.gridUniforms,
     });
     this.roads = new RoadSurfaces3D({
-      scene: this.scene, state: () => this.liveState, hiddenLayers: () => this.hiddenLayers,
+      scene: this.scene, state: () => this.liveState, hiddenLayers: () => (this.content === 'terrain' ? EVERY_LAYER : this.hiddenLayers),
       maxAnisotropy: () => this.renderer.capabilities.getMaxAnisotropy(),
       disposed: () => this.disposed, requestRender: this.requestRender,
       rebuildOwed: () => this.objectDirty.mark('roads'),
@@ -597,11 +603,20 @@ export class MapRenderer3D implements ViewSettingsTarget {
     for (const k of dirtyChunksFor(cellsAffectedByLayerToggle(this.liveState, changed), width, height)) {
       this.terrain.dirty.add(k);
     }
-    this.instances.applyLayerToggle(changed, hidden);
+    this.instances.applyVisibility(changed);
     this.roads.rebuild();
     // The arrows are scanned from the meshed map, which a toggle peels anew.
     this.arrows.invalidate();
     this.arrows.flush(this.meshState(), this.hiddenLayers);
+    this.recastShadows();
+    this.requestRender();
+  }
+
+  setContentView(view: ContentView): void {
+    if (view === this.content) return;
+    this.content = view;
+    this.instances.applyVisibility();
+    this.roads.rebuild();
     this.recastShadows();
     this.requestRender();
   }

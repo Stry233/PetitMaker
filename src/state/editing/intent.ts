@@ -10,7 +10,7 @@
  */
 import { activeToolOf, armedItemOf, armedMacroOf, armedPicksOf, holdsSelection, isBrushTool, type EditModeInputs } from './edit-mode';
 import type { ToolType } from './vocabulary';
-import { shownOn, type BlockRef } from '../selection/selection';
+import { shownOn, type BlockRef, type ContentFacts } from '../selection/selection';
 import { explorerUnfolded, type BlueprintStep } from '../slices/blueprint';
 import type { GridState, MacroCoord } from '../../core/model/types';
 import { mapRevisionOf } from '../../core/model/grid-model';
@@ -118,7 +118,7 @@ export interface SurfaceTicket {
 }
 
 /** The facts a map surface's ticket and target are read from. */
-interface SurfaceFacts extends IntentFacts {
+interface SurfaceFacts extends IntentFacts, Pick<ContentFacts, 'contentView'> {
   readonly gridState: GridState | null;
   readonly layerVisibility: Record<number, boolean>;
   readonly contextMenu: { readonly target: BlockRef; readonly opened?: SurfaceTicket } | null;
@@ -205,7 +205,7 @@ export function rearmFields(held: Left, prev: ArmedFacts, next: ArmedFacts): Lef
 }
 
 /** The facts a selection write is admitted against. */
-interface WriteFacts {
+interface WriteFacts extends ContentFacts {
   readonly gridState: GridState | null;
   readonly layerVisibility: Record<number, boolean>;
   readonly pickedCell: MacroCoord | null;

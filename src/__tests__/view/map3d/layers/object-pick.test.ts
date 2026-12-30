@@ -29,7 +29,7 @@ describe('picking objects in 3D', () => {
       sharedMat: new THREE.MeshBasicMaterial(),
       modelMat: new THREE.MeshBasicMaterial(),
       state: () => w.state,
-      hiddenLayers: () => new Set(),
+      hiddenLayers: () => new Set(), contentShows: () => true,
       quality: () => 'full',
       running: () => true,
       requestRender: () => {},

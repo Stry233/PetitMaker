@@ -31,6 +31,8 @@ interface LiveCaptureHost {
   settle(): void;
   /** Runs `capture` with every layer of `state` shown, hidden ones included, and puts them back. */
   withAllLayers<T>(state: GridState, capture: () => T): T;
+  /** Runs `capture` with every object drawn, those the content view leaves out included. */
+  withAllContent<T>(capture: () => T): T;
   /** Repaint pending edits and reveal every culled chunk; returns the re-cull for the live camera. */
   uncull(): () => void;
   flushDirtyChunks(): void;
@@ -157,7 +159,7 @@ export class LiveCapture {
       // show the map as it is.
       this.host.flushDirtyChunks();
       this.host.flushNumbers();
-      return capture();
+      return this.host.withAllContent(capture);
     } catch {
       return null;
     } finally {

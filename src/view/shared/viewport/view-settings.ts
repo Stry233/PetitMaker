@@ -7,6 +7,7 @@
 import { useEffect, type RefObject } from 'react';
 import { useEditorStore, type EditorStore } from '../../../state/store';
 import { layerNumbersDrawn } from '../../../state/map/layer-utils';
+import { contentShown, type ContentView } from '../../../state/map/content-view';
 import { standInShown } from '../../../state/map/map-stand-in';
 import { armingOf } from '../../../state/editing/arming';
 import { toolDeclares } from '../../../tools/pointer/manager';
@@ -37,6 +38,8 @@ export interface ViewSettingsTarget {
   /** The layer panel's visibility per build floor; a hidden floor peels. */
   setLayerVisibility(visibility: Readonly<Record<number, boolean>>): void;
   setPassiveOverlays(overlays: PassiveOverlays): void;
+  /** Draws the ground alone, with its flooring, or everything. */
+  setContentView(view: ContentView): void;
 }
 
 const passiveOverlaysOf = (s: EditorStore): PassiveOverlays =>
@@ -47,6 +50,7 @@ export function applyViewSettings(target: ViewSettingsTarget): void {
   const s = useEditorStore.getState();
   target.setLayerVisibility(s.layerVisibility);
   target.setPassiveOverlays(passiveOverlaysOf(s));
+  target.setContentView(contentShown(s));
 }
 
 /** Gives the view in `targetRef` each settings change. */
@@ -55,6 +59,8 @@ export function useViewSettings(targetRef: RefObject<ViewSettingsTarget | null>)
   const grid = useEditorStore(shownGridOf);
   const numbers = useEditorStore(layerNumbersDrawn);
   const chunks = useEditorStore(chunkBoundsShown);
+  const content = useEditorStore(contentShown);
   useEffect(() => { targetRef.current?.setLayerVisibility(layerVisibility); }, [targetRef, layerVisibility]);
   useEffect(() => { targetRef.current?.setPassiveOverlays({ grid, numbers, chunks }); }, [targetRef, grid, numbers, chunks]);
+  useEffect(() => { targetRef.current?.setContentView(content); }, [targetRef, content]);
 }

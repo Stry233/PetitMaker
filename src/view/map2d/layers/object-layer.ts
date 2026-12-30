@@ -1,3 +1,5 @@
+import { isLandmarkItem } from '../../../core/model/planet/landmarks';
+import type { ContentView } from '../../../state/map/content-view';
 import * as PIXI from 'pixi.js-legacy';
 import { APP_FONT_FAMILY } from '../../../assets/fonts/family';
 import { maxRenderScale } from '../../../platform/device/device-quality';
@@ -150,6 +152,15 @@ export class ObjectLayer {
     this.buckets.setLayerVisibility(visibility);
   }
 
+  setContentView(view: ContentView): void {
+    this.requestRender();
+    this.buckets.setContentView(view);
+  }
+
+  withAllContent<T>(capture: () => T): T {
+    return this.buckets.withAllContent(capture);
+  }
+
   /** Synchronous capture preserves in-flight fades without advancing or cancelling them. */
   withAllLayersVisible<T>(capture: () => T): T {
     return this.buckets.withAllLayersVisible(capture);
@@ -243,8 +254,8 @@ export class ObjectLayer {
       this.objectMap.set(obj.id, wrapper);
       this.drawnFrom.set(obj.id, drawnAs(obj));
       this.drawnRects.set(obj.id, { x: obj.position.x, y: obj.position.y, w: size.w, h: size.h });
-      const tier: Tier | null = isRug(item) ? 'rugs' : gridState && tableUnder(gridState, obj, item) ? 'tops' : null;
-      this.buckets.mount(wrapper, elev, size, { tier, printLayer: print ? coatingLayer(item) : undefined });
+      const tier: Tier | null = this.roads.ids.has(obj.id) ? 'roads' : isRug(item) ? 'rugs' : gridState && tableUnder(gridState, obj, item) ? 'tops' : null;
+      this.buckets.mount(wrapper, elev, size, { tier, printLayer: print ? coatingLayer(item) : undefined, landmark: isLandmarkItem(obj.catalogId) });
       // A deliberately point-placed object plops (squash + dust puff) the instant its wrapper
       // exists. Bulk adds never request a plop.
       if (this.pendingPlop.delete(obj.id)) this.playPlop(obj, item, size);

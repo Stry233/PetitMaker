@@ -43,6 +43,15 @@ export const LayersIcon = ({ layers, size }: { layers: number; size?: number }) 
   ))}</Glyph>
 );
 
+/** The ground, with tiles under it for flooring and a tree on it for everything. */
+export const ContentIcon = ({ view, size }: { view: 'all' | 'floor' | 'terrain'; size?: number }) => (
+  <Glyph size={size}>
+    <path d="M3 17.5 8.5 8l4 6 2-2.5 5.5 6z" />
+    {view !== 'terrain' && <path d="M3.5 21.5h4M10 21.5h4M16.5 21.5h4" />}
+    {view === 'all' && <><circle cx="18" cy="4.8" r="2.6" /><path d="M18 7.4v3" /></>}
+  </Glyph>
+);
+
 /** A question mark: ask what something is, or a question waiting for an answer. */
 export const QuestionIcon = ({ size }: { size?: number }) => (
   <Glyph size={size}><path d="M9 9.2a3 3 0 1 1 4.3 2.7c-.9.45-1.3 1.2-1.3 2.1v.4M12 18.2h.01" /></Glyph>

@@ -31,7 +31,7 @@ function layerOn(state: () => GridState, hidden: ReadonlySet<number> = new Set()
     sharedMat: new THREE.MeshBasicMaterial(),
     modelMat: new THREE.MeshBasicMaterial(),
     state,
-    hiddenLayers: () => hidden,
+    hiddenLayers: () => hidden, contentShows: () => true,
     quality: () => 'full',
     running: () => true,
     requestRender: () => {},
@@ -127,7 +127,7 @@ describe('fences joined in the 3D view', () => {
     const run = [0, 1, 2].map((i) => put(w, at.x + i, at.y));
     const elevation = w.object(run[0]!)!.elevation;
     hidden.add(elevation);
-    layer.applyLayerToggle([elevation], hidden);
+    layer.applyVisibility([elevation]);
     expect(run.map((id) => shapeOf(layer, id))).toEqual(['end', 'straight', 'end']);
     expect(w.remove(run[1]!).ok).toBe(true);
     // Still hidden: re-placed with its new shape, it stays out of sight.
@@ -136,7 +136,7 @@ describe('fences joined in the 3D view', () => {
     group.mesh.getMatrixAt(slot, matrix);
     expect(new THREE.Vector3().setFromMatrixScale(matrix).length()).toBe(0);
     hidden.delete(elevation);
-    layer.applyLayerToggle([elevation], hidden);
+    layer.applyVisibility([elevation]);
     expect([run[0]!, run[2]!].map((id) => shapeOf(layer, id))).toEqual(['lone', 'lone']);
   });
 

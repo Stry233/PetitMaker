@@ -2,6 +2,7 @@
  * Selection helpers. The selection is an ordered array, in the order the user built it;
  * `[]` means nothing is selected.
  */
+import { contentShown, contentShows } from '../map/content-view';
 import { TerrainType, type GridState, type PlacedObject } from '../../core/model/types';
 import { liveMembers, type PlacedGroup } from '../../core/model/placed-group';
 import { catalogLoadValue, getCatalogItem } from '../catalog/catalog';
@@ -37,12 +38,22 @@ function floorOf(state: GridState, ref: BlockRef): number | null {
   return obj ? objectElevation(state, obj) : null;
 }
 
-/** Whether `ref` stands on a shown floor of the live map (`layerVisibility`): what the pointer,
+/** What of the store decides which content the views draw. */
+export type ContentFacts = Parameters<typeof contentShown>[0];
+
+/** Whether `ref` stands on a shown floor of the live map (`layerVisibility`) and is of a kind the views
+ *  draw (`state/map/content-view.ts`): what the pointer,
  *  select-all and every selection write take, since a hidden floor's members are acted on by none. */
-export function shownOn(s: { gridState: GridState | null; layerVisibility: Record<number, boolean> }): (ref: BlockRef) => boolean {
+export function shownOn(s: { gridState: GridState | null; layerVisibility: Record<number, boolean> } & ContentFacts): (ref: BlockRef) => boolean {
   const { gridState: state, layerVisibility: shown } = s;
-  if (!state || !Object.values(shown).includes(false)) return () => true;
-  return (ref) => { const floor = floorOf(state, ref); return floor === null || shown[floor] !== false; };
+  const view = contentShown(s);
+  if (!state || (view === 'all' && !Object.values(shown).includes(false))) return () => true;
+  return (ref) => {
+    const obj = ref.kind === 'object' ? state.objects.get(ref.id) : undefined;
+    if (obj && !contentShows(view, getCatalogItem(obj.catalogId))) return false;
+    const floor = floorOf(state, ref);
+    return floor === null || shown[floor] !== false;
+  };
 }
 
 /** The one member, or null. A plural selection returns null, never an arbitrary member. */

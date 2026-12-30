@@ -10,6 +10,7 @@ import type { StateCreator } from 'zustand';
 import { type GridState, type MacroCoord, type Rotation } from '../../core/model/types';
 import type { Arrangement } from '../selection/clipboard';
 import { shownOn } from '../selection/selection';
+import { contentShown, type ContentView } from '../map/content-view';
 import { DEFAULT_REGION_REQUEST, OBJECT_SPACING, type AutoEdgeCut, type BuildShape, type EraserShape, type ObjectBrush, type RegionRequest, type RegionTool } from '../editing/vocabulary';
 import {
   armedItemOf, armedMacroOf, buildToolOf, modeOpenIn, nextEditMode, withSurfaceTools, REST_INPUTS, TERRAIN_THICKNESS,
@@ -71,6 +72,8 @@ export interface EditSlice {
   terrainThickness: number;
   /** Which build floors are shown; a tool skips a hidden layer rather than refusing it. */
   layerVisibility: Record<number, boolean>;
+  /** How much of the map the views draw (`state/map/content-view.ts:contentShown` widens it by mode). */
+  contentView: ContentView;
   /** The size every brush but the eraser draws at; `brushSizeOf` reads the armed tool's. */
   drawingBrushSize: number;
   eraserBrushSize: number;
@@ -152,6 +155,7 @@ export interface EditSlice {
   /** Sets the mountain stroke's thickness, clamped to `TERRAIN_THICKNESS`. */
   setTerrainThickness: (layers: number) => void;
   setLayerVisibility: (layer: number, visible: boolean) => void;
+  setContentView: (view: ContentView) => void;
   /** Locks or unlocks a build floor on the live map. The map owns its locks (`GridState.lockedLayers`,
    *  which the rules, copies and the save's session read), so a parked map keeps its own. */
   setLayerLocked: (layer: number, locked: boolean) => void;
@@ -233,6 +237,9 @@ export function editModeFields(s: EditModeReads, inputs: EditModeInputs): Partia
   const closesBrushBar = s.objectBrushBar
     && (editMode.mode !== 'object' || (!!armedItemOf(s) && !armedItemOf(next)) || armedMacroOf(next) !== null);
   const foldsExplorer = s.objectExplorer && editMode.mode !== 'object';
+  // Leaving the mode that drew what the content view leaves out drops it from the selection.
+  const selection = rearm?.selection ?? leftOwned?.selection ?? s.selection;
+  const kept = contentShown({ ...s, editMode }) === contentShown(s) ? selection : selection.filter(shownOn({ ...s, editMode }));
   return {
     editMode,
     ...leftOwned,
@@ -241,6 +248,7 @@ export function editModeFields(s: EditModeReads, inputs: EditModeInputs): Partia
     ...(armedChanged ? { placementRotation: 0 } : null),
     ...(leftRegion ? { selectingRegion: false, regionSelectionOwner: null, regionUndoLane: [], regionRedoLane: [], ...asideAgentLane(s) } : null),
     ...rearm,
+    ...(kept.length < selection.length ? { selection: kept } : null),
     ...(closesBrushBar ? { objectBrushBar: false } : null),
     ...(foldsExplorer ? { objectExplorer: false } : null),
   };
@@ -341,6 +349,7 @@ export const createEditSlice: StateCreator<EditSlice & Pick<AnnotationsSlice, 'a
   displayLayer: null,
   terrainThickness: TERRAIN_THICKNESS.min,
   layerVisibility: {},
+  contentView: 'all',
   drawingBrushSize: 1,
   eraserBrushSize: 1,
   armingEpoch: 0,
@@ -402,9 +411,13 @@ export const createEditSlice: StateCreator<EditSlice & Pick<AnnotationsSlice, 'a
   setTerrainThickness: (layers) => set({ terrainThickness: Math.max(TERRAIN_THICKNESS.min, Math.min(TERRAIN_THICKNESS.max, Math.round(layers))) }),
   // Hiding a floor drops the selected members on it; the menu over one closes on its
   // own watch (`editing/intent.ts:staleSurfaceFields`).
+  setContentView: (contentView) => set((s) => {
+    const kept = s.selection.filter(shownOn({ ...s, contentView }));
+    return kept.length === s.selection.length ? { contentView } : { contentView, selection: kept };
+  }),
   setLayerVisibility: (layer, visible) => set((s) => {
     const layerVisibility = { ...s.layerVisibility, [layer]: visible };
-    const kept = visible ? s.selection : s.selection.filter(shownOn({ gridState: s.gridState, layerVisibility }));
+    const kept = visible ? s.selection : s.selection.filter(shownOn({ ...s, layerVisibility }));
     return kept.length === s.selection.length ? { layerVisibility } : { layerVisibility, selection: kept };
   }),
   setLayerLocked: (layer, locked) => {

@@ -29,6 +29,7 @@ import { holdAnisotropyCeiling } from './anisotropy-ceiling';
 import { mapPictureFrame } from '../capture/thumbnail';
 import { captureDetachedState, type DetachedCaptureOptions } from '../capture/detached-capture';
 import type { MapCaptureOptions } from '../../map-capture';
+import type { ContentView } from '../../../state/map/content-view';
 import type { PassiveOverlays, ViewSettingsTarget } from '../../shared/viewport/view-settings';
 import { Viewport } from '../camera/viewport';
 import { type CameraTweenHandle } from '../camera/tween';
@@ -471,6 +472,10 @@ export class MapRenderer implements ViewSettingsTarget {
     this.numbers.layersChanged();
   }
 
+  setContentView(view: ContentView): void {
+    this.objectLayer.setContentView(view);
+  }
+
   /** The notes layer's drawn extent (`AnnotationLayer.inkExtent`), its fades settled first. */
   annotationExtent(): ReturnType<AnnotationLayer['inkExtent']> {
     this.annotationLayer.settleFades();
@@ -612,6 +617,7 @@ export class MapRenderer implements ViewSettingsTarget {
       settle: () => this.arrival.land(),
       withAllLayers: (state, capture) =>
         this.terrainLayer.withAllLayersVisible(state, () => this.objectLayer.withAllLayersVisible(capture)),
+      withAllContent: (capture) => this.objectLayer.withAllContent(capture),
       uncull: () => this.uncullForCapture(),
       flushDirtyChunks: () => this.flushDirtyChunks(),
       flushNumbers: () => this.numbers.buildAll(),

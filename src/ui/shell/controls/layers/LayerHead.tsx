@@ -1,20 +1,20 @@
 /**
- * The layer panel's head, standing outside the scrolling floors: the layer numbers switch at the
- * left (a fact about the map) and the size arrows at the right (the way back walks toward the edge
- * the plate hangs from). The head and its pills take layout projection so the plate's resize moves
- * rather than squashes them.
+ * The layer panel's head, standing outside the scrolling floors: the content switch and the layer
+ * numbers switch at the left (facts about the map) and the size arrows at the right (the way back
+ * walks toward the edge the plate hangs from). The head and its pills take layout projection so the
+ * plate's resize moves rather than squashes them.
  */
-import { useLayoutEffect, useRef, useState } from 'react';
+import type { ReactNode } from 'react';
 import { motion } from 'framer-motion';
 import { useT } from '../../../../i18n/context';
 import { useEditorStore } from '../../../../state/store';
+import { CONTENT_VIEWS } from '../../../../state/map/content-view';
 import { useTransition } from '../../../design/motion/use-motion';
 import { btnReset, cursors, radii, UNAVAILABLE } from '../../../design/styles';
 import { ACTIVE, INK, INSET, PLATE_INK } from '../../../design/tokens';
 import { ActionButton } from '../../../primitives/controls/ActionButton';
 import { useNameReveal } from '../../../primitives/callout/use-name-reveal';
-import { useReveal } from '../../../primitives/callout/use-reveal';
-import { ChevronLeftIcon, ChevronRightIcon } from '../../../primitives/marks/line-glyphs';
+import { ChevronLeftIcon, ChevronRightIcon, ContentIcon } from '../../../primitives/marks/line-glyphs';
 import { stepLayerMode, type LayerMode } from '../../frame';
 import { roleSize } from '../../../design/text-weight';
 import { useFrameReadableWeight, useFrameZoom, useZoomedLayoutTransform } from '../../use-frame-zoom';
@@ -23,6 +23,18 @@ import { useTouchMode } from '../../../design/input-mode';
 import { TouchReach } from '../../../primitives/controls/TouchReach';
 import { useRunCommand } from '../../use-shell-commands';
 
+/** The press area round a head control, drawn larger than it: up to the plate's edge above, the floors
+ *  below and halfway to its neighbour. A finger takes `TouchReach`. */
+function HeadReach({ dir }: { dir?: -1 | 1 }) {
+  const zoom = useFrameZoom();
+  const touch = useTouchMode();
+  const side = PANEL.arrowGap / 2;
+  if (!touch) return <span aria-hidden style={{ position: 'absolute', inset: `${-PANEL.pad}px ${-side}px ${-PANEL.headGap}px` }} />;
+  // The arrows touch, so each grows away from the other.
+  return dir === undefined ? <TouchReach zoom={zoom} />
+    : <TouchReach h={headDepth(touch)} zoom={zoom} sides={dir > 0 ? { right: false } : { left: false }} />;
+}
+
 /**
  * One step of the size ladder. The plate grows leftward into the map, so the arrow pointing left
  * opens it and the one pointing right, which wears the count's yellow, puts it away; a spent arrow
@@ -30,13 +42,11 @@ import { useRunCommand } from '../../use-shell-commands';
  */
 function SizeArrow({ dir, mode, onMode }: { dir: -1 | 1; mode: LayerMode; onMode: (mode: LayerMode) => void }) {
   const t = useT();
-  const zoom = useFrameZoom();
   const next = stepLayerMode(mode, dir);
   const spent = next === mode;
   const label = t(dir < 0 ? 'a11y.layer_smaller' : 'a11y.layer_bigger');
   const name = useNameReveal(label);
-  const touch = useTouchMode();
-  const { headPadX, headPadY, headGlyph } = headOf(touch);
+  const { headPadX, headPadY, headGlyph } = headOf(useTouchMode());
   return (
     <ActionButton
       interaction="tile"
@@ -56,102 +66,72 @@ function SizeArrow({ dir, mode, onMode }: { dir: -1 | 1; mode: LayerMode; onMode
       }}
     >
       {dir < 0 ? <ChevronRightIcon size={headGlyph} /> : <ChevronLeftIcon size={headGlyph} />}
-      {/* The pair touch, so each grows away from the other. */}
-      <TouchReach h={headDepth(touch)} zoom={zoom} sides={dir > 0 ? { right: false } : { left: false }} />
+      <HeadReach dir={dir} />
       {name.bubble}
     </ActionButton>
   );
 }
 
-/**
- * The layer numbers switch; its name opens rightward when reached for (`useReveal`), into the row's
- * free space, without moving the arrows. In touch mode, where nothing hovers, the name stands beside
- * the mark at all times and the switch is as wide as both.
- */
-function NumbersToggle({ mode }: { mode: LayerMode }) {
-  const t = useT();
+/** One switch at the head's left. Its name is its hover title (`useNameReveal`), so nothing opens over
+ *  the arrows beside it; `named` keeps the name beside the mark in touch mode, where nothing hovers. */
+function HeadSwitch({ mode, label, testId, on, named = false, children, ...press }: {
+  mode: LayerMode; label: string; testId: string; on: boolean; named?: boolean; children: ReactNode; 'aria-pressed'?: boolean; onClick: () => void;
+}) {
   const fw = useFrameReadableWeight();
   const zoomed = useZoomedLayoutTransform();
-  const reachName = useTransition('rail.name.reach');
-  const showLayerNumbers = useEditorStore((s) => s.showLayerNumbers);
-  const run = useRunCommand();
-  const buttonRef = useRef<HTMLButtonElement>(null);
-  const nameRef = useRef<HTMLSpanElement>(null);
-  const { shown: reached, bind: reach } = useReveal();
-  const zoom = useFrameZoom();
-  const [numbers, setNumbers] = useState({ box: 0, name: 0 });
-  const label = t('a11y.toggle_layer_numbers');
-  const markWeight = fw(900, roleSize('small'));
-  const nameWeight = fw(800, roleSize('label'));
+  const name = useNameReveal(label);
   const touch = useTouchMode();
   const { headPadX, headPadY, headGlyph } = headOf(touch);
-  // Measured again whenever what sizes the mark or the name changes, and at each reach, which shows the
-  // name at the width it has then (a web font can land after the first reading).
-  useLayoutEffect(() => {
-    const box = buttonRef.current?.offsetWidth ?? 0;
-    const name = nameRef.current?.scrollWidth ?? 0;
-    // Under a fractional ancestor zoom (a Help figure shrunk to its column) a reading can step a px
-    // back and forth between renders; a px either way is the same reading, so the loop settles.
-    setNumbers((was) => (Math.abs(was.box - box) <= 1 && Math.abs(was.name - name) <= 1 ? was : { box, name }));
-  }, [label, markWeight, nameWeight, showLayerNumbers, mode, zoom, reached]);
-  const frame = {
-    ...btnReset, position: 'relative', display: 'flex', alignItems: 'center', justifyContent: 'center',
-    padding: `${headPadY}px ${headPadX}px`, borderRadius: radii.pill, minWidth: headGlyph,
-    fontSize: roleSize('small'), fontWeight: markWeight, color: showLayerNumbers ? INK : PLATE_INK,
-    lineHeight: 1, height: roleSize('head'), boxSizing: 'content-box', transformOrigin: 'left center', cursor: cursors.clickable,
-  } as const;
-  if (touch) {
-    return (
-      <ActionButton
-        interaction="tap"
-        layout="position"
-        layoutDependency={mode}
-        transformTemplate={zoomed}
-        aria-label={label}
-        aria-pressed={showLayerNumbers}
-        data-testid="shell-layer-numbers"
-        onClick={() => run('overlay.numbers')}
-        style={{ ...frame, gap: PANEL.headNameGap, background: showLayerNumbers ? ACTIVE : INSET }}
-      >
-        <span aria-hidden style={{ minWidth: headGlyph, textAlign: 'center' }}>#</span>
-        <span aria-hidden data-testid="shell-layer-numbers-name" style={{ whiteSpace: 'nowrap', fontSize: roleSize('label'), fontWeight: nameWeight }}>{label}</span>
-        <TouchReach zoom={zoom} />
-      </ActionButton>
-    );
-  }
+  const worded = named && touch;
   return (
     <ActionButton
-      ref={buttonRef}
       interaction="tap"
       layout="position"
       layoutDependency={mode}
       transformTemplate={zoomed}
+      {...(worded ? {} : name.bind)}
+      {...press}
       aria-label={label}
-      aria-pressed={showLayerNumbers}
-      data-testid="shell-layer-numbers"
-      onClick={() => run('overlay.numbers')}
-      {...reach}
-      style={frame}
+      data-testid={testId}
+      style={{
+        ...btnReset, position: 'relative', display: 'flex', alignItems: 'center', justifyContent: 'center',
+        padding: `${headPadY}px ${headPadX}px`, borderRadius: radii.pill, minWidth: worded ? 0 : headGlyph, flex: worded ? '0 1 auto' : 'none', cursor: cursors.clickable,
+        fontSize: roleSize('small'), fontWeight: fw(900, roleSize('small')),
+        background: on ? ACTIVE : INSET, color: on ? INK : PLATE_INK,
+        gap: PANEL.headNameGap, lineHeight: 1, height: roleSize('head'), boxSizing: 'content-box',
+      }}
     >
-      {/* The mark in flow sizes the button; the one seen rides the plate over it. */}
-      <span style={{ visibility: 'hidden' }}>#</span>
-      <motion.span
-        aria-hidden
-        initial={false}
-        animate={{ width: numbers.box + (reached ? numbers.name + PANEL.headPadX : 0) }}
-        transition={reachName}
-        style={{
-          position: 'absolute', left: 0, top: 0, height: '100%', borderRadius: radii.pill,
-          background: showLayerNumbers ? ACTIVE : INSET, display: 'flex', alignItems: 'center', overflow: 'hidden',
-        }}
-      >
-        <span style={{ width: numbers.box, flex: 'none', textAlign: 'center' }}>#</span>
-        <span ref={nameRef} style={{ flex: 'none', whiteSpace: 'nowrap', fontSize: roleSize('label'), fontWeight: nameWeight, paddingRight: PANEL.headPadX }}>
-          {label}
-        </span>
-      </motion.span>
-      <TouchReach zoom={zoom} />
+      {children}
+      {worded && <span aria-hidden data-testid={`${testId}-name`} style={{ minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', lineHeight: 1.4, fontSize: roleSize('label'), fontWeight: fw(800, roleSize('label')) }}>{label}</span>}
+      <HeadReach />
+      {!worded && name.bubble}
     </ActionButton>
+  );
+}
+
+function NumbersToggle({ mode }: { mode: LayerMode }) {
+  const t = useT();
+  const on = useEditorStore((s) => s.showLayerNumbers);
+  const run = useRunCommand();
+  return (
+    <HeadSwitch mode={mode} label={t('a11y.toggle_layer_numbers')} testId="shell-layer-numbers" on={on} named aria-pressed={on} onClick={() => run('overlay.numbers')}>
+      <span aria-hidden style={{ flex: 'none', minWidth: headOf(useTouchMode()).headGlyph, textAlign: 'center' }}>#</span>
+    </HeadSwitch>
+  );
+}
+
+const CONTENT_NAMES = { all: 'a11y.content_all', floor: 'a11y.content_floor', terrain: 'a11y.content_terrain' } as const;
+
+/** How much of the map is drawn; each press takes the next view, from everything down to the bare ground. */
+function ContentToggle({ mode }: { mode: LayerMode }) {
+  const t = useT();
+  const view = useEditorStore((s) => s.contentView);
+  const setView = useEditorStore((s) => s.setContentView);
+  const next = CONTENT_VIEWS[(CONTENT_VIEWS.indexOf(view) + 1) % CONTENT_VIEWS.length]!;
+  return (
+    <HeadSwitch mode={mode} label={t(CONTENT_NAMES[view])} testId="shell-layer-content" on={view !== 'all'} onClick={() => setView(next)}>
+      <ContentIcon view={view} size={headOf(useTouchMode()).headGlyph} />
+    </HeadSwitch>
   );
 }
 
@@ -175,13 +155,17 @@ export function LayerHead({ mode, onMode }: { mode: LayerMode; onMode: (mode: La
         height: headDepth(touch), boxSizing: 'content-box',
       }}
     >
-      <NumbersToggle mode={mode} />
+      {/* A long name gives way on a narrow window, so the arrows keep their places. */}
+      <div style={{ display: 'flex', alignItems: 'center', gap: PANEL.arrowGap, minWidth: 0 }}>
+        <ContentToggle mode={mode} />
+        <NumbersToggle mode={mode} />
+      </div>
       <motion.div
         layout="position"
         layoutDependency={mode}
         transition={resize}
         transformTemplate={zoomed}
-        style={{ display: 'flex', alignItems: 'center', gap: PANEL.arrowGap }}
+        style={{ flex: 'none', display: 'flex', alignItems: 'center', gap: PANEL.arrowGap }}
       >
         <SizeArrow dir={1} mode={mode} onMode={onMode} />
         <SizeArrow dir={-1} mode={mode} onMode={onMode} />
