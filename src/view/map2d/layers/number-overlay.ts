@@ -1,164 +1,157 @@
 import * as PIXI from 'pixi.js-legacy';
-import { TILE_SIZE, TERRAIN_GRID_OFFSET_PX } from '../geometry/world';
-import { chunkKey } from '../../../core/grid/rect';
-import { bucketOf, bucketCounts } from '../../../core/grid/buckets';
-import type { GridState, MacroCoord } from '../../../core/model/types';
-import { CHUNK_PX, chunkVisible, type CullRect } from '../geometry/chunk-cull';
-import { chunkNumberCells, setNumberLabelStyle, drawNumberLabel, NUMERAL_LOOK } from '../../shared/terrain/number-cells';
+import { onFontsSettled } from '../../../assets/fonts/settled';
+import type { GridState } from '../../../core/model/types';
+import { isWaterSurface, limitSides, planNumbers, surfaceAt, surfaceLayer, type NumbersPlan } from '../../shared/terrain/number-cells';
+import { LAYER_TINTS, TINT_ALPHA } from '../../shared/terrain/number-look';
+import { paintNumberAtlas } from '../../shared/terrain/number-atlas';
+import { numberMarks, quadIndices, type NumberMarks } from '../../shared/terrain/number-marks';
+import { TERRAIN_GRID_OFFSET_PX, TILE_SIZE } from '../geometry/world';
 
-/** One chunk's raster: a reusable canvas + its texture/sprite, repainted in place. */
-interface NumberChunk {
-  cx: number;
-  cy: number;
-  canvas: HTMLCanvasElement;
-  texture: PIXI.Texture;
-  sprite: PIXI.Sprite;
-  dirty: boolean;
+/** Below this zoom the edge lengths hide and the limit's dashes are one line. */
+const MIN_EDGE_ZOOM = 0.28;
+
+/** Quads in one mesh, whose corners a 16-bit index still reaches: WebGL1 need not have a wider one. */
+const MESH_QUADS = 0x10000 / 4;
+
+const RGB = LAYER_TINTS.map((hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)) as [number, number, number]);
+
+/** What the numbers are drawn with once they were first shown: the tints, one pixel a cell, and the marks over them. */
+interface Shown {
+  tints: HTMLCanvasElement;
+  tintSprite: PIXI.Sprite;
+  atlas: PIXI.Texture;
+  /** The digits' steps in the face `atlas` holds. */
+  advance: readonly number[];
+  marks: PIXI.Mesh<PIXI.MeshMaterial>[] | null;
+  stopFonts: () => void;
 }
 
-
-// Numbers are ~14px in world space, so on screen they're ~14*zoom px — below this zoom they'd be an
-// illegible blur and pure overhead, so both the terrain number raster and the per-object elevation
-// labels (object-layer) hide below it. The single source for that threshold so the two stay in sync.
-export const MIN_NUMBER_ZOOM = 0.3;
-
 /**
- * The layer-number overlay as per-chunk canvas rasters, mirroring the terrain
- * and object layers' chunk architecture:
- * - an edit repaints (and re-uploads) only the chunks it touched, never a
- *   full-map canvas;
- * - chunks build lazily as the camera reaches them, so toggling numbers on
- *   costs the visible chunks, not the whole map;
- * - each raster is CHUNK_PX square, so no map size can exceed the GPU texture
- *   limit (numbers stay full resolution on any map).
- * The owning TerrainLayer delegates to this and exposes {@link container}.
+ * The layer numbers over the 2D terrain: a picture of the tints with one pixel for each cell, and every
+ * mark of the map as a mesh or a few over the shared number atlas. Both are small enough to be made whole again
+ * after an edit, in the frame that draws it. The owning TerrainLayer delegates to this and exposes
+ * {@link container}.
  */
 export class NumberOverlay {
   public readonly container = new PIXI.Container();
 
-  private chunks = new Map<string, NumberChunk>();
   private numbersVisible = false;
-  private allDirty = true;
-  private dirtyChunks = new Set<string>();
-  private lastCull: CullRect | null = null;
-
-  private numberZoom = 1;
+  private shown: Shown | null = null;
+  /** What the map's numbers are, and the hidden layers they leave out. */
+  private plan: { numbers: NumbersPlan; limits: ReturnType<typeof limitSides>; hidden: string } | null = null;
+  private far = false;
 
   /** @param requestRender opens the owning renderer's render window. */
-  constructor(private readonly requestRender: () => void) {}
+  constructor(private readonly requestRender: () => void) {
+    this.container.position.set(TERRAIN_GRID_OFFSET_PX.x, TERRAIN_GRID_OFFSET_PX.y);
+    this.container.scale.set(TILE_SIZE);
+    this.container.visible = false;
+  }
 
   setShowNumbers(show: boolean): void {
-    this.numbersVisible = show;
+    this.numbersVisible = this.container.visible = show;
   }
 
   isShowingNumbers(): boolean {
     return this.numbersVisible;
   }
 
+  /** Crossing `MIN_EDGE_ZOOM` lays the marks anew; the plan stands. */
   setNumberZoom(zoom: number): void {
-    this.numberZoom = zoom;
+    const far = zoom < MIN_EDGE_ZOOM;
+    if (far === this.far) return;
+    this.far = far;
+    this.dropMarks();
   }
 
   markNumbersDirty(): void {
-    this.allDirty = true;
+    this.plan = null;
   }
 
-  /** Mark only the chunks these cells live in — the per-edit path, so a brush
-   *  stroke repaints one or two 16-cell chunks instead of the whole map. */
-  markCellsDirty(cells: MacroCoord[]): void {
-    for (const { x, y } of cells) {
-      const c = bucketOf(x, y);
-      this.dirtyChunks.add(chunkKey(c.cx, c.cy));
+  /** Brings the drawing up to the map, where anything changed since it was made. */
+  drawNumbers(state: GridState, hiddenLayers: ReadonlySet<number>): void {
+    if (!this.numbersVisible) return;
+    // A capture shows every layer for its own picture and hides them again.
+    const hidden = [...hiddenLayers].join();
+    if (this.plan?.hidden !== hidden) this.plan = null;
+    if (this.plan && this.shown?.marks) return;
+    const shown = this.shown ??= this.build();
+    if (!this.plan) {
+      this.plan = { numbers: planNumbers(state, hiddenLayers), limits: limitSides(state), hidden };
+      this.paintTints(shown, this.plan.numbers);
+      this.dropMarks();
     }
+    const marks = numberMarks(this.plan.numbers, this.plan.limits, shown, this.far);
+    shown.marks = [];
+    for (let from = 0; from < marks.count; from += MESH_QUADS) shown.marks.push(this.mesh(marks, from, shown.atlas));
   }
 
-  /**
-   * Build/refresh the rasters. `cull` bounds the work to the visible chunks
-   * ('all' forces every chunk — captures need the whole map; undefined reuses
-   * the last camera rect). Returns true when sprites were (re)built, so the
-   * caller re-mounts the container.
-   */
-  drawNumbers(state: GridState, hiddenLayers: Set<number>, cull?: CullRect | 'all'): boolean {
-    this.requestRender();
-    // Hidden — toggled off, or zoomed out far enough that numbers are illegible
-    // clutter. Free everything so a zoomed-out (or editing) map pays nothing.
-    if (!this.numbersVisible || this.numberZoom < MIN_NUMBER_ZOOM) {
-      if (this.chunks.size > 0) {
-        for (const ch of this.chunks.values()) ch.texture.destroy(true);
-        this.chunks.clear();
-        this.container.removeChildren();
-      }
-      this.allDirty = true;
-      this.dirtyChunks.clear();
-      return false;
-    }
-
-    const rect = cull === 'all' ? null : cull ?? this.lastCull;
-    if (cull && cull !== 'all') this.lastCull = cull;
-
-    const { width, height } = state.template;
-    if (width === 0 || height === 0) return false;
-    const { cols: chunksX, rows: chunksY } = bucketCounts(width, height);
-
-    let changed = false;
-    for (let cy = 0; cy < chunksY; cy++) {
-      for (let cx = 0; cx < chunksX; cx++) {
-        const key = chunkKey(cx, cy);
-        const existing = this.chunks.get(key);
-        if (existing && (this.allDirty || this.dirtyChunks.has(key))) existing.dirty = true;
-
-        const inView = !rect || chunkVisible(cx, cy, rect);
-        if (existing) existing.sprite.visible = inView;
-        if (!inView) continue; // off-screen: stays lazily dirty/missing until scrolled to
-
-        if (!existing) {
-          this.chunks.set(key, this.buildChunk(state, cx, cy, hiddenLayers));
-          changed = true;
-        } else if (existing.dirty) {
-          this.paintChunk(existing, state, hiddenLayers);
-          existing.dirty = false;
-        }
-      }
-    }
-    this.allDirty = false;
-    // Off-screen dirt persists on the chunk entries themselves; the set is consumed.
-    for (const key of this.dirtyChunks) {
-      const ch = this.chunks.get(key);
-      if (ch) ch.dirty = ch.dirty || !ch.sprite.visible;
-    }
-    this.dirtyChunks.clear();
-    return changed;
+  /** The quads of `marks` from `from` on, as many as one mesh takes. */
+  private mesh({ corners, uvs, count }: NumberMarks, from: number, atlas: PIXI.Texture): PIXI.Mesh<PIXI.MeshMaterial> {
+    const to = Math.min(count, from + MESH_QUADS);
+    const buffers = [corners.subarray(8 * from, 8 * to), uvs.subarray(8 * from, 8 * to), quadIndices(to - from)];
+    return this.container.addChild(new PIXI.Mesh(new PIXI.MeshGeometry(...(buffers as unknown as PIXI.IArrayBuffer[])), new PIXI.MeshMaterial(atlas)));
   }
 
-  private buildChunk(state: GridState, cx: number, cy: number, hiddenLayers: Set<number>): NumberChunk {
-    const canvas = document.createElement('canvas');
-    canvas.width = CHUNK_PX;
-    canvas.height = CHUNK_PX;
-    const texture = PIXI.Texture.from(canvas);
-    const sprite = new PIXI.Sprite(texture);
-    sprite.x = cx * CHUNK_PX + TERRAIN_GRID_OFFSET_PX.x;
-    sprite.y = cy * CHUNK_PX + TERRAIN_GRID_OFFSET_PX.y;
-    const chunk: NumberChunk = { cx, cy, canvas, texture, sprite, dirty: false };
-    this.paintChunk(chunk, state, hiddenLayers);
-    this.container.addChild(sprite);
-    return chunk;
+  private build(): Shown {
+    const { canvas, advance } = paintNumberAtlas();
+    const atlas = PIXI.Texture.from(canvas, { mipmap: PIXI.MIPMAP_MODES.ON });
+    const tints = document.createElement('canvas');
+    const tintSprite = new PIXI.Sprite(PIXI.Texture.from(tints, { scaleMode: PIXI.SCALE_MODES.NEAREST, mipmap: PIXI.MIPMAP_MODES.OFF }));
+    tintSprite.alpha = TINT_ALPHA;
+    this.container.addChild(tintSprite);
+    // The digits are painted in the face the browser has at that moment.
+    const stopFonts = onFontsSettled(() => {
+      if (!this.shown) return;
+      const repainted = paintNumberAtlas();
+      canvas.getContext('2d')?.clearRect(0, 0, canvas.width, canvas.height);
+      canvas.getContext('2d')?.drawImage(repainted.canvas, 0, 0);
+      atlas.baseTexture.update();
+      this.shown.advance = repainted.advance;
+      this.dropMarks();
+      this.requestRender();
+    });
+    return { tints, tintSprite, atlas, advance, marks: null, stopFonts };
   }
 
-  /** Repaint one chunk's canvas in place and re-upload just its texture. */
-  private paintChunk(chunk: NumberChunk, state: GridState, hiddenLayers: Set<number>): void {
-    const ctx2d = chunk.canvas.getContext('2d');
-    if (!ctx2d) return;
-    ctx2d.clearRect(0, 0, CHUNK_PX, CHUNK_PX);
-    setNumberLabelStyle(ctx2d);
-    // The sprite sits at the chunk's terrain-grid origin, so cell
-    // (x, y) paints at its offset within the chunk in terrain-shifted coords.
-    const ox = chunk.cx * CHUNK_PX + TERRAIN_GRID_OFFSET_PX.x;
-    const oy = chunk.cy * CHUNK_PX + TERRAIN_GRID_OFFSET_PX.y;
-    for (const { x, y, label } of chunkNumberCells(state, chunk.cx, chunk.cy, hiddenLayers)) {
-      const bx = x * TILE_SIZE + TERRAIN_GRID_OFFSET_PX.x + NUMERAL_LOOK.inset - ox;
-      const by = y * TILE_SIZE + TERRAIN_GRID_OFFSET_PX.y + TILE_SIZE - NUMERAL_LOOK.inset - oy;
-      drawNumberLabel(ctx2d, label, bx, by);
+  /** One pixel for each cell of raised land in its layer's colour; water keeps its own. */
+  private paintTints({ tints, tintSprite }: Shown, { field }: NumbersPlan): void {
+    const { width, height } = field;
+    if (tints.width !== width || tints.height !== height) {
+      tints.width = width;
+      tints.height = height;
+      tintSprite.texture.baseTexture.setRealSize(width, height);
     }
-    chunk.texture.baseTexture.update();
+    const ctx = tints.getContext('2d');
+    if (!ctx) return;
+    const image = ctx.createImageData(width, height);
+    for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) {
+      const surface = surfaceAt(field, x, y), layer = surfaceLayer(surface);
+      if (layer < 1 || isWaterSurface(surface)) continue;
+      image.data.set(RGB[Math.min(layer, RGB.length) - 1]!, 4 * (y * width + x));
+      image.data[4 * (y * width + x) + 3] = 255;
+    }
+    ctx.putImageData(image, 0, 0);
+    tintSprite.texture.baseTexture.update();
+  }
+
+  private dropMarks(): void {
+    if (!this.shown?.marks) return;
+    for (const mesh of this.shown.marks) {
+      mesh.geometry.dispose();
+      mesh.destroy();
+    }
+    this.shown.marks = null;
+  }
+
+  /** Gives everything back; the next frame that shows the numbers makes it again. */
+  dispose(): void {
+    this.plan = null;
+    if (!this.shown) return;
+    this.dropMarks();
+    this.shown.stopFonts();
+    this.shown.tintSprite.destroy({ texture: true, baseTexture: true });
+    this.shown.atlas.destroy(true);
+    this.shown = null;
   }
 }

@@ -7,10 +7,7 @@ import { getIconTexture } from './icon-texture';
 import { poseSprite } from './sprite-fit';
 import { objectSpritePose } from './object-sprite';
 import { hexStringToNumber, lerpColor } from '../../../core/base/color';
-import { rampDropLayers } from '../../../core/model/catalog/traits';
 import { rampOrientation } from '../../../core/domain/terrain/ramp-span';
-import { numeralText } from './numeral-text';
-import { layerNumeral } from '../../../i18n/terms/layer-name';
 
 const RAMP_ARROWS: Record<number, string> = { 0: '↑', 90: '←', 180: '↓', 270: '→' };
 
@@ -20,16 +17,9 @@ const RAMP_DEFAULT_COLOR = 0xb0b0a8;
 export function drawRamp(
   wrapper: PIXI.Container, obj: PlacedObject,
   item: CatalogEntry, size: { w: number; h: number },
-  opts: {
-    showNumbers: boolean;
-    /** Opens the render window of the renderer the wrapper lives on. */
-    requestRender: () => void;
-  },
+  /** Opens the render window of the renderer the wrapper lives on. */
+  requestRender: () => void,
 ): void {
-  const { showNumbers, requestRender } = opts;
-  const layers = rampDropLayers(item);
-  const highElev = obj.elevation;
-  const lowElev = highElev - layers;
   // The hue comes from the catalog item; the high→low brightness shows the slope direction
   // (darker at the high end, lighter at the low end).
   const base = item.footprintColor ? hexStringToNumber(item.footprintColor) : RAMP_DEFAULT_COLOR;
@@ -58,8 +48,7 @@ export function drawRamp(
   wrapper.addChild(g);
 
   // Per-type sprite: a small icon badge carrying the ramp's type and, turned and mirrored as
-  // `object-sprite.ts:rampIconTurn` says, the way it climbs. The gradient and the elevation numbers
-  // still carry the layers.
+  // `object-sprite.ts:rampIconTurn` says, the way it climbs.
   const fw = size.w * TILE_SIZE, fh = size.h * TILE_SIZE;
   const pose = objectSpritePose(obj, item, size);
   if (pose?.art.kind === 'icon') {
@@ -82,14 +71,4 @@ export function drawRamp(
   arrowLabel.x = fw / 2;
   arrowLabel.y = fh / 2;
   wrapper.addChild(arrowLabel);
-
-  // Each number stands in the bottom-left corner of its end's first cell.
-  const [high, low] = spanAxis === 'y'
-    ? [highAtStart ? 0 : size.h - 1, highAtStart ? size.h - 1 : 0].map((row) => ({ left: 0, bottom: (row + 1) * TILE_SIZE }))
-    : [highAtStart ? 0 : size.w - 1, highAtStart ? size.w - 1 : 0].map((col) => ({ left: col * TILE_SIZE, bottom: size.h * TILE_SIZE }));
-  for (const [elev, at] of [[highElev, high!], [lowElev, low!]] as const) {
-    const label = numeralText(layerNumeral(elev), at.left, at.bottom);
-    label.visible = showNumbers;
-    wrapper.addChild(label);
-  }
 }

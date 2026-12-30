@@ -28,7 +28,6 @@ import { materialTexture } from '../draw/road-surface';
 import { animateSquash, animateRotation, animateGroupRotation, animateRemove } from './object-animations';
 import type { GroupRotation } from '../../../tools/pointer/runtime';
 import { OBJECT_CHILD } from '../draw/object-children';
-import { ObjectLabels } from './object-labels';
 import { settleAtOnce, type PlayBeat } from '../../shared/viewport/frame-loop';
 
 // Backing tint for an object with no sprite/color of its own — the shared fallback from
@@ -90,12 +89,6 @@ export class ObjectLayer {
   /** The icon sprites, whose textures follow the zoom. */
   private readonly lod = new IconLod();
   private pendingPlop = new Set<string>();
-  /** The elevation labels, built lazily for the wrappers on screen. */
-  private readonly labels = new ObjectLabels({
-    wrappers: () => this.objectMap.values(),
-    onScreen: () => this.buckets.onScreen(),
-    requestRender: () => this.requestRender(),
-  });
 
   /** The road surfaces this layer's road tiles draw as. */
   private readonly roads = new RoadSurfaces({
@@ -131,18 +124,6 @@ export class ObjectLayer {
   /** Toggle chunk visibility against the camera rect (called per viewport change). */
   cull(rect: CullRect): void {
     this.buckets.cull(rect);
-    // Newly visible chunks may hold objects whose labels were deferred.
-    this.labels.cullChanged();
-  }
-
-  setShowNumbers(show: boolean): void {
-    this.labels.setShown(show);
-  }
-
-  /** Gate the elevation labels by zoom, exactly like the terrain number raster. Called per viewport
-   *  change from MapRenderer. */
-  setNumberZoom(zoom: number): void {
-    this.labels.setZoom(zoom);
   }
 
   setLayerVisibility(visibility: Record<number, boolean>): void {
@@ -232,11 +213,8 @@ export class ObjectLayer {
       const wrapper = new PIXI.Container();
       wrapper.name = obj.id;
       if (print) this.drawPrint(wrapper, obj, item, size);
-      else if (isRamp(item) && item) drawRamp(wrapper, obj, item, size, { showNumbers: this.labels.visible(), requestRender: this.requestRender });
-      else {
-        this.drawBody(wrapper, obj, item, size);
-        this.labels.record(wrapper, obj.id, elev, size.h);
-      }
+      else if (isRamp(item) && item) drawRamp(wrapper, obj, item, size, this.requestRender);
+      else this.drawBody(wrapper, obj, item, size);
       wrapper.x = obj.position.x * TILE_SIZE;
       wrapper.y = obj.position.y * TILE_SIZE;
 
@@ -357,7 +335,6 @@ export class ObjectLayer {
       }
       this.drawnFrom.delete(id);
       this.drawnRects.delete(id);
-      this.labels.forget(id);
       // O(1) by key: removal must never cost a walk over every sprite on the map,
       // since a trim stroke removes and re-adds coatings several times per dab.
       this.lod.forget(id);

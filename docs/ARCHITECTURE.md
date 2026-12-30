@@ -316,7 +316,7 @@ The editor instantiates a single `EventBus<EditorEvents>` in the engine slice (`
 
 | Event | Payload | Who emits | Who handles |
 |---|---|---|---|
-| `cells-changed` | `{ cells: CellSet[] }`, each set on the grid it names | `CommandExecutor` (execute, undo, redo, commitStroke revert) | `MapRenderer`: selective terrain redraw + layer number refresh over the terrain-grid cells |
+| `cells-changed` | `{ cells: CellSet[] }`, each set on the grid it names | `CommandExecutor` (execute, undo, redo, commitStroke revert) | `MapRenderer`: selective terrain redraw over the terrain-grid cells + layer number refresh |
 | `objects-changed` | `{ added?, removed? }` | `applyCommand` inside `PlaceObject`, `RemoveObject`, `TrimCorners` | `MapRenderer`: object layer sync |
 | `validation-failed` | `Refusal` (`{ cmd, errors }`) | `CommandExecutor.execute` on pre-command rejection; callers outside the executor report a refusal through `core/commands/refusal.ts:reportRefusal` | `MapRenderer`: flash error overlay; `Toast.tsx`: auto-show error toast |
 | `tool-synced` | `{ tool: ToolType }` | `editor/session/editor-tools.ts`, after the store's tool, shape, surface, floor or brush size changed (or the map was swapped) and the ToolManager activated the bar's tool | `usePointerInteraction`: re-run the cursor's refusal probe; `use-cursor`: push the tool's cursor |

@@ -46,6 +46,7 @@ import { ObjectPreviews } from './object-previews';
 import { anchorMiddle } from '../geometry/walk/walk-world';
 import { layerToY, mapCenterOffset } from '../geometry/coords';
 import { alignGridUniforms, createGridUniforms } from '../draw/grid-drape';
+import { addLayerTint, createLayerTint } from '../draw/layer-tint';
 import { GridShift } from '../../shared/grid/grid-shift';
 import { LabelLayer3D } from '../layers/label-layer';
 import { ObjectLayer3D } from '../layers/object-layer';
@@ -92,6 +93,7 @@ export class MapRenderer3D implements ViewSettingsTarget {
   private sharedMat: THREE.MeshLambertMaterial;
   private modelMat: THREE.MeshLambertMaterial;
   private gridUniforms = createGridUniforms();
+  private readonly layerTint = createLayerTint();
   private passive: PassiveOverlays = { grid: null, numbers: false, chunks: false };
   /** Where the draped cell lines stand, gliding when the shown grid changes. */
   private readonly gridShift = new GridShift();
@@ -381,6 +383,7 @@ export class MapRenderer3D implements ViewSettingsTarget {
     if (this.contextLost) return;
     this.gridUniforms.uGridPixelRatio.value = this.presenter.gridPixelRatio();
     this.flushTerrainDirty();
+    this.terrain.drawNumbers();
     this.objectDirty.flush();
     this.notes.flush();
     this.overlayLayer?.flush();
@@ -542,17 +545,20 @@ export class MapRenderer3D implements ViewSettingsTarget {
   private buildTerrain(state: GridState): void {
     this.terrain = new TerrainLayer3D({
       scene: this.scene, meshState: () => this.meshState(), hiddenLayers: () => this.hiddenLayers,
-      numbersShown: () => this.passive.numbers, gridUniforms: this.gridUniforms,
+      numbersShown: () => this.passive.numbers, gridUniforms: this.gridUniforms, layerTint: this.layerTint,
+      requestRender: this.requestRender,
     });
     this.roads = new RoadSurfaces3D({
       scene: this.scene, state: () => this.liveState, hiddenLayers: () => this.hiddenLayers,
       maxAnisotropy: () => this.renderer.capabilities.getMaxAnisotropy(),
       disposed: () => this.disposed, requestRender: this.requestRender,
       rebuildOwed: () => this.objectDirty.mark('roads'),
+      paint: (mat) => addLayerTint(mat, this.layerTint),
     });
     // The reference grid + chunk bounds are draped onto the terrain via the material shader (world XZ),
     // so they follow the surface as a light texture. Align to macro cells + seed the live toggles.
     alignGridUniforms(this.gridUniforms, state.template, this.passive);
+    this.layerTint.value = this.passive.numbers ? 1 : 0;
     this.terrain.drape();
     // Trimmed road tiles (edge-cut corners) — a flat custom mesh; untrimmed roads stay instanced.
     this.roads.rebuild();
@@ -622,14 +628,13 @@ export class MapRenderer3D implements ViewSettingsTarget {
 
   /** Settings choices for the passive overlays. The grid + chunk bounds are draped via the terrain
    *  shader (see `draw/grid-drape.ts`) — a change is a uniform write, no rebuild, and a shown grid
-   *  moving to another grid glides there frame by frame; only the layer numbers remesh with their
-   *  chunks. */
+   *  moving to another grid glides there frame by frame; the layers' tints are a
+   *  uniform too (`draw/layer-tint.ts`), and their numbers lie over the ground, which keeps its meshes. */
   setPassiveOverlays(flags: PassiveOverlays): void {
-    const rebuild = flags.numbers !== this.passive.numbers;
     if (flags.grid !== null) this.gridShift.aim(flags.grid, this.passive.grid !== null);
     this.writeCellShift();
     this.passive = { ...flags };
-    if (rebuild) this.terrain.dirtyAll(this.liveState.template);
+    this.layerTint.value = flags.numbers ? 1 : 0;
     this.gridUniforms.uGrid.value = flags.grid !== null ? 1 : 0;
     this.gridUniforms.uChunks.value = flags.chunks ? 1 : 0;
     this.legend.rebuild(this.liveState.template, this.passive.chunks);

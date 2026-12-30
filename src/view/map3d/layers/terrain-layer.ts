@@ -4,25 +4,24 @@
  * three's per-mesh frustum culling applies chunk-wise.
  */
 import * as THREE from 'three';
-import type { GridState, MapTemplate } from '../../../core/model/types';
-import { BUCKET_SIZE, bucketCounts } from '../../../core/grid/buckets';
+import type { GridState } from '../../../core/model/types';
+import { bucketCounts } from '../../../core/grid/buckets';
 import { chunkKey } from '../../../core/grid/rect';
-import { chunkNumberCells, setNumberLabelStyle, drawNumberLabel, NUMERAL_LOOK } from '../../shared/terrain/number-cells';
 import { buildChunkTerrain } from '../geometry/terrain/terrain-geometry';
 import { buildSeaFrame } from '../geometry/terrain/terrain-ground';
-import { chunkNumberQuads } from '../geometry/terrain/passive-geometry';
 import type { MeshData } from '../geometry/types';
 import { WATER_OPACITY } from '../draw/palette';
 import { softenSeaEdge } from '../draw/sea-edge';
 import { toGeometry } from '../draw/mesh-upload';
 import { UNDER_RANK, WATER_RANK, applyFacingRank } from '../draw/depth-rank';
-import { addGridOverlay, addLabelFade, type GridUniforms } from '../draw/grid-drape';
+import { addGridOverlay, type GridUniforms } from '../draw/grid-drape';
+import { addLayerTint, type LayerTint } from '../draw/layer-tint';
+import { LayerNumbers3D } from './layer-numbers';
 
 /** One terrain chunk's live scene objects. */
 interface TerrainChunk {
   meshes: THREE.Mesh[];
   geometries: THREE.BufferGeometry[];
-  numbers: { mesh: THREE.Mesh; tex: THREE.CanvasTexture } | null;
 }
 
 /** What the chunks read from the scene that holds them. */
@@ -31,9 +30,11 @@ interface TerrainChunksHost {
   /** The state the mesher consumes: the live map, or its peel view while layers are hidden. */
   meshState(): GridState;
   hiddenLayers(): ReadonlySet<number>;
-  /** Whether the layer-number labels are drawn. */
+  /** Whether the layer numbers are drawn. */
   numbersShown(): boolean;
   readonly gridUniforms: GridUniforms;
+  readonly layerTint: LayerTint;
+  requestRender(): void;
 }
 
 export class TerrainLayer3D {
@@ -45,17 +46,20 @@ export class TerrainLayer3D {
   /** Chunk keys an edit dirtied; `flush` remeshes them. */
   readonly dirty = new Set<string>();
   private readonly chunks = new Map<string, TerrainChunk>();
+  private readonly numbers: LayerNumbers3D;
   private readonly disposables: { dispose(): void }[] = [];
 
   constructor(private readonly host: TerrainChunksHost) {
     this.opaqueMat = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true, side: THREE.DoubleSide });
     this.wetMat = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true, transparent: true, opacity: WATER_OPACITY, side: THREE.DoubleSide });
     this.underMat.onBeforeCompile = (shader) => applyFacingRank(shader, UNDER_RANK, true);
+    this.numbers = new LayerNumbers3D(host.scene, host.requestRender);
   }
 
-  /** Drapes the reference grid onto both terrain materials. */
+  /** Drapes the reference grid onto both terrain materials, and the layers' tints onto the land. */
   drape(): void {
     addGridOverlay(this.opaqueMat, this.host.gridUniforms);
+    addLayerTint(this.opaqueMat, this.host.layerTint);
     addGridOverlay(this.wetMat, this.host.gridUniforms, WATER_RANK);
   }
 
@@ -65,6 +69,7 @@ export class TerrainLayer3D {
     for (let cy = 0; cy < chunksY; cy++) {
       for (let cx = 0; cx < chunksX; cx++) this.rebuildChunk(cx, cy);
     }
+    this.numbers.groundChanged();
     const sea = buildSeaFrame(state);
     for (const [data, baseMaterial] of [[sea.ground, this.opaqueMat], [sea.water, this.wetMat]] as const) {
       if (!data.positions.length) continue;
@@ -81,13 +86,6 @@ export class TerrainLayer3D {
     }
   }
 
-  dirtyAll(template: MapTemplate): void {
-    const { cols, rows } = bucketCounts(template.width, template.height);
-    for (let cy = 0; cy < rows; cy++) {
-      for (let cx = 0; cx < cols; cx++) this.dirty.add(chunkKey(cx, cy));
-    }
-  }
-
   /** Remeshes every dirtied chunk; returns whether there were any. */
   flush(): boolean {
     if (this.dirty.size === 0) return false;
@@ -95,8 +93,15 @@ export class TerrainLayer3D {
       const [cx, cy] = key.split(',').map(Number);
       this.rebuildChunk(cx!, cy!);
     }
+    this.numbers.groundChanged();
     this.dirty.clear();
     return true;
+  }
+
+  /** Shows the numbers on the ground as it stands, or hides them, as their setting asks. */
+  drawNumbers(): void {
+    if (this.host.numbersShown()) this.numbers.show(this.host.meshState(), this.host.hiddenLayers());
+    else this.numbers.hide();
   }
 
   dispose(): void {
@@ -104,6 +109,7 @@ export class TerrainLayer3D {
       for (const geo of chunk.geometries) geo.dispose();
     }
     this.chunks.clear();
+    this.numbers.dispose();
     this.opaqueMat.dispose();
     this.wetMat.dispose();
     this.underMat.dispose();
@@ -117,16 +123,11 @@ export class TerrainLayer3D {
     const prev = this.chunks.get(key);
     if (prev) {
       for (const mesh of prev.meshes) scene.remove(mesh);
-      if (prev.numbers) {
-        scene.remove(prev.numbers.mesh);
-        (prev.numbers.mesh.material as THREE.Material).dispose();
-        prev.numbers.tex.dispose();
-      }
       for (const geo of prev.geometries) geo.dispose();
       this.chunks.delete(key);
     }
     const { solid, ground, water, fall, under } = buildChunkTerrain(this.host.meshState(), cx, cy);
-    const entry: TerrainChunk = { meshes: [], geometries: [], numbers: null };
+    const entry: TerrainChunk = { meshes: [], geometries: [] };
     const addOpaque = (data: MeshData) => {
       if (!data.positions.length) return;
       const geo = toGeometry(data, import.meta.env.DEV ? `terrain chunk ${cx},${cy}` : '');
@@ -162,47 +163,6 @@ export class TerrainLayer3D {
       entry.meshes.push(mesh);
       entry.geometries.push(geo);
     }
-    this.attachNumbers(entry, cx, cy);
-    if (entry.meshes.length || entry.numbers) this.chunks.set(key, entry);
-  }
-
-  /** The chunk's layer-number quads, rebuilt with it so they always drape the current surface.
-   *  Built only while their setting is on; a toggle marks every chunk dirty. */
-  private attachNumbers(entry: TerrainChunk, cx: number, cy: number): void {
-    if (!this.host.numbersShown()) return;
-    const quads = chunkNumberQuads(this.host.meshState(), cx, cy, this.host.hiddenLayers());
-    if (!quads.positions.length) return;
-    const canvas = this.paintNumberAtlas(cx, cy);
-    const tex = new THREE.CanvasTexture(canvas);
-    tex.colorSpace = THREE.SRGBColorSpace;
-    const geo = new THREE.BufferGeometry();
-    geo.setAttribute('position', new THREE.Float32BufferAttribute(quads.positions, 3));
-    geo.setAttribute('uv', new THREE.Float32BufferAttribute(quads.uvs, 2));
-    geo.setIndex(quads.index);
-    const mat = new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, side: THREE.DoubleSide });
-    addLabelFade(mat, this.host.gridUniforms.uGridPixelRatio); // smooth density LOD, the same window the draped grid fades on
-    const mesh = new THREE.Mesh(geo, mat);
-    this.host.scene.add(mesh);
-    entry.numbers = { mesh, tex };
-    entry.geometries.push(geo);
-  }
-
-  /** The chunk's label atlas: each cell's elevation drawn into its own slot, mirroring the 2D
-   *  number raster's look (bold white on a dark outline). */
-  private paintNumberAtlas(cx: number, cy: number): HTMLCanvasElement {
-    // One 64px slot per cell — the label repeats the 2D raster exactly: bold
-    // 14px monospace, bottom-left corner, white over a black outline.
-    const SLOT = 64;
-    const canvas = document.createElement('canvas');
-    canvas.width = BUCKET_SIZE * SLOT;
-    canvas.height = BUCKET_SIZE * SLOT;
-    const ctx2d = canvas.getContext('2d')!;
-    setNumberLabelStyle(ctx2d);
-    for (const { x, y, label } of chunkNumberCells(this.host.meshState(), cx, cy, this.host.hiddenLayers())) {
-      const px = (x - cx * BUCKET_SIZE) * SLOT + NUMERAL_LOOK.inset;
-      const py = (y - cy * BUCKET_SIZE) * SLOT + SLOT - NUMERAL_LOOK.inset;
-      drawNumberLabel(ctx2d, label, px, py);
-    }
-    return canvas;
+    if (entry.meshes.length) this.chunks.set(key, entry);
   }
 }

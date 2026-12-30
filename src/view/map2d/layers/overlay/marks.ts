@@ -15,7 +15,7 @@ import type { OverlayHost } from './host';
 import type { WorldRect } from './paint';
 import { timedBeat } from '../../../shared/viewport/frame-loop';
 import { layerNumeral } from '../../../../i18n/terms/layer-name';
-import { NUMERAL_LOOK } from '../../../shared/terrain/number-cells';
+import { NUMERAL_LOOK } from '../../../shared/terrain/number-look';
 
 /** Selection marks wear the map-label treatment: warm off-white ink with a translucent dark edge. */
 const SELECTION_CREAM = hexStringToNumber(MAP_TEXT);

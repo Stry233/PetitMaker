@@ -250,20 +250,17 @@ export class TerrainLayer {
     this.requestRender();
   }
 
-  // Layer-number raster overlay — delegated to NumberOverlay (its own texture /
-  // dirty / visibility lifecycle). numberContainer (above) exposes its display
+  // Layer-number overlay — delegated to NumberOverlay (its own dirty /
+  // visibility lifecycle). numberContainer (above) exposes its display
   // object for MapRenderer to mount.
   setShowNumbers(show: boolean): void { this.numbers.setShowNumbers(show); }
   isShowingNumbers(): boolean { return this.numbers.isShowingNumbers(); }
   setNumberZoom(zoom: number): void { this.numbers.setNumberZoom(zoom); }
+  disposeNumbers(): void { this.numbers.dispose(); }
   markNumbersDirty(): void { this.numbers.markNumbersDirty(); }
-  /** Per-edit path: only the chunks these cells live in repaint. */
-  markNumberCellsDirty(cells: MacroCoord[]): void { this.numbers.markCellsDirty(cells); }
 
-  /** (Re)build the number rasters if needed ('all' = every chunk, for captures;
-   *  a camera rect bounds the work to visible chunks). Returns true when sprites
-   *  were (re)built (so the caller should (re)mount the container). */
-  drawNumbers(state: GridState, cull?: CullRect | 'all'): boolean {
-    return this.numbers.drawNumbers(state, this.hiddenLayers, cull);
+  /** Bring the numbers up to the map if anything changed. */
+  drawNumbers(state: GridState): void {
+    this.numbers.drawNumbers(state, this.hiddenLayers);
   }
 }
