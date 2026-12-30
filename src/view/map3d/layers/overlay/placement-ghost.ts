@@ -1,13 +1,13 @@
 import { getCatalogItem } from '../../../../state/catalog/catalog';
 import { isRamp, isBridge } from '../../../../core/model/catalog/traits';
 import * as THREE from 'three';
-import type { GridState, MacroCoord, PlacedObject } from '../../../../core/model/types';
+import { TerrainType, type GridState, type MacroCoord, type PlacedObject } from '../../../../core/model/types';
 import type { GhostBlock, GhostCell, GhostPrior, GhostGround, GhostRequest, PlacementGhost, PlacementPaint, TrimmedCell, FlipAxes } from '../../../../tools/pointer/runtime';
 import { edgeInsideSide, GHOST_ID, ghostObject, ghostOutline } from '../../../shared/overlay/ghost-geometry';
 import { DECAL_LIFT, type DecalMesh } from '../../geometry/overlay/overlay-decals';
 import { surfaceHeightAt } from '../../geometry/terrain/pick';
 import { GROUND_SLAB_Y, cellCornerWorld, surfaceY, waterSurfaceY } from '../../geometry/coords';
-import { PLACEMENT_GRID } from '../../../../core/game/profile';
+import { PLACEMENT_GRID, TERRAIN_GRID } from '../../../../core/game/profile';
 import { emptyMesh, quad } from '../../geometry/mesh-emit';
 import { zoneColor } from '../../draw/palette';
 import type { MeshData, ArchetypeKey } from '../../geometry/types';
@@ -21,7 +21,7 @@ import { archetypeGeometry } from '../../models/object-archetypes';
 import type { OverlayHost3D } from './host';
 import { toGeometry, toPlainGeometry } from '../../draw/mesh-upload';
 import { GHOST_LOOK, GHOST_LOSS, ghostTint } from '../../../shared/viewport/view-constants';
-import { scratchWithTerrain } from '../../../../core/model/grid-model';
+import { getCell, scratchWithTerrain } from '../../../../core/model/grid-model';
 import { buildCellBlocks } from '../../geometry/terrain/terrain-geometry';
 import { animConfig } from '../../../shared/motion/anim-config';
 import { flipScale, groupEase } from '../../../shared/motion/group-arc';
@@ -259,7 +259,7 @@ export class PlacementGhost3D {
     const own = pending.kind === 'spans'
       ? { edges: ghostOutline({ spans: pending.spans }, parts.trim), inside: spanMembership(pending.spans) }
       : { edges: ghostOutline({ cells: parts.cells }, parts.trim), inside: memberOf(parts.cells) };
-    const paths = edgePaths(live, own.edges, pending.grid, own.inside, height);
+    const paths = edgePaths(live, own.edges, pending.grid, own.inside, pending.grid === TERRAIN_GRID ? onFillets(built, height) : height);
     for (const [grid, part] of parts.across) paths.push(...edgePaths(live, boundaryEdges(part), grid, memberOf(part), height));
     const { outline } = GHOST_LOOK;
     const strokes: ReadonlyArray<readonly [number, number, number]> = paint.valid
@@ -483,6 +483,19 @@ function memberOf(cells: readonly { x: number; y: number }[]): (x: number, y: nu
   return spanMembership(cells.map((c) => ({ x: c.x, y: c.y, w: 1 })));
 }
 
+/** The height an outline edge stands at: the world point a quarter cell inside it, and the cell it bounds. */
+type EdgeHeight = (wx: number, wz: number, cell: MacroCoord) => number;
+
+/** `height`, but on a cell of `state` that holds a fillet the fillet's own top: a round one is thinner than a
+ *  quarter cell, so a point that far inside its edge lies beside it. */
+function onFillets(state: GridState, height: EdgeHeight): EdgeHeight {
+  return (wx, wz, cell) => {
+    const t = getCell(state.cells, cell.x, cell.y)?.terrain;
+    if (!t?.patchOnly) return height(wx, wz, cell);
+    return t.type === TerrainType.Water ? waterSurfaceY(t.elevation) : surfaceY(t.elevation);
+  };
+}
+
 /**
  * Outline edges on `grid` as draped world paths, one per edge: each at `height` read a quarter cell
  * inside it, on whichever side `inside` holds (a cut corner's diagonal lies within one cell, so
@@ -490,15 +503,18 @@ function memberOf(cells: readonly { x: number; y: number }[]): (x: number, y: nu
  */
 function edgePaths(
   state: GridState, edges: readonly EdgeSegment[], grid: GridId, inside: (x: number, y: number) => boolean,
-  height: (wx: number, wz: number) => number,
+  height: EdgeHeight,
 ): Array<Array<[number, number, number]>> {
   const { width, height: mapH } = state.template;
   const world = (x: number, y: number) => cellCornerWorld(x, y, width, mapH, grid);
   return edges.map((e) => {
     const { nx, ny, ahead } = edgeInsideSide(e, inside);
     const toward = ahead ? 0.25 : -0.25;
-    const at = world((e.ax + e.bx) / 2 + nx * toward, (e.ay + e.by) / 2 + ny * toward);
-    const y = height(at.x, at.z) + DECAL_LIFT * 2;
+    const mx = (e.ax + e.bx) / 2, my = (e.ay + e.by) / 2;
+    const cut = e.ax !== e.bx && e.ay !== e.by;   // inside a cell, not along its side
+    const into = cut ? 0 : toward;
+    const at = world(mx + nx * toward, my + ny * toward);
+    const y = height(at.x, at.z, { x: Math.floor(mx + nx * into), y: Math.floor(my + ny * into) }) + DECAL_LIFT * 2;
     const a = world(e.ax, e.ay), b = world(e.bx, e.by);
     return [[a.x, y, a.z], [b.x, y, b.z]];
   });

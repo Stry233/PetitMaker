@@ -18,23 +18,29 @@ export interface Quadrant { x: number; z: number; s: number; pos: CornerPos }
 /** Arc subdivisions of a quarter fan in the 3D meshes; the 2D view passes its own count. */
 const FAN_STEPS = 6;
 
-/** A rounded quarter-fan of `steps` arc segments, centred at the opposite corner (outer) or the
- *  same corner (inner, for Γ patches). */
-function fanPoly(q: Quadrant, inverted: boolean, steps = FAN_STEPS): Pt[] {
-  const { x, z, s, pos } = q;
-  let cx = x, cz = z, startAngle = 0;
-  if (!inverted) {
-    if (pos === 'TL') { cx = x + s; cz = z + s; startAngle = Math.PI; }
-    else if (pos === 'TR') { cx = x; cz = z + s; startAngle = -Math.PI / 2; }
-    else if (pos === 'BL') { cx = x + s; cz = z; startAngle = Math.PI / 2; }
-    else { cx = x; cz = z; startAngle = 0; }
-  } else {
-    if (pos === 'TL') { cx = x; cz = z; startAngle = 0; }
-    else if (pos === 'TR') { cx = x + s; cz = z; startAngle = Math.PI / 2; }
-    else if (pos === 'BL') { cx = x; cz = z + s; startAngle = -Math.PI / 2; }
-    else { cx = x + s; cz = z + s; startAngle = Math.PI; }
+/** The corner of its quadrant a cell corner lies on, and the one opposite it. */
+function cornersOf({ x, z, s, pos }: Quadrant): { near: Pt; far: Pt } {
+  switch (pos) {
+    case 'TL': return { near: [x, z], far: [x + s, z + s] };
+    case 'TR': return { near: [x + s, z], far: [x, z + s] };
+    case 'BL': return { near: [x, z + s], far: [x + s, z] };
+    case 'BR': return { near: [x + s, z + s], far: [x, z] };
   }
-  const pts: Pt[] = [[cx, cz]];
+}
+
+const FAN_START: Record<CornerPos, number> = { TL: Math.PI, TR: -Math.PI / 2, BL: Math.PI / 2, BR: 0 };
+
+/** A rounded corner of `steps` arc segments. Both kinds follow one arc, centred on the far corner: an
+ *  outer fan keeps the quarter disc inside it, an inner one (Γ patches) fills the sliver between it and
+ *  the near corner, as the game rounds an inner corner. Fan-triangulable from the first vertex. */
+function fanPoly(q: Quadrant, inverted: boolean, steps = FAN_STEPS): Pt[] {
+  const { near, far } = cornersOf(q);
+  const arc = fanArc(far, q.s, FAN_START[q.pos], steps);
+  return inverted ? [near, ...arc.reverse()] : [far, ...arc];
+}
+
+function fanArc([cx, cz]: Pt, s: number, startAngle: number, steps: number): Pt[] {
+  const pts: Pt[] = [];
   for (let i = 0; i <= steps; i++) {
     const a = startAngle + (Math.PI / 2) * (i / steps);
     // The two arc endpoints (i=0, i=steps) sit at multiples of π/2, where cos/sin are exactly
@@ -71,14 +77,12 @@ export function cornerPolygon(trim: CornerTrim, q: Quadrant, patchOnly: boolean,
  * there. null = 'square' (nothing is cut away). `patchOnly` picks the same winding `cornerPolygon`
  * took, so the pair always partitions the quadrant.
  *
- * Fan-triangulable from its first vertex: the corner the fan's centre is not on sees the whole
- * region (an outer fan is centred on the far corner and leaves the near one, an inner fillet the
- * reverse), which the arc's own curvature makes true of no other vertex.
+ * Fan-triangulable from its first vertex: the corner the kept polygon does not start at sees the
+ * whole region.
  */
 export function cornerComplement(trim: CornerTrim, q: Quadrant, patchOnly: boolean): Pt[] | null {
-  const { x, z, s, pos } = q;
-  const near: Pt = pos === 'TL' ? [x, z] : pos === 'TR' ? [x + s, z] : pos === 'BL' ? [x, z + s] : [x + s, z + s];
-  const far: Pt = pos === 'TL' ? [x + s, z + s] : pos === 'TR' ? [x, z + s] : pos === 'BL' ? [x + s, z] : [x, z];
+  const { x, z, s } = q;
+  const { near, far } = cornersOf(q);
   switch (trim) {
     case 'square': return null;
     case 'empty': return [[x, z], [x + s, z], [x + s, z + s], [x, z + s]];
