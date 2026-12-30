@@ -2,6 +2,8 @@
  *  told apart by its frame byte (`payload.ts:BLUEPRINT_FRAMES_FROM`). The records travel as one
  *  columnar record, deflated, under a SHA-256 and the catalog signature. */
 import { CORNER_TRIMS, ROTATIONS, type Corners } from '../../../core/model/types';
+import { isIsletCell } from '../../../core/model/blueprint';
+import { SQUARE_CORNERS } from '../../../core/model/corners';
 import { sha256 } from '../../../platform/device/sha256';
 import { catalogHash } from '../../save/records/catalog-signature';
 import { ImportError } from '../../save/admission/import-error';
@@ -132,8 +134,10 @@ function setRecord(
     head.u8(w);
     head.u8(h);
     head.u16(kept.length);
-    for (const c of cells) {
-      if (!c) { kinds.u8(0); continue; }
+    for (const cell of cells) {
+      if (!cell) { kinds.u8(0); continue; }
+      // Kind 0 is a null cell, so square land in water writes its corners.
+      const c = isIsletCell(cell) && !cell.corners ? { ...cell, corners: [...SQUARE_CORNERS] as Corners } : cell;
       kinds.u8(c.type | (c.corners ? CELL_CORNERS : 0) | (c.patchOnly ? CELL_PATCH_ONLY : 0) | (c.patchBase !== undefined ? CELL_PATCH_BASE : 0));
       rises.u8(c.rise);
       if (c.corners) cellExtras.u16(cornersCode(c.corners));

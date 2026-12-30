@@ -14,7 +14,11 @@ import { getCell, sameTerrain } from './grid-model';
 import type { BlueprintBody, BlueprintCell, BlueprintObject } from './blueprint';
 import { TerrainType, type GridState, type MacroCoord, type PlacedObject, type TerrainCell } from './types';
 
-/** One terrain cell a group laid: the terrain it laid there and what the cell held before. */
+/** What a group records as laid where it turned water into bare ground, which the map holds as no terrain. */
+export const BARE_GROUND: TerrainCell = { type: TerrainType.None, elevation: 0 };
+
+/** One terrain cell a group laid: the terrain it laid there and what the cell held before. Only land
+ *  in water and its cuts (`isIsletCell`) are laid on water. */
 export interface GroupCell {
   readonly x: number;
   readonly y: number;
@@ -62,7 +66,7 @@ function sameObject(now: PlacedObject, laid: PlacedObject): boolean {
 
 /** Whether the cell `c` names still holds what the group laid there. */
 function cellHolds(state: GridState, c: GroupCell): boolean {
-  return sameTerrain(getCell(state.cells, c.x, c.y)?.terrain, c.laid, { patchOnly: 'exact' });
+  return sameTerrain(getCell(state.cells, c.x, c.y)?.terrain ?? BARE_GROUND, c.laid, { patchOnly: 'exact' });
 }
 
 /** The members of `group` still standing on `state`. */
@@ -138,6 +142,12 @@ export function groupBody(state: GridState, group: PlacedGroup, elevationOf: Ele
   const body: (BlueprintCell | null)[] = new Array<BlueprintCell | null>(area.w * area.h).fill(null);
   for (const c of cells) {
     const t = c.laid;
+    if (c.prior?.type === TerrainType.Water) {
+      body[(c.y - area.y) * area.w + (c.x - area.x)] = {
+        type: TerrainType.None, rise: 0, ...(t.corners ? { corners: t.corners } : null), ...(t.type === TerrainType.Water ? { patchOnly: true } : null),
+      };
+      continue;
+    }
     if (t.type === TerrainType.Mountain && t.elevation <= base) continue;
     body[(c.y - area.y) * area.w + (c.x - area.x)] = {
       type: t.type,

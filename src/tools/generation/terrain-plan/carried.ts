@@ -2,8 +2,9 @@
  * read by Change Planet's carry and by Blueprint placement alike. */
 import type { CommandSink } from '../../../core/commands/command-sink';
 import { trimTerrainCommand } from '../../../core/model/command-build';
-import { copyCorners } from '../../../core/model/corners';
+import { copyCorners, isSquareCorners, mapCorners } from '../../../core/model/corners';
 import { patchSupport, structuralTop } from '../../../core/domain/terrain/terrain-surface';
+import { groundConvexCornerInWater } from '../../../core/domain/edge-cut/silhouette';
 import { cutWithinLocks } from '../../../core/domain/edge-cut/trim-lock';
 import { getCell } from '../../../core/model/grid-model';
 import { TerrainType, type GridState, type MacroCoord, type TerrainCell, type TrimCornersCommand } from '../../../core/model/types';
@@ -36,7 +37,11 @@ function carriedCut(state: GridState, t: TerrainCell, at: MacroCoord, open: () =
     return standing ? { ...cut, patchOnly: true, terrainType: t.type, elevation: t.elevation, patchBase: base } : null;
   }
   // The islet cut carries no mass: anything standing here is not what it rounds.
-  if (t.type === TerrainType.None) return now || !open() ? null : cut;
+  if (t.type === TerrainType.None) {
+    if (now || !open()) return null;
+    const corners = mapCorners(cut.afterCorners, (c, i) => (groundConvexCornerInWater(state, at.x, at.y, i) ? c : 'square'));
+    return isSquareCorners(corners) ? null : trimTerrainCommand(at.x, at.y, corners);
+  }
   if (!now || now.patchOnly || now.type !== t.type || now.elevation !== t.elevation) return null;
   return trimTerrainCommand(at.x, at.y, cutWithinLocks(state, at, cut.afterCorners));
 }

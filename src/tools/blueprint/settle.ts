@@ -128,7 +128,7 @@ export function settle(door: PasteDoor, body: BlueprintBody, area: Rect, base: n
     }
     return out;
   };
-  fill(planned.filter((l) => l.t.type === TerrainType.Water && l.verdict === 'lay').flatMap((l) => beside(l.at)));
+  fill(planned.filter((l) => l.t.type === TerrainType.Water && l.verdict === 'lay' && !l.islet).flatMap((l) => beside(l.at)));
 
   // The scratch's cells are kept from step to step: a step rewrites only those whose lay changed.
   const cells = state.cells.slice();
@@ -141,7 +141,7 @@ export function settle(door: PasteDoor, body: BlueprintBody, area: Rect, base: n
     const l = lays.get(cellKey(at.x, at.y));
     if (l?.verdict !== 'lay') { row[at.x] = now; return; }
     const cell = cloneCell(now);
-    cell.terrain = landing(l.t);
+    cell.terrain = l.t.type === TerrainType.None && !l.t.corners ? null : landing(l.t);
     row[at.x] = cell;
   };
   // A skipped cell stays skipped, so the gaps only grow and each cell keeps how near the ones it has met come.
@@ -198,6 +198,8 @@ export function settle(door: PasteDoor, body: BlueprintBody, area: Rect, base: n
       changed.push(l.at);
       if (l.rim) { put(k, null); refused.add(k); continue; }
       if (!l.short) gaps.push(l.at);
+      // Land in water gives the water back whole.
+      if (l.islet) { put(k, { ...l, verdict: 'blocked', short: true }); continue; }
       const top = Math.min(ELEVATION_MAX, carriedMass(l.t));
       if (l.t.type === TerrainType.Water && top >= 1) {
         const t: TerrainCell = { type: TerrainType.Mountain, elevation: top };
