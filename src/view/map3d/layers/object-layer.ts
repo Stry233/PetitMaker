@@ -123,6 +123,8 @@ interface ObjectInstancesHost {
   /** The live map. */
   state(): GridState;
   hiddenLayers(): ReadonlySet<number>;
+  /** Whether the content view draws object `id`. */
+  contentShows(id: string): boolean;
   quality(): GlQuality;
   /** False once the scene stops drawing; an icon tint that lands later is dropped. */
   running(): boolean;
@@ -316,17 +318,27 @@ export class ObjectLayer3D {
     }
   }
 
-  /** Zero-scales the instances standing on newly hidden elevations and rewrites the ones whose
-   *  elevation came back; a slot keeps its metadata, so unhiding restores the real transform. */
-  applyLayerToggle(changed: readonly number[], hidden: ReadonlySet<number>): void {
+  /** `drawn`, or nothing while `id` is out of view, for what writes its matrices as it moves. */
+  drawnInView(id: string): Iterable<DrawnSlot> {
+    const [body] = objectSlotIds(id);
+    return body !== undefined && this.hides(body, this.elevations.get(body) ?? 0) ? [] : this.drawn(id);
+  }
+
+  private hides(slotId: string, elevation: number): boolean {
+    return this.host.hiddenLayers().has(elevation) || !this.host.contentShows(slotOwner(slotId));
+  }
+
+  /** Zero-scales the instances newly hidden and rewrites the ones that came back, on the `changed`
+   *  elevations or on all; a slot keeps its metadata, so unhiding restores the real transform. */
+  applyVisibility(changed?: readonly number[]): void {
     for (const [id, elev] of this.elevations) {
-      if (!changed.includes(elev)) continue;
+      if (changed && !changed.includes(elev)) continue;
       const ref = this.slots.slotOf(id);
       if (!ref) continue;
       const group = this.groups.get(ref.group);
       const inst = group?.instances[ref.slot];
       if (!group || !inst) continue;
-      if (hidden.has(elev)) writeHiddenInstance(group, ref.slot);
+      if (this.hides(id, elev)) writeHiddenInstance(group, ref.slot);
       else writeInstance(group, ref.slot, inst);
     }
   }
@@ -340,7 +352,7 @@ export class ObjectLayer3D {
       const ref = this.slots.slotOf(resolved.slotId);
       const group = ref ? this.groups.get(ref.group) : undefined;
       if (!ref || !group?.instances[ref.slot]) continue;
-      if (this.host.hiddenLayers().has(objectElevation(this.host.state(), obj))) writeHiddenInstance(group, ref.slot);
+      if (this.hides(resolved.slotId, objectElevation(this.host.state(), obj))) writeHiddenInstance(group, ref.slot);
       else writeInstance(group, ref.slot, resolved.inst);
       this.noteTop(group, resolved.inst);
     }
@@ -464,7 +476,7 @@ export class ObjectLayer3D {
     group.instances[slot] = resolved.inst;
     this.noteTop(group, resolved.inst);
     this.elevations.set(slotId, elevation);
-    if (this.host.hiddenLayers().has(elevation)) writeHiddenInstance(group, slot);
+    if (this.hides(slotId, elevation)) writeHiddenInstance(group, slot);
     else writeInstance(group, slot, resolved.inst);
     group.mesh.count = this.slots.count(resolved.groupKey);
   }
@@ -480,7 +492,7 @@ export class ObjectLayer3D {
     }
     group.instances[ref.slot] = resolved.inst;
     this.noteTop(group, resolved.inst);
-    if (this.host.hiddenLayers().has(elevation)) writeHiddenInstance(group, ref.slot);
+    if (this.hides(slotId, elevation)) writeHiddenInstance(group, ref.slot);
     else writeInstance(group, ref.slot, resolved.inst);
   }
 
@@ -495,7 +507,8 @@ export class ObjectLayer3D {
       const inst = group.instances[removed.moved.fromSlot]!;
       group.instances[removed.slot] = inst;
       group.instances[removed.moved.fromSlot] = null;
-      writeInstance(group, removed.slot, inst);
+      if (this.hides(removed.moved.id, this.elevations.get(removed.moved.id) ?? 0)) writeHiddenInstance(group, removed.slot);
+      else writeInstance(group, removed.slot, inst);
     } else {
       group.instances[removed.slot] = null;
     }

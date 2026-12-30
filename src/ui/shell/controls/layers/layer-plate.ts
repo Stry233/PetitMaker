@@ -109,9 +109,9 @@ const TOUCH_GRID: TileMetrics = {
   icon: TOUCH_ICON, disc: TOUCH_DISC,
 };
 const TOUCH_TILE = { grid: TOUCH_GRID, column: TOUCH_COLUMN } as const;
-/** Width needed to keep all three header controls visible at either panel size. */
+/** Width needed to keep all four header controls visible at either panel size. */
 export const PLATE_MIN_WIDTH = 2 * (PANEL.pad + PANEL.edge + Math.max(TILE.grid.padX, TILE.column.padX))
-  + 3 * (PANEL.headGlyph + 2 * PANEL.headPadX) + PANEL.arrowGap + PANEL.headSplitGap;
+  + 4 * (PANEL.headGlyph + 2 * PANEL.headPadX) + 2 * PANEL.arrowGap + PANEL.headSplitGap;
 /** Which tile a size draws, at the pitch the input mode needs. The pill draws none, and takes the
  *  file's, since the file is what the count opens into. */
 export const tileOf = (mode: LayerMode, touch = false): TileMetrics =>

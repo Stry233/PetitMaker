@@ -9,6 +9,7 @@ import { I18nProvider, translate } from '../../../../../i18n/context';
 import { layerName } from '../../../../../i18n/terms/layer-name';
 import { LayerPanel } from '../../../../../ui/shell/controls/layers/LayerPanel';
 import { useEditorStore } from '../../../../../state/store';
+import { contentShown } from '../../../../../state/map/content-view';
 import { resetStore, setStoreState } from '../../../../_support/store';
 import { makeState } from '../../../../_support/map-state';
 
@@ -63,4 +64,16 @@ spec('UI-97', 'the row of the layer a stroke works on says it is the current lay
   act(() => { useEditorStore.getState().setDisplayLayer(2); });
   expect(row(panel, 2, true)).toBeTruthy();
   expect(row(panel, 0)).toBeTruthy();
+});
+
+spec('UI-131', 'one switch steps through everything, terrain and flooring, and terrain alone, named for what is drawn', () => {
+  const panel = mount();
+  const names = ['a11y.content_all', 'a11y.content_floor', 'a11y.content_terrain', 'a11y.content_all'] as const;
+  const views = names.map((name) => {
+    const button = within(panel).getByRole('button', { name: translate(name) });
+    const view = contentShown(useEditorStore.getState());
+    act(() => { button.click(); });
+    return view;
+  });
+  expect(views).toEqual(['all', 'floor', 'terrain', 'all']);
 });

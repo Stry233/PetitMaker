@@ -73,6 +73,7 @@ const stage = vi.hoisted(() => {
     setSceneView(...args: unknown[]): void { this.told.set('setSceneView', args); }
     setLayerVisibility(...args: unknown[]): void { this.told.set('setLayerVisibility', args); }
     setPassiveOverlays(...args: unknown[]): void { this.told.set('setPassiveOverlays', args); }
+    setContentView(...args: unknown[]): void { this.told.set('setContentView', args); }
     setAnnotations(...args: unknown[]): void { this.told.set('setAnnotations', args); }
   }
   const scenes: Scene[] = [];

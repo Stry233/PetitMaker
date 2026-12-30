@@ -24,7 +24,7 @@ describe('hidden layers in 3D', () => {
     const drawnWith = (hidden: number): boolean => {
       const layer = new ObjectLayer3D({
         scene: new THREE.Scene(), sharedMat: new THREE.MeshBasicMaterial(), modelMat: new THREE.MeshBasicMaterial(),
-        state: () => w.state, hiddenLayers: () => new Set([hidden]), quality: () => 'full', running: () => true,
+        state: () => w.state, hiddenLayers: () => new Set([hidden]), contentShows: () => true, quality: () => 'full', running: () => true,
         requestRender: () => {}, modelsArrived: () => {},
       });
       layer.buildAll();

@@ -20,7 +20,7 @@ const LAMP = 'decoration-floradise-streetlamp';
 function sceneOf(state: GridState): ObjectLayer3D {
   const layer = new ObjectLayer3D({
     scene: new THREE.Scene(), sharedMat: new THREE.MeshBasicMaterial(), modelMat: new THREE.MeshBasicMaterial(),
-    state: () => state, hiddenLayers: () => new Set(), quality: () => 'full', running: () => true,
+    state: () => state, hiddenLayers: () => new Set(), contentShows: () => true, quality: () => 'full', running: () => true,
     requestRender: () => {}, modelsArrived: () => {},
   });
   layer.buildAll();

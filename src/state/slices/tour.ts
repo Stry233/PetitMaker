@@ -14,6 +14,7 @@ import { recordTourOffered } from '../onboarding/tour-offer';
 import { showMeStands } from '../onboarding/tour-gates';
 import { cancelEditsInFlight, editsInFlight } from '../session/edits-in-flight';
 import type { BuildMode } from '../editing/edit-mode';
+import type { ContentView } from '../map/content-view';
 import type { Regions } from '../editing/region';
 import { DEFAULT_REGION_REQUEST, type RegionRequest } from '../editing/vocabulary';
 import { mapHeld } from '../session/frame-pose';
@@ -59,12 +60,12 @@ const MAP_FREE_FIELDS = [
 /** The editing fields that belong to the map they were made on, as a map just opened holds them:
  *  the selection with its picked block and touch latches, the painted region with its painting, its
  *  request and undo lanes and Blueprint's step, whose frame step is that painting, the layer built on and the
- *  layers shown. The editing part of `shell.ts:mapSessionReset`. */
+ *  layers and content shown. The editing part of `shell.ts:mapSessionReset`. */
 export const MAP_EDITING_RESET = {
   selection: [] as BlockRef[], pickedCell: null, multiSelectLatched: false, moveLatched: false,
   selectingRegion: false, regionSelectionOwner: null, regionRequest: DEFAULT_REGION_REQUEST as RegionRequest, regions: {} as Regions, blueprintStep: REST_STEP,
   regionUndoLane: [] as MacroCoord[][], regionRedoLane: [] as MacroCoord[][],
-  displayLayer: null, layerVisibility: {} as Record<number, boolean>,
+  displayLayer: null, layerVisibility: {} as Record<number, boolean>, contentView: 'all' as ContentView,
 } as const satisfies Partial<EditingHeld>;
 const MAP_FIELDS = Object.keys(MAP_EDITING_RESET) as (keyof typeof MAP_EDITING_RESET)[];
 type TourEditing = Pick<EditingHeld, (typeof MAP_FREE_FIELDS)[number] | (typeof MAP_FIELDS)[number]>;
