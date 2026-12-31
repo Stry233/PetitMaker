@@ -17,7 +17,8 @@ import { newMap } from '../../../../../editor/operations/map';
 import { editorPort } from '../../../../../editor/live/context';
 import { writePlanetFile } from '../../../../../io/save/planet-codec';
 import { listPlanets } from '../../../../../io/storage/planet-library';
-import { serialize } from '../../../../../io/save/json-codec';
+import { MAP_FILE_FORMAT } from '../../../../../io/save/format';
+import { buildSaveFile, serialize } from '../../../../../io/save/json-codec';
 import type { ScanOutcome } from '../../../../../pipelines/planet-scan/run';
 import { DropImportOverlay } from '../../../../../ui/chrome/modals/import/DropImportOverlay';
 import { ImportModal } from '../../../../../ui/chrome/modals/import/ImportModal';
@@ -218,6 +219,51 @@ describe('Import planet window', () => {
     expect(modals()).toMatchObject({ import: true, newProject: false, planetImport: false });
     expect(await screen.findByTestId('import-confirm')).toBeTruthy();
     expect(inspectSpy).toHaveBeenCalledTimes(1);
+  });
+
+  it('says a picked exported map JSON is a map after clicking From a planet file and hands it to Import map', async () => {
+    const toasts: string[] = [];
+    const stop = setToastPresenter((text) => toasts.push(text));
+    try {
+      await openImportPlanet();
+      fireEvent.click(screen.getByTestId('planet-import-file'));
+      expect(modals()).toMatchObject({ newProject: true, planetImport: false });
+      const exported = JSON.stringify({
+        format: MAP_FILE_FORMAT,
+        ...buildSaveFile(useEditorStore.getState().gridState!),
+        stats: { objects: 0 },
+        catalogInfo: {},
+      }, null, 2);
+      fireEvent.change(screen.getByTestId('planet-file'), {
+        target: { files: [textFile(exported, 'exported-map.json', 'application/json')] },
+      });
+      expect(await screen.findByText(t('planet.redirect_map_title'))).toBeTruthy();
+      expect(toasts).toEqual([]);
+      fireEvent.click(screen.getByText(t('import.redirect_go', { window: t('import.title') })));
+      expect(modals()).toMatchObject({ import: true, newProject: false, planetImport: false });
+      expect(await screen.findByTestId('import-confirm')).toBeTruthy();
+      expect(inspectSpy).toHaveBeenCalledTimes(1);
+    } finally {
+      stop();
+    }
+  });
+
+  it('says a picked legacy map JSON is a map and stays in Change Planet when cancelled', async () => {
+    const toasts: string[] = [];
+    const stop = setToastPresenter((text) => toasts.push(text));
+    try {
+      await openImportPlanet();
+      fireEvent.click(screen.getByTestId('planet-import-file'));
+      fireEvent.change(screen.getByTestId('planet-file'), { target: { files: [mapFile()] } });
+      expect(await screen.findByText(t('planet.redirect_map_title'))).toBeTruthy();
+      expect(toasts).toEqual([]);
+      fireEvent.click(within(screen.getByRole('dialog', { name: t('planet.redirect_map_title') })).getByText(t('delete.cancel')));
+      await waitFor(() => expect(screen.queryByText(t('planet.redirect_map_title'))).toBeNull());
+      expect(modals()).toMatchObject({ newProject: true, import: false, planetImport: false });
+      expect(useEditorStore.getState().handedImport).toBeNull();
+    } finally {
+      stop();
+    }
   });
 
   it('refuses a file that is neither a planet file nor a video', async () => {

@@ -10,7 +10,11 @@ import { showToast } from '../../platform/channels/toast-bus';
 import { downloadJSON, exportFileName, safeName } from '../../io/export/download';
 import { fileHeldBack, noteDownloadStarted } from '../export/delivery/place-delivery';
 import { clampName, readPlanetFile, writePlanetFile } from '../../io/save/planet-codec';
+import { MAP_FILE_FORMAT } from '../../io/save/format';
+import { parseSave } from '../../io/save/parse';
+import { ImportError } from '../../io/save/admission/import-error';
 import { readImportText } from '../../io/save/admission/read-blob';
+import type { HandedImport } from '../../state/slices/shell';
 import {
   adoptPlanet, duplicatePlanet, listPlanets, onPlanetLibraryChange, planetEntryFor, planetLibraryVersion,
   removePlanet, renamePlanet, savePlanet, shownAs, type PlanetEntry,
@@ -30,6 +34,34 @@ export function shownPlanetEntries(locale: Locale): PlanetEntry[] {
   return listPlanets().map((e, i) => { const shown = shownEntryName(e, i, locale); return shown === e.name ? e : shownAs(e, shown); });
 }
 
+function storeImportedPlanet(read: ReturnType<typeof readPlanetFile>, locale: Locale): PlanetEntry | null {
+  const entries = listPlanets();
+  const same = entries.find((e) => e.template.id === read.template.id);
+  if (same) return same;
+  // The file's own name waits for the text check; the default name needs none.
+  const named = read.name.trim();
+  const saved = savePlanet(named || defaultPlanetName(locale, entries.length), read.template, { nameReviewed: !named });
+  if (!saved.ok) { showToast(translate(keptCopy('planet.save_failed')), 'error'); return null; }
+  return saved.entry;
+}
+
+/** Whether `text` is a JSON map save (an exported map file naming `MAP_FILE_FORMAT`, or an earlier
+ *  save without a `format` field whose envelope `parseSave` recognizes as a map). */
+function isMapSaveText(text: string): boolean {
+  let parsed: unknown;
+  try { parsed = JSON.parse(text); } catch { return false; }
+  if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return false;
+  const obj = parsed as { format?: unknown };
+  if (obj.format === MAP_FILE_FORMAT) return true;
+  if (obj.format !== undefined) return false;
+  try {
+    parseSave(obj);
+    return true;
+  } catch (err) {
+    return err instanceof ImportError && (err.code === 'future-version' || err.code === 'incompatible-template');
+  }
+}
+
 /** The entry a planet file names in the library: the existing entry for its planet, or a new one under
  *  the file's name (unreviewed until the text check settles it) or the next default name. Null when the
  *  file cannot be read or saved, which has been said. */
@@ -40,14 +72,40 @@ export async function importPlanetFile(file: File, locale: Locale): Promise<Plan
     if (text === null) throw new Error('planet file past the import limit');
     read = readPlanetFile(text);
   } catch { showToast(translate('planet.import_failed'), 'error'); return null; }
-  const entries = listPlanets();
-  const same = entries.find((e) => e.template.id === read.template.id);
-  if (same) return same;
-  // The file's own name waits for the text check; the default name needs none.
-  const named = read.name.trim();
-  const saved = savePlanet(named || defaultPlanetName(locale, entries.length), read.template, { nameReviewed: !named });
-  if (!saved.ok) { showToast(translate(keptCopy('planet.save_failed')), 'error'); return null; }
-  return saved.entry;
+  return storeImportedPlanet(read, locale);
+}
+
+/** Outcome of reading a file picked from Change Planet's planet-file picker: added or found in My
+ *  planets, recognized as a map save to redirect to Import map, or refused (already reported). */
+export type PlanetPickImport =
+  | { kind: 'imported'; entry: PlanetEntry }
+  | { kind: 'redirect'; hand: HandedImport }
+  | { kind: 'failed' };
+
+/** Reads a file chosen via "From a planet file": imports a valid planet file, hands back a redirect
+ *  when the file is a map save JSON instead, and otherwise refuses with `planet.import_failed`. */
+export async function importPickedPlanetFile(file: File, locale: Locale): Promise<PlanetPickImport> {
+  let text: string | null;
+  try {
+    text = await readImportText(file);
+  } catch {
+    showToast(translate('planet.import_failed'), 'error');
+    return { kind: 'failed' };
+  }
+  if (text === null) {
+    showToast(translate('planet.import_failed'), 'error');
+    return { kind: 'failed' };
+  }
+  let read: ReturnType<typeof readPlanetFile>;
+  try {
+    read = readPlanetFile(text);
+  } catch {
+    if (isMapSaveText(text)) return { kind: 'redirect', hand: { kind: 'map', file } };
+    showToast(translate('planet.import_failed'), 'error');
+    return { kind: 'failed' };
+  }
+  const entry = storeImportedPlanet(read, locale);
+  return entry ? { kind: 'imported', entry } : { kind: 'failed' };
 }
 
 /** A copy of `entry` under the copy name; null when it could not be saved, which has been said. */
