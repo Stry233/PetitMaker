@@ -13,8 +13,9 @@ import {
 } from '../../../../editor/opening/planet-switch';
 import { hasOriginalTerrain } from '../../../../core/model/planet/template';
 import {
-  downloadPlanetFile, importPlanetFile, shownPlanetEntries, type PlanetEntry,
+  downloadPlanetFile, importPickedPlanetFile, importPlanetFile, shownPlanetEntries, type PlanetEntry,
 } from '../../../../editor/planet/planet-library';
+import type { HandedImport } from '../../../../state/slices/shell';
 import { useMapDerived } from '../../../session/readings/use-map-derived';
 import { radii } from '../../../design/styles';
 import { RenderBoundary } from '../../../primitives/render/RenderBoundary';
@@ -33,6 +34,7 @@ import { MOTIONS } from '../../../design/motion/registry';
 import { seconds } from '../../../design/motion';
 import { useTransition } from '../../../design/motion/use-motion';
 import { PlanetStartStep, useCarryPreview } from './PlanetStartStep';
+import { ConfirmationModal } from '../../../primitives/window/ConfirmationModal';
 import { ControlConfirm } from '../../../primitives/window/ControlConfirm';
 import { PlanetStep } from './PlanetStep';
 import { PlanetNameField, usePlanetNameReview } from './PlanetNameField';
@@ -40,6 +42,7 @@ import { PlanetPicker } from './PlanetPicker';
 import { PlanetPreview } from './PlanetPreview';
 import { usePlanetLibrary, usePlanetName } from '../../../session/readings/use-planet-library';
 import { loadPlanetImportWindow } from '../../loaders';
+import { useRedirectContent } from '../import/ImportRedirect';
 import { useHandedImport } from '../import/use-handed-import';
 import { ExportFirstButton } from '../ExportFirstButton';
 import { keepsOpenMap } from '../../../../editor/opening/map-library';
@@ -120,14 +123,24 @@ export function ChangePlanetModal({ open: openProp, onClose, ...props }: ChangeP
   const importEver = useLatch(importOpen);
   // Each opening of Import planet's window is a fresh window.
   const importSession = useOpenCount(importOpen);
+  const [redirect, setRedirect] = useState<HandedImport | null>(null);
+  const lastRedirect = useRef<HandedImport | null>(null);
+  if (redirect) lastRedirect.current = redirect;
+  useEffect(() => { if (!open) setRedirect(null); }, [open]);
+  const dismissRedirect = () => setRedirect(null);
+  const redirectContent = useRedirectContent({
+    hand: redirect ?? lastRedirect.current ?? { kind: 'map', file: new File([], '') },
+    onCancel: dismissRedirect,
+    onGone: dismissRedirect,
+  });
 
   return (
     <>
-    <ModalShell helpTarget={PLANET_HELP} open={open} onClose={close} size="panel" width={900} cardStyle={cardStyle} backdropStyle={importOpen ? UNBLURRED : undefined} ariaLabel={t('modal.new_title')}>
+    <ModalShell helpTarget={PLANET_HELP} open={open} onClose={close} size="panel" width={900} cardStyle={cardStyle} backdropStyle={importOpen || redirect !== null ? UNBLURRED : undefined} ariaLabel={t('modal.new_title')}>
       {SUPPORTS_JSON_FILES && (
         <input {...file.input} data-testid="planet-file" />
       )}
-      <ChangePlanetBody {...props} open={open} canEdit={canEdit} close={close} pickFile={pickFile} importRef={importRef} />
+      <ChangePlanetBody {...props} open={open} canEdit={canEdit} close={close} pickFile={pickFile} importRef={importRef} onRedirect={setRedirect} />
     </ModalShell>
     {PlanetImportWindow && importEver && (
       <RenderBoundary resetKey={importOpen} fallback={<ChunkNotice />}>
@@ -137,6 +150,7 @@ export function ChangePlanetModal({ open: openProp, onClose, ...props }: ChangeP
         </Suspense>
       </RenderBoundary>
     )}
+    <ConfirmationModal open={open && redirect !== null} helpTarget={PLANET_HELP} {...redirectContent} />
     </>
   );
 }
@@ -148,10 +162,12 @@ interface ChangePlanetBodyProps extends Omit<ChangePlanetModalProps, 'open' | 'o
   pickFile: () => void;
   /** Where the card's file input hands a picked planet file. */
   importRef: React.MutableRefObject<((file: File) => Promise<void>) | null>;
+  /** Shows the redirect confirmation when the picked file is a map save rather than a planet file. */
+  onRedirect: (hand: HandedImport) => void;
 }
 
 function ChangePlanetBody(
-  { open, onSwitch = changePlanet, subject, initialChosen, takesHandedFiles = false, canEdit, close, pickFile, importRef }: ChangePlanetBodyProps,
+  { open, onSwitch = changePlanet, subject, initialChosen, takesHandedFiles = false, canEdit, close, pickFile, importRef, onRedirect }: ChangePlanetBodyProps,
 ) {
   const t = useT();
   const locale = useLocale();
@@ -238,7 +254,11 @@ function ChangePlanetBody(
     const entry = await importPlanetFile(file, locale);
     if (entry) choose(entry.entryId);
   };
-  importRef.current = importFile;
+  importRef.current = async (file: File) => {
+    const outcome = await importPickedPlanetFile(file, locale);
+    if (outcome.kind === 'imported') choose(outcome.entry.entryId);
+    else if (outcome.kind === 'redirect') onRedirect(outcome.hand);
+  };
 
   // A planet file handed over by another import surface is read as From a planet file reads one.
   useHandedImport('planet', takesHandedFiles && open, (file) => { void importFile(file); });
